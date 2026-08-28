@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router';
+import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
 import './NotFound.css';
 
 /* Scanners ask for very long paths; keep the line from wrapping forever. */
@@ -20,6 +21,8 @@ function NotFound() {
 			<p className="not-found-sub">the domain is a typo. the path is on you.</p>
 
 			<NavLink className="not-found-home" to="/">cd /</NavLink>
+
+			<LocalhostLink path={pathname} />
 		</main>
 	);
 }

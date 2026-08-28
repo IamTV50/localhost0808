@@ -50,3 +50,7 @@
 .not-found-home:hover {
 	opacity: 0.85;
 }
+
+.not-found .localhost-link {
+	margin-top: 3.5rem;
+}

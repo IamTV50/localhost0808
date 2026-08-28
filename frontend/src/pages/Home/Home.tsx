@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router';
+import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
 import './Home.css';
 
 /* TODO: read the visitor's address from the backend once it exists. */
@@ -18,6 +19,8 @@ function Home() {
 			<p className="home-meta">
 				you are <span className="home-ip">{VISITOR_IP}</span> &nbsp;·&nbsp; that is not 127.0.0.1
 			</p>
+
+			<LocalhostLink />
 		</main>
 	);
 }
