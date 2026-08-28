@@ -1,0 +1,88 @@
+---
+name: boxy-minimal-ui
+description: Structural and component rules for this project's boxy, zero-radius interface — which library to reach for, how to strip default rounding and shadows, icon usage, spacing, and states. Use whenever building or editing any UI in this project. Owns shape, structure, and component choice; the warm-mono-palette skill owns color and type.
+---
+
+# Boxy minimal UI
+
+Everything is a rectangle. Depth is expressed with 1px lines, never with shadow or blur.
+The interface should look like a well-set terminal window, not a card-based dashboard.
+
+## Stack
+
+**Tailwind v4 + shadcn/ui (New York style) + lucide-react.** That's the default combination.
+
+Why this and not the alternatives:
+
+- **shadcn** copies component source into the repo, so rounding and shadows can be removed at the
+  token level and stay removed. A library that ships compiled CSS fights you on every corner.
+  Use the New York style — it's the current default and already the tighter of the two.
+- **lucide-react** is shadcn's built-in icon set, drawn on a 24px grid with square caps and a
+  1.5–2px stroke. It matches monospace text weight better than filled or rounded sets.
+- **PrimeReact** only for data-heavy widgets shadcn genuinely lacks — DataTable with virtual
+  scrolling, TreeTable, complex Calendar/Scheduler. When used, run it **unstyled** with the Tailwind
+  pass-through config so it inherits the tokens below. Never pull in a PrimeReact theme CSS file.
+  Do not mix it in for buttons, inputs, dialogs, or anything shadcn already covers.
+
+## Radius
+
+```css
+/* globals.css — shadcn reads --radius for every component */
+:root { --radius: 0px; }
+```
+
+`--radius: 0` is the project default and applies to buttons, inputs, cards, dialogs, popovers,
+badges, checkboxes, avatars, everything. Do **not** add a rounded corner anywhere on your own
+judgment. If a feature needs rounding, the build instructions will say so explicitly — only then,
+and only on the element named.
+
+The one shape exception is genuinely circular controls where a square would misread — a radio
+input, a loading spinner. Those stay round.
+
+## Borders, depth, elevation
+
+- Borders are `1px solid var(--line)` for quiet separation, `var(--line-strong)` for anything
+  interactive or containing input.
+- **No `box-shadow`.** Strip shadcn's `shadow-sm` / `shadow-md` from card, dialog, popover, dropdown,
+  and select. Floating surfaces sit on `--paper-raised` with a `--line-strong` border instead.
+- No gradients, no blur, no glass. An overlay is `--ink` at 40% opacity, flat.
+- Adjacent items in a list share one border rather than each carrying their own — collapse it, or
+  use a single divider between rows.
+
+## Icons
+
+- lucide-react only, `strokeWidth={1.5}`, size 16 inside buttons and inputs, 20 standalone, 15 in
+  tight controls. Never mix sizes within one control group.
+- Icons are `currentColor` — they inherit the token their text uses, including `--danger`.
+- Icon-only buttons are square: equal width and height, no radius, `aria-label` required.
+- Use the plain geometric member of a family: `x` to close, `chevron-left` to go back,
+  `trash-2` to delete, `plus` to add, `check` to confirm, `search`, `settings`, `loader-2` spinning.
+  Skip decorative icons — sparkles, rockets, anything expressive.
+- One icon per control maximum, and never an icon in place of a word the user needs to read.
+
+## Spacing and layout
+
+- 4px base scale: `1 / 2 / 3 / 4 / 6 / 8 / 12 / 16` Tailwind steps. Nothing in between.
+- Controls are 38px tall (`h-[38px]`), padded `11px 13px`. Icon buttons 34px square.
+- Content sits on a max width — `max-w-sm` for auth and single-purpose forms, `max-w-5xl` for
+  application views. Never full-bleed text.
+- Grids and tables align to a hard column edge; no centered floating cards inside a page.
+- Forms stack with `gap-3`, and the primary action gets `mt-3` extra to separate it from the fields.
+
+## States
+
+- **Hover:** filled controls go `opacity-85`; bordered controls move `--line-strong` → `--ink`.
+  Never change background color on hover.
+- **Focus:** `focus-visible:outline-2 focus-visible:outline-offset-[3px]` in `--accent-blue`, on
+  every interactive element. Do not replace it with a ring utility that rounds.
+- **Disabled:** `--ink-faint` text on `--paper-sunken`, `cursor-not-allowed`, no opacity trick.
+- **Loading:** swap the label for a spinning `loader-2` at the same size; hold the control's width
+  so nothing reflows.
+- **Destructive:** see the palette skill. Confirmation dialogs are square, `--danger-wash` fill,
+  and the confirm button carries the actual verb ("Delete project"), never "OK".
+- **Empty:** one line of `--ink-muted` text stating what goes here, plus one action. No illustration.
+
+## Motion
+
+`120ms ease` on opacity and border-color. Nothing else animates — no slide-ins, no scale, no
+staggered reveals. Respect `prefers-reduced-motion: reduce` by disabling all transitions.

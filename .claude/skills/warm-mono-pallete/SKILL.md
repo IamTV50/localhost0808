@@ -1,0 +1,105 @@
+---
+name: warm-mono-palette
+description: Color and type tokens for the warm-paper monospace UI. Use whenever building or restyling any screen in this project — pages, forms, dialogs, empty states, error states. Pairs with the project's frontend-design skill, which owns layout and composition; this file owns color and type only.
+---
+
+# Warm mono palette
+
+Warm paper, near-black ink, no pure white and no pure black. One weight of everything.
+The interface is quiet by default; color appears only where it carries meaning.
+
+## Tokens
+
+```css
+:root {
+  /* surfaces */
+  --paper:        #f4f3f0;  /* page background */
+  --paper-raised: #eae8e3;  /* inputs, code, inline fills */
+  --paper-sunken: #d5d3ce;  /* tracks, disabled fills, dots */
+
+  /* lines */
+  --line:         #dedcd7;  /* dividers, quiet borders */
+  --line-strong:  #b0aea8;  /* input borders, interactive edges */
+
+  /* text */
+  --ink:          #1a1a1a;  /* body + headings + primary buttons */
+  --ink-muted:    #8f8d88;  /* secondary copy, placeholders, meta */
+  --ink-faint:    #b0aea8;  /* disabled text, timestamps */
+
+  /* accents — details only, never surfaces */
+  --accent-blue:  #534ab7;  /* hosts, links, focus rings */
+  --accent-rust:  #993c1d;  /* ports, counters, numeric detail */
+
+  /* destructive */
+  --danger:       #b3271e;
+  --danger-hover: #8f1e17;
+  --danger-wash:  #f6e7e5;  /* confirm-dialog fill only */
+
+  --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+```
+
+## Dark tokens
+
+Graphite, not charcoal — the background keeps a warm cast so it reads as the same product as the
+paper theme. Accents are the same hues lifted in lightness; the raw light values go muddy on dark.
+
+```css
+.dark, [data-theme="dark"] {
+  --paper:        #1f1f1d;
+  --paper-raised: #2a2a27;
+  --paper-sunken: #3d3c37;
+
+  --line:         #35342f;
+  --line-strong:  #4d4c46;
+
+  --ink:          #e6e4df;
+  --ink-muted:    #8f8d88;
+  --ink-faint:    #6b6963;
+
+  --accent-blue:  #8f86e8;
+  --accent-rust:  #d1743f;
+
+  --danger:       #e0685c;
+  --danger-hover: #ef8478;
+  --danger-wash:  #33221f;
+}
+```
+
+Dark-mode notes: `--ink-muted` is shared across both themes and is the one token that carries over
+unchanged. Primary buttons still fill with `--ink` and label with `--paper`, so they invert to a
+light chip on graphite. Destructive fills need `--paper` as the label in light and `--paper` in dark
+too — never `--ink` on `--danger`.
+
+## Type
+
+Roboto Mono everywhere — UI, body, numbers, headings. No second family.
+Weights: 400 for everything, 500 only for a heading that must separate from body text.
+Sizes: 30px display, 15px body, 13px controls, 11px meta. Line height 1.45 body, 1.9 meta.
+Never uppercase-with-letterspacing for labels; monospace already reads as a label.
+
+## Rules
+
+1. **Mono greys carry the app.** A screen built only from `--paper`, `--line`, `--ink`, and `--ink-muted` is correct and finished. Adding color is the exception you justify.
+2. **Blue and rust are punctuation, not palette.** Use them on a fragment inside a string — a hostname, a port, a count, a filename extension, a link. Never as a button fill, a banner, a background, or a whole line of text.
+3. **Red means loss.** `--danger` is reserved for delete, remove, revoke, discard, close-without-saving, cancel-a-running-job. It never appears on a merely negative-sounding word.
+   - Text button: `--danger` label, transparent fill, no border.
+   - Confirmed destructive action: `--danger` fill, `--paper` label.
+   - A "cancel" that only dismisses a dialog is not destructive — that one is `--ink-muted`.
+4. **Focus is blue.** `outline: 2px solid var(--accent-blue); outline-offset: 3px;` on `:focus-visible`, always visible, never removed.
+5. **Corners are sharp.** `border-radius: 0`. Borders are 1px.
+6. **Hover is opacity, not a new color.** `opacity: 0.85` on filled controls; `--line-strong` → `--ink` on bordered ones.
+7. **No shadows, no gradients, no pure #fff or #000.**
+
+## Semantic map
+
+| Meaning | Token |
+|---|---|
+| primary action | `--ink` fill, `--paper` label |
+| secondary action | `--line-strong` border, `--ink` label, no fill |
+| destructive action | `--danger` |
+| dismiss / cancel dialog | `--ink-muted` |
+| placeholder | `--ink-muted` |
+| disabled | `--ink-faint` on `--paper-sunken` |
+| link / host | `--accent-blue` |
+| port / count / numeric detail | `--accent-rust` |

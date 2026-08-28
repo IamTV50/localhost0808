@@ -1,0 +1,84 @@
+/* ---------------------------------------------------------------------------
+   Global tokens + base. See .claude/skills/warm-mono-pallete and
+   .claude/skills/boxy-minimal-ui — this file is the only place tokens live.
+   --------------------------------------------------------------------------- */
+
+:root {
+	/* surfaces */
+	--paper: #f4f3f0;
+	--paper-raised: #eae8e3;
+	--paper-sunken: #d5d3ce;
+
+	/* lines */
+	--line: #dedcd7;
+	--line-strong: #b0aea8;
+
+	/* text */
+	--ink: #1a1a1a;
+	--ink-muted: #8f8d88;
+	--ink-faint: #b0aea8;
+
+	/* accents — details only, never surfaces */
+	--accent-blue: #534ab7;
+	--accent-rust: #993c1d;
+
+	/* destructive */
+	--danger: #b3271e;
+	--danger-hover: #8f1e17;
+	--danger-wash: #f6e7e5;
+
+	--mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+	--radius: 0px;
+}
+
+.dark,
+[data-theme="dark"] {
+	--paper: #1f1f1d;
+	--paper-raised: #2a2a27;
+	--paper-sunken: #3d3c37;
+
+	--line: #35342f;
+	--line-strong: #4d4c46;
+
+	--ink: #e6e4df;
+	--ink-muted: #8f8d88;
+	--ink-faint: #6b6963;
+
+	--accent-blue: #8f86e8;
+	--accent-rust: #d1743f;
+
+	--danger: #e0685c;
+	--danger-hover: #ef8478;
+	--danger-wash: #33221f;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--mono);
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent-blue);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+	}
+}
