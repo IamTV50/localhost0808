@@ -6,7 +6,7 @@ FastAPI, managed by `uv`. Postgres on Neon through SQLAlchemy.
 backend/
     pyproject.toml               dependency manifest — uv owns it, edit via `uv add`
     uv.lock                      resolved versions, committed
-    requirements.txt             exported from uv.lock for anything that can't read the lock
+    requirements.txt             generated from uv.lock; only for tools that can't read the lock
     .env                         real secrets, never committed
     .env.template                the same keys with empty values, committed
     docs/                        this file and anything else explaining the backend
@@ -18,7 +18,7 @@ backend/
             health.py
         dto/                     pydantic request/response models
         services/                business logic
-        models/                  SQLAlchemy ORM models
+        models/                  SQLAlchemy ORM models — the tables, one file each
         lib/                     adapters for systems outside this process
             db/
                 base.py          the declarative base every model inherits
@@ -42,10 +42,15 @@ routes  →  services  →  lib, models
 - **`services/`** holds the logic and owns the transaction. It receives a session, it never
   creates one, and it never imports from `routes/`.
 - **`models/`** is SQLAlchemy only. Models never leak past a service — convert to a DTO first.
+  It sits beside `dto/` and `services/` rather than inside `lib/db/` on purpose: `lib/db` is the
+  *connection* and stays two files forever, while `models/` is the *domain* and gains a file with
+  every resource. Adding a resource touches `models` → `dto` → `services` → `routes`, and those
+  four read better at one level. The only coupling is `lib/db/base.py`, which models import.
 - **`dto/`** is pydantic only. Separate models per direction when they differ
   (`ThingCreate`, `ThingRead`); never reuse an ORM model as a response type.
-- **`lib/`** is where a third-party system is wrapped: `lib/db` today, `lib/storage` or
-  `lib/mail` tomorrow. Swapping the vendor should touch one folder.
+- **`lib/`** wraps a system outside this process, and holds only the plumbing to reach it:
+  `lib/db` today, `lib/storage` or `lib/mail` tomorrow. Changing vendor should touch one folder
+  and no domain code.
 - **`utils/`** imports nothing from the app. If a helper needs a session or a request, it is a
   service, not a util.
 
