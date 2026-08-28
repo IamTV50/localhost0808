@@ -20,7 +20,9 @@ backend/
         services/                business logic
         models/                  SQLAlchemy ORM models
         lib/                     adapters for systems outside this process
-            db/                  engine, session, declarative base, FastAPI dependency
+            db/
+                base.py          the declarative base every model inherits
+                session.py       engine, session factory, `SessionDep`
         utils/                   pure helpers
 ```
 
@@ -64,10 +66,28 @@ escalation the frontend uses.
 - Type hints on every function signature.
 - Config is read in `config.py` and nowhere else — no `os.environ` in a route or a service.
 
+## Database
+
+Postgres on Neon, reached with SQLAlchemy 2.0 async over psycopg 3.
+
+- `config.py` reads `DATABASE_URL` and rewrites the scheme to `postgresql+psycopg://`, so the
+  string from the Neon dashboard can be pasted in verbatim — keep its `?sslmode=require`.
+- The engine sets `pool_pre_ping` and a 300s `pool_recycle`, because Neon suspends an idle compute
+  and drops its connections, and disables psycopg's prepared statements, because Neon's `-pooler`
+  endpoint is PgBouncer in transaction mode and cannot carry them between statements.
+- A route asks for a session by annotating a parameter `SessionDep`. The session is opened per
+  request and closed with it; **nothing commits for you** — the service that made the change calls
+  `await session.commit()`.
+- `GET /api/health/db` runs `SELECT 1` and is the fastest way to tell whether the connection works.
+
 ## Running it
 
 ```sh
 cd backend
+cp .env.template .env            # then paste the Neon connection string in
 uv sync                          # install into .venv
 uv run fastapi dev               # finds app/main.py, reloads on save
 ```
+
+The app refuses to start without `DATABASE_URL` — that is deliberate; a config error should
+surface at boot, not on the first request.

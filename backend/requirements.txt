@@ -42,6 +42,8 @@ fastar==0.12.0
     # via
     #   fastapi
     #   fastapi-cloud-cli
+greenlet==3.5.5 ; platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64'
+    # via sqlalchemy
 h11==0.16.0
     # via
     #   httpcore
@@ -67,6 +69,10 @@ markupsafe==3.0.3
     # via jinja2
 mdurl==0.1.2
     # via markdown-it-py
+psycopg==3.3.4
+    # via backend
+psycopg-binary==3.3.4 ; implementation_name != 'pypy'
+    # via psycopg
 pydantic==2.13.4
     # via
     #   fastapi
@@ -78,7 +84,9 @@ pydantic-core==2.46.4
 pydantic-extra-types==2.11.1
     # via fastapi
 pydantic-settings==2.15.0
-    # via fastapi
+    # via
+    #   backend
+    #   fastapi
 pygments==2.21.0
     # via rich
 python-dotenv==1.2.3
@@ -103,6 +111,8 @@ sentry-sdk==2.68.1
     # via fastapi-cloud-cli
 shellingham==1.5.4
     # via typer
+sqlalchemy==2.0.52
+    # via backend
 starlette==1.6.0
     # via fastapi
 typer==0.27.1
@@ -113,10 +123,12 @@ typing-extensions==4.16.0
     # via
     #   anyio
     #   fastapi
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   pydantic-extra-types
     #   rich-toolkit
+    #   sqlalchemy
     #   starlette
     #   typing-inspection
 typing-inspection==0.4.4
@@ -124,6 +136,8 @@ typing-inspection==0.4.4
     #   fastapi
     #   pydantic
     #   pydantic-settings
+tzdata==2026.3 ; sys_platform == 'win32'
+    # via psycopg
 urllib3==2.7.0
     # via sentry-sdk
 uvicorn==0.52.4
