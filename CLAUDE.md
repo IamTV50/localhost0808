@@ -50,6 +50,8 @@ Current pages: `Home` (index route), `Login`, `NotFound` (catch-all).
 
 ## Conventions
 
+- Layouts stay fluid down to 400px. Below that, pointer devices side-scroll (`min-width` in
+  `index.css`); touch viewports keep adapting.
 - Indent with tabs, displayed as 4 spaces (`eslint.config.js` `@stylistic/indent`, `.editorconfig`).
 - Keep `.tsx` files under 700 lines where possible. Past that, split the component — a page's
   extracted pieces go in `pages/PageName/components/`.

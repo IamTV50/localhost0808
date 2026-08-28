@@ -72,6 +72,17 @@ body {
 	line-height: 1.45;
 }
 
+/*
+	Pointer-driven devices only — a desktop window dragged narrower than 400px stops
+	adapting and side-scrolls instead. Touch viewports stay fluid all the way down, so
+	a 360px phone is never forced into a horizontal scroll.
+*/
+@media (hover: hover) and (pointer: fine) {
+	body {
+		min-width: 400px;
+	}
+}
+
 :focus-visible {
 	outline: 2px solid var(--accent-blue);
 	outline-offset: 3px;
