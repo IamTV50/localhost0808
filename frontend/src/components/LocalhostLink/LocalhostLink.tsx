@@ -1,12 +1,8 @@
+import type { LocalhostLinkProps } from '../../types';
 import './LocalhostLink.css';
 
 /* The joke only works if the whole thing fits on one small line. */
 const MAX_PATH = 10;
-
-type LocalhostLinkProps = {
-	/** Path to forward to the real localhost. The link text truncates it; the href does not. */
-	path?: string;
-};
 
 function LocalhostLink({ path = '/' }: LocalhostLinkProps) {
 	const shown = path === '/'

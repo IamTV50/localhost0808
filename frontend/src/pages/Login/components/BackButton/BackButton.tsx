@@ -1,11 +1,7 @@
 import { NavLink } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
+import type { BackButtonProps } from '../../types';
 import './BackButton.css';
-
-type BackButtonProps = {
-	to?: string;
-	label?: string;
-};
 
 /** Square icon-only link pinned to the top-left corner of a page. */
 function BackButton({ to = '/', label = 'back' }: BackButtonProps) {
