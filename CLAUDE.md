@@ -1,8 +1,8 @@
 # localhost0808
 
-Monorepo. `frontend/` is a Vite + React + TypeScript SPA (react-router). `backend/` does not
-exist yet — when it lands it is a Flask API (SQLAlchemy, Postgres on Neon) and it goes in
-`backend/`. `.gitignore` lives at the repo root.
+Monorepo. `frontend/` is a Vite + React + TypeScript SPA (react-router). `backend/` is a FastAPI
+API (SQLAlchemy, Postgres on Neon) managed by `uv`. `.gitignore` and `.editorconfig` live at the
+repo root.
 
 ## Design
 
@@ -48,6 +48,13 @@ Rules:
 
 Current pages: `Home` (index route), `Login`, `NotFound` (catch-all).
 
+## Backend structure
+
+Read **`backend/docs/structure.md`** before adding anything to `backend/`. It defines the layers
+(`routes` → `services` → `lib`/`models`, with `dto` and `utils` alongside), which folder a new file
+belongs in, and how a resource is added. Do not add a top-level folder under `backend/app/` without
+updating that document.
+
 ## Conventions
 
 - Layouts stay fluid down to 400px. Below that, pointer devices side-scroll (`min-width` in
@@ -55,5 +62,6 @@ Current pages: `Home` (index route), `Login`, `NotFound` (catch-all).
 - Indent with tabs, displayed as 4 spaces (`eslint.config.js` `@stylistic/indent`, `.editorconfig`).
 - Keep `.tsx` files under 700 lines where possible. Past that, split the component — a page's
   extracted pieces go in `pages/PageName/components/`.
-- There is no backend yet: buttons either navigate or `console.log('todo: ...')`. Do not invent
-  API calls or mock data layers.
+- Python is 4 spaces; everything else is tabs (`.editorconfig`).
+- The frontend has no endpoints to call yet: buttons either navigate or `console.log('todo: ...')`.
+  Do not invent API calls or mock data layers.
