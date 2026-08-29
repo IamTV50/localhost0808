@@ -1,7 +1,4 @@
-/* ---------------------------------------------------------------------------
-   Global tokens + base. See .claude/skills/warm-mono-pallete and
-   .claude/skills/boxy-minimal-ui — this file is the only place tokens live.
-   --------------------------------------------------------------------------- */
+/* The only place tokens live. See .claude/skills/warm-mono-pallete and boxy-minimal-ui. */
 
 :root {
 	/* surfaces */
@@ -72,11 +69,7 @@ body {
 	line-height: 1.45;
 }
 
-/*
-	Pointer-driven devices only — a desktop window dragged narrower than 400px stops
-	adapting and side-scrolls instead. Touch viewports stay fluid all the way down, so
-	a 360px phone is never forced into a horizontal scroll.
-*/
+/* Pointer devices side-scroll below 400px; touch viewports keep adapting down to 360px. */
 @media (hover: hover) and (pointer: fine) {
 	body {
 		min-width: 400px;

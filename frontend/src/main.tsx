@@ -2,18 +2,27 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import './index.css'
 
+import AuthProvider from './auth/AuthProvider.tsx'
+import RequireAuth from './auth/RequireAuth.tsx'
 import Home from './pages/Home/Home.tsx'
 import Login from './pages/Login/Login.tsx'
 import NotFound from './pages/NotFound/NotFound.tsx'
+import ProtectedTest from './pages/ProtectedTest/ProtectedTest.tsx'
 
 createRoot(document.getElementById('root')!).render(
 	<BrowserRouter>
-		<Routes>
-			<Route index element={<Home />} />
+		<AuthProvider>
+			<Routes>
+				<Route index element={<Home />} />
 
-			<Route path="/login" element={<Login />} />
+				<Route path="/login" element={<Login />} />
 
-			<Route path="*" element={<NotFound />} />
-		</Routes>
+				<Route element={<RequireAuth />}>
+					<Route path="/protectedtest" element={<ProtectedTest />} />
+				</Route>
+
+				<Route path="*" element={<NotFound />} />
+			</Routes>
+		</AuthProvider>
 	</BrowserRouter>,
 )

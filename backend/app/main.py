@@ -1,5 +1,3 @@
-"""ASGI entrypoint. Wires configuration and routers together — nothing else."""
-
 from fastapi import FastAPI
 
 from app.routes import api_router

@@ -3,7 +3,6 @@ import { ChevronLeft } from 'lucide-react';
 import type { BackButtonProps } from '../../types';
 import './BackButton.css';
 
-/** Square icon-only link pinned to the top-left corner of a page. */
 function BackButton({ to = '/', label = 'back' }: BackButtonProps) {
 	return (
 		<NavLink className="back-button" to={to} aria-label={label}>

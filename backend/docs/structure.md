@@ -6,24 +6,39 @@ FastAPI, managed by `uv`. Postgres on Neon through SQLAlchemy.
 backend/
     pyproject.toml               dependency manifest — uv owns it, edit via `uv add`
     uv.lock                      resolved versions, committed
-    requirements.txt             generated from uv.lock; only for tools that can't read the lock
+    requirements.txt             direct dependencies, by hand; uv.lock is the real source of truth
     .env                         real secrets, never committed
     .env.template                the same keys with empty values, committed
+    alembic.ini                  alembic config; deliberately has no database URL
+    alembic/                     migrations — see docs/migrations.md
+        env.py                   points alembic at the app's engine and metadata
+        versions/                one file per migration, committed
     docs/                        this file and anything else explaining the backend
+        structure.md             you are here
+        auth.md                  how the JWT works and what it deliberately does not do
+        migrations.md            how to add a migration
     app/
+        __main__.py              dev server entrypoint — `uv run python -m app`
         main.py                  the ASGI app: config + routers, no logic
         config.py                every environment variable, read exactly once
         routes/                  HTTP layer — one module per resource
             __init__.py          the only place routers are mounted
+            dependencies.py      shared FastAPI dependencies (`CurrentUserDep`)
             health.py
+            user.py
+            auth.py
         dto/                     pydantic request/response models
         services/                business logic
         models/                  SQLAlchemy ORM models — the tables, one file each
+            __init__.py          imports every model; this is what alembic reads
+            user.py
         lib/                     adapters for systems outside this process
             db/
                 base.py          the declarative base every model inherits
                 session.py       engine, session factory, `SessionDep`
         utils/                   pure helpers
+            password.py          argon2 hash and verify
+            token.py             JWT encode and decode
 ```
 
 ## The layering rule
@@ -38,7 +53,8 @@ routes  →  services  →  lib, models
 
 - **`routes/`** parses input, calls one service, returns a DTO. No queries, no business rules.
   Every module exposes a `router = APIRouter(prefix=..., tags=[...])` and gets mounted in
-  `routes/__init__.py` — that file is the whole API surface at a glance.
+  `routes/__init__.py` — that file is the whole API surface at a glance. `dependencies.py` is the
+  exception that carries no router: FastAPI dependencies shared by more than one module live there.
 - **`services/`** holds the logic and owns the transaction. It receives a session, it never
   creates one, and it never imports from `routes/`.
 - **`models/`** is SQLAlchemy only. Models never leak past a service — convert to a DTO first.
@@ -70,6 +86,9 @@ escalation the frontend uses.
 - Absolute imports from the `app` package (`from app.services import thing`), never relative.
 - Type hints on every function signature.
 - Config is read in `config.py` and nowhere else — no `os.environ` in a route or a service.
+- Every route declares an explicit response DTO. The exception is a route that returns only a status
+  code, or a single trivial field — `health` stays a bare `dict[str, str]`; anything a client
+  actually parses gets a model.
 
 ## Database
 
@@ -84,15 +103,24 @@ Postgres on Neon, reached with SQLAlchemy 2.0 async over psycopg 3.
   request and closed with it; **nothing commits for you** — the service that made the change calls
   `await session.commit()`.
 - `GET /api/health/db` runs `SELECT 1` and is the fastest way to tell whether the connection works.
+  A 503 there means the query raised — on Windows the usual cause is the event loop, not Neon (see
+  *Running it*).
+- Schema changes go through Alembic. See `docs/migrations.md`.
 
 ## Running it
 
 ```sh
 cd backend
-cp .env.template .env            # then paste the Neon connection string in
+cp .env.template .env            # paste the Neon string in, and generate a JWT secret
 uv sync                          # install into .venv
-uv run fastapi dev               # finds app/main.py, reloads on save
+uv run alembic upgrade head      # bring the schema up to date
+uv run python -m app             # dev server on :8000, reloads on save
 ```
 
-The app refuses to start without `DATABASE_URL` — that is deliberate; a config error should
-surface at boot, not on the first request.
+The app refuses to start without `DATABASE_URL` or a 32-character `JWT_SECRET_TOKEN` — that is
+deliberate; a config error should surface at boot, not on the first request.
+
+**Use `python -m app`, not `fastapi dev`.** On Windows every database call fails under
+`fastapi dev` with `InterfaceError: Psycopg cannot use the 'ProactorEventLoop'`, and the connection
+string has nothing to do with it — psycopg's async mode needs a selector loop, and the policy has to
+be set before uvicorn starts one. `app/__main__.py` is that one line of setup and nothing else.

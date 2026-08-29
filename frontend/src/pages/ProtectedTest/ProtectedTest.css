@@ -1,0 +1,30 @@
+.protected-test {
+	position: relative;
+	max-width: 42rem;
+	margin: 0 auto;
+	padding: 1.5rem;
+}
+
+.protected-test-logout {
+	position: absolute;
+	top: 1.5rem;
+	right: 1.5rem;
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	color: var(--ink-muted);
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	padding: 0;
+	cursor: pointer;
+	transition: color 120ms ease;
+}
+
+.protected-test-logout:hover {
+	color: var(--ink);
+}
+
+.protected-test-body {
+	margin: 4rem 0 0;
+	max-width: 34rem;
+}

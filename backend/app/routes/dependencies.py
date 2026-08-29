@@ -1,0 +1,30 @@
+"""FastAPI dependencies shared by routers. Carries no router of its own."""
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.lib.db import SessionDep
+from app.models import User
+from app.services import auth as auth_service
+from app.utils.token import TokenError
+
+# HTTPBearer rather than OAuth2PasswordBearer because login takes a JSON body, not a form.
+bearer_scheme = HTTPBearer(description="Access token from POST /api/auth/login")
+
+BearerDep = Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]
+
+
+async def get_current_user(session: SessionDep, credentials: BearerDep) -> User:
+    try:
+        return await auth_service.user_from_token(session, credentials.credentials)
+    except TokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+
+CurrentUserDep = Annotated[User, Depends(get_current_user)]

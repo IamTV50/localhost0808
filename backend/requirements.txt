@@ -2,3 +2,7 @@ fastapi[standard]
 SQLAlchemy
 psycopg[binary]
 python-dotenv
+pydantic-settings
+PyJWT
+pwdlib[argon2]
+alembic

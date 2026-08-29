@@ -13,21 +13,23 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: PostgresDsn = Field(
-        description="Neon connection string. Paste it as Neon gives it to you.",
-    )
+    database_url: PostgresDsn
+    jwt_secret_token: str = Field(min_length=32)
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = Field(default=60, gt=0)
 
     @property
     def sqlalchemy_url(self) -> str:
-        """Neon hands out `postgresql://…`; SQLAlchemy needs the driver named."""
+        """Neon hands out `postgresql://...`; SQLAlchemy needs the driver named."""
         url = str(self.database_url)
+
         for prefix in ("postgresql://", "postgres://"):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url[len(prefix):]
+
         return url
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Cached so the file is parsed once per process."""
     return Settings()  # type: ignore[call-arg]
