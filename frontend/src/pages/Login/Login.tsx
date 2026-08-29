@@ -8,7 +8,7 @@ import BackButton from './components/BackButton/BackButton';
 import type { LoginLocationState } from './types';
 import './Login.css';
 
-const LANDING = '/protectedtest';
+const LANDING = '/home';
 
 function Login() {
 	const { status, login } = useAuth();

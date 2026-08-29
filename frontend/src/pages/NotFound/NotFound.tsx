@@ -20,7 +20,7 @@ function NotFound() {
 
 			<p className="not-found-sub">the domain is a typo. the path is on you.</p>
 
-			<NavLink className="not-found-home" to="/">cd /</NavLink>
+			<NavLink className="not-found-home" to="/home">cd /</NavLink>
 
 			<LocalhostLink path={pathname} />
 		</main>
