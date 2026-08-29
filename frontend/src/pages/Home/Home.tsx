@@ -1,11 +1,29 @@
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
+import { apiFetch } from '../../lib/api';
+import type { VisitorAddress } from './types';
 import './Home.css';
 
-/* TODO: read the visitor's address from the backend once it exists. */
-const VISITOR_IP = '203.0.113.44';
-
 function Home() {
+	const [ip, setIp] = useState('...');
+
+	useEffect(() => {
+		let cancelled = false;
+
+		apiFetch<VisitorAddress>('/visitor')
+			.then((visitor) => {
+				if (!cancelled) setIp(visitor.ip);
+			})
+			.catch(() => {
+				if (!cancelled) setIp('unknown');
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
 	return (
 		<main className="home">
 			<h1 className="home-url">
@@ -17,7 +35,7 @@ function Home() {
 			<NavLink className="home-login" to="/login">log in</NavLink>
 
 			<p className="home-meta">
-				you are <span className="home-ip">{VISITOR_IP}</span> &nbsp;·&nbsp; that is not 127.0.0.1
+				you are <span className="home-ip">{ip}</span> &nbsp;·&nbsp; that is not 127.0.0.1
 			</p>
 
 			<LocalhostLink />
