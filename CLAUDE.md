@@ -53,8 +53,9 @@ Rules:
   for UX only — access is decided by the backend, and a page that needs protecting needs a
   protected endpoint behind it.
 
-Current pages: `Home` (index route), `Login`, `ProtectedTest` (behind `RequireAuth`),
-`NotFound` (catch-all).
+Current pages: `Index` (index route), `Login`, `Home` and `ProtectedTest` (both behind
+`RequireAuth`), `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in
+goes there, and so does the 404 page's way out.
 
 The API is reached at a relative `/api` path; `vite.config.ts` proxies that to the backend on
 :8000 in dev, so there is no base URL or CORS setup.

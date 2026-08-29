@@ -18,3 +18,8 @@ You're not local anymore.
 - todo /frontend/README.md
 - todo /backend/README.md
 - todo
+
+# todo ideas
+- make the 404 page's `cd /` button dynamic: remember whether the route before the 404 was a
+  signed-in one and send the visitor to `/home` or to `/` accordingly, instead of always `/home`
+  and bouncing anonymous visitors through the login page.
