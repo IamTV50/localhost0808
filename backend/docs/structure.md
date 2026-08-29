@@ -27,6 +27,7 @@ backend/
             health.py
             user.py
             auth.py
+            visitor.py
         dto/                     pydantic request/response models
         services/                business logic
         models/                  SQLAlchemy ORM models — the tables, one file each

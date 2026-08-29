@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     jwt_secret_token: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_ttl_minutes: int = Field(default=60, gt=0)
+    # How many proxies of ours sit in front of the app; 0 means read the socket peer and ignore X-Forwarded-For.
+    trusted_proxy_hops: int = Field(default=0, ge=0)
 
     @property
     def sqlalchemy_url(self) -> str:
