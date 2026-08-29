@@ -1,0 +1,29 @@
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	padding: 0.75rem 1.5rem;
+	border-bottom: 1px solid var(--line);
+
+	/* Holds its height while auth resolves, so the page below does not jump when the button appears. */
+	min-height: 62px;
+}
+
+.header-logout {
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	color: var(--paper);
+	background: var(--ink);
+	border: 1px solid var(--ink);
+	border-radius: 0;
+	padding: 11px 13px;
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+/* The palette hovers filled controls with opacity, not a new fill; logging out is worth the exception. */
+.header-logout:hover {
+	background: var(--danger);
+	border-color: var(--danger);
+}
