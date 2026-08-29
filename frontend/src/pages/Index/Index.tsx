@@ -3,9 +3,9 @@ import { NavLink } from 'react-router';
 import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
 import { apiFetch } from '../../lib/api';
 import type { VisitorAddress } from './types';
-import './Home.css';
+import './Index.css';
 
-function Home() {
+function Index() {
 	const [ip, setIp] = useState('...');
 
 	useEffect(() => {
@@ -25,17 +25,17 @@ function Home() {
 	}, []);
 
 	return (
-		<main className="home">
-			<h1 className="home-url">
-				Did you mean <span className="home-host">localhost</span><span className="home-port">:8080</span>?
+		<main className="index">
+			<h1 className="index-url">
+				Did you mean <span className="index-host">localhost</span><span className="index-port">:8080</span>?
 			</h1>
 
-			<p className="home-sub">you're not local anymore</p>
+			<p className="index-sub">you're not local anymore</p>
 
-			<NavLink className="home-login" to="/login">log in</NavLink>
+			<NavLink className="index-login" to="/login">log in</NavLink>
 
-			<p className="home-meta">
-				you are <span className="home-ip">{ip}</span> &nbsp;·&nbsp; that is not 127.0.0.1
+			<p className="index-meta">
+				you are <span className="index-ip">{ip}</span> &nbsp;·&nbsp; that is not 127.0.0.1
 			</p>
 
 			<LocalhostLink />
@@ -43,4 +43,4 @@ function Home() {
 	);
 }
 
-export default Home;
+export default Index;

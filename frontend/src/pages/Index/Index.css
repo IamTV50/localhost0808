@@ -1,4 +1,4 @@
-.home {
+.index {
 	height: 100%;
 	display: flex;
 	flex-direction: column;
@@ -8,11 +8,11 @@
 	text-align: center;
 }
 
-.home > * {
+.index > * {
 	max-width: 34rem;
 }
 
-.home-url {
+.index-url {
 	font-size: clamp(1.25rem, 6vw, 1.875rem);
 	line-height: 1.45;
 	font-weight: 400;
@@ -20,21 +20,21 @@
 	margin: 0 0 0.4rem;
 }
 
-.home-host {
+.index-host {
 	color: var(--accent-blue);
 }
 
-.home-port {
+.index-port {
 	color: var(--accent-rust);
 }
 
-.home-sub {
+.index-sub {
 	font-size: 0.9375rem;
 	color: var(--ink-muted);
 	margin: 0 0 2.5rem;
 }
 
-.home-login {
+.index-login {
 	background: var(--ink);
 	color: var(--paper);
 	border: 1px solid var(--ink);
@@ -45,11 +45,11 @@
 	transition: opacity 120ms ease;
 }
 
-.home-login:hover {
+.index-login:hover {
 	opacity: 0.85;
 }
 
-.home-meta {
+.index-meta {
 	font-size: 0.6875rem;
 	color: var(--ink-muted);
 	line-height: 1.9;
