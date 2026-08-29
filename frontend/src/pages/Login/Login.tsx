@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { ApiError } from '../../lib/api';
 import BackButton from './components/BackButton/BackButton';
 import type { LoginLocationState } from './types';
 import './Login.css';
@@ -22,7 +23,7 @@ function Login() {
 
 	if (status === 'authed') return <Navigate to={LANDING} replace />;
 
-	const complete = username.length > 0 && password.length > 0;
+	const complete = username.length >= 3 && password.length >= 8;
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -35,8 +36,9 @@ function Login() {
 
 			const state = location.state as LoginLocationState | null;
 			await navigate(state?.from ?? LANDING, { replace: true });
-		} catch {
-			setError('invalid username or password');
+		} catch (cause) {
+			// The backend's message is already the one to show; anything else never reached it.
+			setError(cause instanceof ApiError ? cause.message : 'server error');
 			setSubmitting(false);
 		}
 	}
@@ -52,6 +54,7 @@ function Login() {
 					name="username"
 					placeholder="username"
 					autoComplete="username"
+					minLength={3}
 					value={username}
 					onChange={(event) => setUsername(event.target.value)}
 					disabled={submitting}
@@ -65,6 +68,7 @@ function Login() {
 						name="password"
 						placeholder="password"
 						autoComplete="current-password"
+						minLength={8}
 						value={password}
 						onChange={(event) => setPassword(event.target.value)}
 						disabled={submitting}

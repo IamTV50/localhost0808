@@ -1,10 +1,10 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class LoginRequest(BaseModel):
-    # Defaulted rather than required so a missing field and an empty one both reach the route's 400.
-    username: str = Field(default="", max_length=64)
-    password: str = Field(default="", max_length=128)
+    # Unconstrained on purpose: the route decides, so every bad login is one 400 with a readable message.
+    username: str = ""
+    password: str = ""
 
 
 class TokenResponse(BaseModel):
