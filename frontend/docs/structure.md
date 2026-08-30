@@ -1,7 +1,9 @@
 # Frontend structure
 
 Vite + React + TypeScript, routed by react-router, installed with pnpm. Tailwind v4 for styling,
-shadcn/ui (New York style) for components, `lucide-react` for icons. No state library. Shape,
+shadcn/ui (New York style) for components, `lucide-react` for icons. No state library.
+`react-markdown` with `remark-gfm` renders the notes preview and is the only dependency beyond
+those. Shape,
 spacing and states come from `.claude/skills/boxy-minimal-ui`; color and type from
 `.claude/skills/warm-mono-pallete`.
 
@@ -126,7 +128,10 @@ normal case.
 - Nothing else: no CSS modules, no styled-components, no `style={{ ... }}` for anything a utility
   covers.
 
-`index.css` is the only stylesheet in `src/`. Every page and component is utilities.
+`index.css` holds the tokens and the base layer, and every page and component is utilities on top of
+it. `pages/Notes/Notes.css` is the one exception so far, and it is the sanctioned kind: it styles
+the html `react-markdown` produces, which no `className` of ours can reach. A vite css import is
+global, so its every rule is scoped under one class.
 
 ## lib and auth
 
@@ -160,10 +165,10 @@ hand-written rather than shadcn's `sidebar` for the reasons in
 
 ## Current pages
 
-`Index` (index route), `Login`, `Home` (behind `RequireAuth`, inside the shell), `NotFound`
-(catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and so does the 404
-page's way out. Every route is top-level today, so `pages/` is flat; the first nested route is the
-first nested folder.
+`Index` (index route), `Login`, `Home` and `Notes` (both behind `RequireAuth`, both inside the
+shell), `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes there,
+and so does the 404 page's way out. Every route is top-level today, so `pages/` is flat; the first
+nested route is the first nested folder.
 
 ## Talking to the backend
 
