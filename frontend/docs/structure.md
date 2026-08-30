@@ -98,8 +98,7 @@ Nothing else in the folder can be mistaken for a subpage — pages are `PascalCa
 name under a page is a lowercase reserved one (`components`, `styles`, `types`).
 
 `PascalCase` is the file tree only. A url is lowercase, and kebab-case once it is more than one word:
-`pages/Billing/PaymentMethods/` serves `/billing/payment-methods`. `/protectedtest` predates the rule
-and is the one route that does not follow it.
+`pages/Billing/PaymentMethods/` serves `/billing/payment-methods`.
 
 Which way a component may be reached from:
 
@@ -161,10 +160,10 @@ hand-written rather than shadcn's `sidebar` for the reasons in
 
 ## Current pages
 
-`Index` (index route), `Login`, `Home` and `ProtectedTest` (both behind `RequireAuth`, both inside
-the shell), `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes
-there, and so does the 404 page's way out. Every route is top-level today, so `pages/` is flat; the
-first nested route is the first nested folder.
+`Index` (index route), `Login`, `Home` (behind `RequireAuth`, inside the shell), `NotFound`
+(catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and so does the 404
+page's way out. Every route is top-level today, so `pages/` is flat; the first nested route is the
+first nested folder.
 
 ## Talking to the backend
 
