@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { clearToken, readToken, writeToken } from '../lib/tokenStore';
+import { clearToken, onTokenCleared, readToken, writeToken } from '../lib/tokenStore';
 import { AuthContext } from './AuthContext';
 import type { AuthProviderProps, AuthStatus, AuthUser, TokenResponse } from './types';
 
@@ -10,6 +10,12 @@ function AuthProvider({ children }: AuthProviderProps) {
 		() => readToken() === null ? 'anon' : 'loading',
 	);
 	const [user, setUser] = useState<AuthUser | null>(null);
+
+	// Losing the token is the one way out of `authed`, whoever dropped it: logging out, or a 401 mid-session.
+	useEffect(() => onTokenCleared(() => {
+		setUser(null);
+		setStatus('anon');
+	}), []);
 
 	useEffect(() => {
 		if (readToken() === null) return;
@@ -25,11 +31,7 @@ function AuthProvider({ children }: AuthProviderProps) {
 				setStatus('authed');
 			})
 			.catch(() => {
-				if (cancelled) return;
-
 				clearToken();
-				setUser(null);
-				setStatus('anon');
 			});
 
 		return () => {
@@ -53,8 +55,6 @@ function AuthProvider({ children }: AuthProviderProps) {
 
 	const logout = useCallback(() => {
 		clearToken();
-		setUser(null);
-		setStatus('anon');
 	}, []);
 
 	const value = useMemo(
