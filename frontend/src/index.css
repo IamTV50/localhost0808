@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 /* The only place tokens live. See .claude/skills/warm-mono-pallete and boxy-minimal-ui. */
 
 :root {
@@ -50,39 +52,108 @@
 	--danger-wash: #33221f;
 }
 
-* {
-	box-sizing: border-box;
+/* Tokens become utilities here. `inline` keeps them pointing at the variables above rather than
+   copying the values, so the dark block still overrides everything. */
+@theme inline {
+	--color-paper: var(--paper);
+	--color-paper-raised: var(--paper-raised);
+	--color-paper-sunken: var(--paper-sunken);
+
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+
+	--color-ink: var(--ink);
+	--color-ink-muted: var(--ink-muted);
+	--color-ink-faint: var(--ink-faint);
+
+	--color-accent-blue: var(--accent-blue);
+	--color-accent-rust: var(--accent-rust);
+
+	--color-danger: var(--danger);
+	--color-danger-hover: var(--danger-hover);
+	--color-danger-wash: var(--danger-wash);
+
+	/* The names shadcn components are written against, pointed at the same tokens. */
+	--color-background: var(--paper);
+	--color-foreground: var(--ink);
+	--color-primary: var(--ink);
+	--color-primary-foreground: var(--paper);
+	--color-secondary: var(--paper-raised);
+	--color-secondary-foreground: var(--ink);
+	--color-muted: var(--paper-raised);
+	--color-muted-foreground: var(--ink-muted);
+	--color-accent: var(--paper-raised);
+	--color-accent-foreground: var(--ink);
+	--color-destructive: var(--danger);
+	--color-destructive-foreground: var(--paper);
+	--color-border: var(--line);
+	--color-input: var(--line-strong);
+	--color-ring: var(--accent-blue);
+
+	--font-mono: var(--mono);
+
+	/* Every transition in the app is this one. */
+	--default-transition-duration: 120ms;
+	--default-transition-timing-function: ease;
+
+	--animate-spinner: spinner 700ms linear infinite;
+
+	/* 30 display, 15 body, 13 controls, 11 meta — the palette skill's scale. */
+	--text-display: 1.875rem;
+	--text-display--line-height: 1.45;
+	--text-body: 0.9375rem;
+	--text-body--line-height: 1.45;
+	--text-control: 0.8125rem;
+	--text-meta: 0.6875rem;
+	--text-meta--line-height: 1.9;
+
+	/* Everything is a rectangle, so every rounded-* utility resolves to nothing. */
+	--radius-xs: 0px;
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-2xl: 0px;
+	--radius-3xl: 0px;
 }
 
-html,
-body,
-#root {
-	height: 100%;
-}
-
-body {
-	margin: 0;
-	background: var(--paper);
-	color: var(--ink);
-	font-family: var(--mono);
-	font-size: 0.9375rem;
-	line-height: 1.45;
-}
-
-/* Pointer devices side-scroll below 400px; touch viewports keep adapting down to 360px. */
-@media (hover: hover) and (pointer: fine) {
-	body {
-		min-width: 400px;
+@keyframes spinner {
+	to {
+		transform: rotate(360deg);
 	}
 }
 
-:focus-visible {
-	outline: 2px solid var(--accent-blue);
-	outline-offset: 3px;
-}
+@layer base {
+	html,
+	body,
+	#root {
+		height: 100%;
+	}
 
-@media (prefers-reduced-motion: reduce) {
-	* {
-		transition: none !important;
+	body {
+		background: var(--paper);
+		color: var(--ink);
+		font-family: var(--mono);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+	}
+
+	/* Pointer devices side-scroll below 400px; touch viewports keep adapting down to 360px. */
+	@media (hover: hover) and (pointer: fine) {
+		body {
+			min-width: 400px;
+		}
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--accent-blue);
+		outline-offset: 3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			transition: none !important;
+			animation: none !important;
+		}
 	}
 }

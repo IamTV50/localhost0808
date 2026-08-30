@@ -29,4 +29,11 @@ export default defineConfig([
 			'@stylistic/no-mixed-spaces-and-tabs': 'error',
 		},
 	},
+	{
+		// shadcn components export their cva variants beside the component; that is the shape the cli regenerates.
+		files: ['src/components/ui/**/*.tsx'],
+		rules: {
+			'react-refresh/only-export-components': 'off',
+		},
+	},
 ])
