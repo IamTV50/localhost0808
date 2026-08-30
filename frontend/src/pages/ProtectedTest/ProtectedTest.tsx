@@ -1,13 +1,12 @@
 import Header from '../../components/Header/Header';
-import './ProtectedTest.css';
 
 function ProtectedTest() {
 	return (
 		<>
 			<Header />
 
-			<main className="protected-test">
-				<p className="protected-test-body">
+			<main className="mx-auto max-w-2xl px-6 pt-10 pb-6">
+				<p className="max-w-[34rem]">
 					Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
 					incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
 					exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute

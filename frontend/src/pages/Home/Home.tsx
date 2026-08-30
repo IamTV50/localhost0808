@@ -1,13 +1,12 @@
 import Header from '../../components/Header/Header';
-import './Home.css';
 
 function Home() {
 	return (
 		<>
 			<Header />
 
-			<main className="home">
-				<p className="home-todo">todo show available pages as list</p>
+			<main className="mx-auto max-w-2xl px-6 pt-10 pb-6">
+				<p className="text-ink-muted">todo show available pages as list</p>
 			</main>
 		</>
 	);

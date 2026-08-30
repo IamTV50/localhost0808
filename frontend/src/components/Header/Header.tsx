@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
-import './Header.css';
+import { Button } from '../ui/button';
 
 function Header() {
 	const { status, logout } = useAuth();
@@ -12,11 +12,17 @@ function Header() {
 	}
 
 	return (
-		<header className="header">
+		/* min-h holds the height while auth resolves, so the page below does not jump when the button appears. */
+		<header className="flex min-h-[62px] items-center justify-end gap-3 border-b border-line px-6 py-3">
 			{status === 'authed' && (
-				<button className="header-logout" type="button" onClick={handleLogout}>
+				/* The palette hovers filled controls with opacity, not a new fill; logging out is worth the exception. */
+				<Button
+					className="transition-[background-color,border-color] hover:border-danger hover:bg-danger hover:opacity-100"
+					type="button"
+					onClick={handleLogout}
+				>
 					log out
-				</button>
+				</Button>
 			)}
 		</header>
 	);

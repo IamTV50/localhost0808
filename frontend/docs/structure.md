@@ -57,6 +57,12 @@ A generated component is plain source in this repo, so adapt it in place — str
 the shadow, swap the color to a token — rather than wrapping it in another component to correct it.
 An edit to `components/ui/` is deliberately project-wide; that is what it is for.
 
+A generated component otherwise keeps the shape the cli gives it — prop types inline rather than in
+a `types.ts`, and its cva variants exported beside it — so it can be regenerated without a fight.
+That is the one corner the types rule does not reach, and `eslint.config.js` turns off
+`react-refresh/only-export-components` for the folder to match. Reindent what the cli writes: it
+emits spaces, this repo is tabs.
+
 PrimeReact, unstyled and only for data-heavy widgets shadcn lacks, is covered by the ui skill.
 
 ## Where a file goes
@@ -120,8 +126,7 @@ normal case.
 - Nothing else: no CSS modules, no styled-components, no `style={{ ... }}` for anything a utility
   covers.
 
-Older pages still carry a full stylesheet each from before Tailwind. They convert when that page is
-next worked on. Do not rewrite a page only to convert it.
+`index.css` is the only stylesheet in `src/`. Every page and component is utilities.
 
 ## lib and auth
 

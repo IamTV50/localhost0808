@@ -1,13 +1,15 @@
-import { NavLink } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
+import { NavLink } from 'react-router';
+import { Button } from '../../../../components/ui/button';
 import type { BackButtonProps } from '../../types';
-import './BackButton.css';
 
 function BackButton({ to = '/', label = 'back' }: BackButtonProps) {
 	return (
-		<NavLink className="back-button" to={to} aria-label={label}>
-			<ChevronLeft size={15} strokeWidth={1.5} />
-		</NavLink>
+		<Button asChild className="absolute top-6 left-6" variant="outline" size="icon">
+			<NavLink to={to} aria-label={label}>
+				<ChevronLeft size={15} strokeWidth={1.5} />
+			</NavLink>
+		</Button>
 	);
 }
 

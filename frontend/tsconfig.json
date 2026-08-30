@@ -3,5 +3,9 @@
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" }
-  ]
+  ],
+  /* Unused by the build; the shadcn cli reads this file to resolve the @ alias. */
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] }
+  }
 }
