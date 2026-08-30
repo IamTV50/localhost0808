@@ -41,7 +41,7 @@ updating that document.
 An ADR is one file for one decision and the reasoning behind it — see
 [adr.github.io](https://adr.github.io/) and its [practices](https://adr.github.io/ad-practices/).
 They live in `docs/adr/` at the repo root, named `NNNN-title-with-dashes.md` after MADR's
-convention. That folder does not exist yet; the first ADR creates it.
+convention.
 
 Write one when the code cannot carry the reason and a comment is too small to hold it:
 
