@@ -27,7 +27,7 @@ Why this and not the alternatives:
 ## Radius
 
 ```css
-/* globals.css — shadcn reads --radius for every component */
+/* src/index.css — shadcn reads --radius for every component */
 :root { --radius: 0px; }
 ```
 

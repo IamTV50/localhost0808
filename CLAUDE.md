@@ -11,18 +11,23 @@ Always follow these skills when building or editing any UI:
 - `.claude/skills/warm-mono-pallete` — color and type tokens (the only source for both).
 - `.claude/skills/boxy-minimal-ui` — shape, structure, spacing, icons, states.
 
-Tokens are declared once in `frontend/src/index.css`. Never hardcode a hex value in a page or
-component stylesheet — use the `var(--token)` names.
+Tokens are declared once in `frontend/src/index.css` and reach Tailwind from there. Never hardcode
+a hex value anywhere else — use the token, as a `var(--token)` or as the utility built on it.
 
 Copy is lowercase and deadpan. A page states its fact and stops.
 
 ## Frontend structure
 
 Read **`frontend/docs/structure.md`** before adding anything to `frontend/`. It defines the tree,
-the one rule that places every file (anything used by a single page lives under that page and
-promotes to `src/` when a second page needs it), what `src/lib/` and `src/auth/` are each allowed
+the one rule that places every file (anything used by a single page lives under that page, nested
+pages included, and promotes when something outside that branch needs it), what `src/lib/` and
+`src/auth/` are each allowed
 to know, and how the app reaches the API. Do not add a top-level folder under `frontend/src/`
 without updating that document.
+
+Styling is Tailwind utilities and shadcn/ui components, not a stylesheet per page. Use the shadcn
+component before writing a control of your own, and adapt its source in `src/components/ui/` to the
+design skills instead of wrapping it. A page stylesheet is for what utilities cannot say.
 
 ## Backend structure
 
