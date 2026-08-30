@@ -18,47 +18,11 @@ Copy is lowercase and deadpan. A page states its fact and stops.
 
 ## Frontend structure
 
-```
-frontend/src/
-	main.tsx                     routes
-	index.css                    tokens + base only
-	types.ts                     shared types
-	components/                  shared: used by more than one page
-	lib/                         talks to the outside — api client, token storage
-	auth/                        auth context, hook, and route guard
-	pages/
-		PageName/PageName.tsx      the page component — always this path
-		PageName/PageName.css      single stylesheet for the page
-		PageName/types.ts          types used by this page only
-		PageName/styles/           only if the page needs more than one stylesheet
-		PageName/components/       components used by this page only
-```
-
-Rules:
-
-- A page's main component is always `pages/PageName/PageName.tsx`.
-- A component used by exactly one page lives in `pages/PageName/components/`. The moment a second
-  page uses it, move it to `src/components/`.
-- One CSS file per page sits next to the page component; more than one goes in
-  `pages/PageName/styles/`.
-- Types are scoped exactly like components: shared ones in `src/types.ts`, single-page ones in
-  `pages/PageName/types.ts`. Keep them out of the `.tsx` file — including component prop types —
-  and import them where they are used. A type promotes to `src/types.ts` the moment a second page
-  needs it.
-- One `types.ts` per scope until it outgrows itself; then it becomes a `types/` folder with an
-  `index.ts` that re-exports — the same escalation as `PageName/styles/`.
-- `src/lib/` is for code that reaches outside the app — same meaning the backend gives the name.
-  Every network call goes through `lib/api.ts`; no component calls `fetch` itself.
-- `src/auth/` is the only place that knows a user can be signed in. `RequireAuth` is a route guard
-  for UX only — access is decided by the backend, and a page that needs protecting needs a
-  protected endpoint behind it.
-
-Current pages: `Index` (index route), `Login`, `Home` and `ProtectedTest` (both behind
-`RequireAuth`), `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in
-goes there, and so does the 404 page's way out.
-
-The API is reached at a relative `/api` path; `vite.config.ts` proxies that to the backend on
-:8000 in dev, so there is no base URL or CORS setup.
+Read **`frontend/docs/structure.md`** before adding anything to `frontend/`. It defines the tree,
+the one rule that places every file (anything used by a single page lives under that page and
+promotes to `src/` when a second page needs it), what `src/lib/` and `src/auth/` are each allowed
+to know, and how the app reaches the API. Do not add a top-level folder under `frontend/src/`
+without updating that document.
 
 ## Backend structure
 
@@ -66,6 +30,37 @@ Read **`backend/docs/structure.md`** before adding anything to `backend/`. It de
 (`routes` → `services` → `lib`/`models`, with `dto` and `utils` alongside), which folder a new file
 belongs in, and how a resource is added. Do not add a top-level folder under `backend/app/` without
 updating that document.
+
+## Decision records
+
+An ADR is one file for one decision and the reasoning behind it — see
+[adr.github.io](https://adr.github.io/) and its [practices](https://adr.github.io/ad-practices/).
+They live in `docs/adr/` at the repo root, named `NNNN-title-with-dashes.md` after MADR's
+convention. That folder does not exist yet; the first ADR creates it.
+
+Write one when the code cannot carry the reason and a comment is too small to hold it:
+
+- The decision is architecturally significant: it shapes the structure, a dependency, the data
+  model, or a security or performance property, and undoing it later would be expensive.
+- The code deliberately breaks a rule this repo otherwise keeps, for a reason that is not visible
+  in the diff. Four database calls in a row where one query or one `gather` would obviously do,
+  because something real forbids the obvious version — that constraint is the ADR. The block then
+  carries a one-line comment pointing at it, so a reviewer reads the reason instead of flagging
+  the code.
+- A plausible alternative was rejected and nobody would reconstruct why from the result.
+
+Do not write one for a preference, a rename, a library chosen because it was the obvious one, or
+any inconvenience a single comment already explains. A short decision log is the goal: every ADR
+that has not earned its place makes the ones that did look less worth reading.
+
+Follow MADR: title, status (`proposed`, `accepted`, `deprecated`, `superseded by ADR-NNNN`),
+context and problem statement, considered options, decision outcome, consequences. Drop any
+section the decision does not need and keep it as short as the decision allows.
+
+An ADR is only worth having if it is still true. When a decision is reversed, superseded, or made
+irrelevant, update or delete its ADR in the same piece of work that changed the code, never in a
+follow-up. One that still explains why the code looks the way it does gets rewritten; one that
+describes something no longer in the codebase gets deleted, along with the comments pointing at it.
 
 ## Conventions
 
