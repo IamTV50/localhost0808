@@ -19,6 +19,23 @@ You're not local anymore.
 - todo /backend/README.md
 - todo
 
+## skills to install:
+if you install skills globally (recomended), you can see them with `npx skills list -g`
+
+### local skills (no install needed):
+- (UI/UX) boxy-minimal-ui
+- (UI/UX) warm-mono-pallete
+
+### from [skills.sh](https://www.skills.sh/)
+- (BE) backend-patterns
+- (BE) sqlalchemy-orm
+- (BE) fastapi-templates
+- (BE) python-performance-optimization
+- (FE) vercel-react-best-practices
+- (FE) frontend-design
+- (FE) ui-ux-pro-max
+- (docs) documentation-writer
+
 # todo ideas
 - make the 404 page's `cd /` button dynamic: remember whether the route before the 404 was a
   signed-in one and send the visitor to `/home` or to `/` accordingly, instead of always `/home`
