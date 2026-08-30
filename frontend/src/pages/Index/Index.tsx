@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
+import { Button } from '../../components/ui/button';
 import { apiFetch } from '../../lib/api';
 import type { VisitorAddress } from './types';
-import './Index.css';
 
 function Index() {
 	const [ip, setIp] = useState('...');
@@ -25,17 +25,19 @@ function Index() {
 	}, []);
 
 	return (
-		<main className="index">
-			<h1 className="index-url">
-				Did you mean <span className="index-host">localhost</span><span className="index-port">:8080</span>?
+		<main className="flex h-full flex-col items-center justify-center p-6 text-center [&>*]:max-w-[34rem]">
+			<h1 className="mb-[0.4rem] text-[clamp(1.25rem,6vw,1.875rem)] leading-[1.45] font-normal break-words">
+				Did you mean <span className="text-accent-blue">localhost</span><span className="text-accent-rust">:8080</span>?
 			</h1>
 
-			<p className="index-sub">you're not local anymore</p>
+			<p className="mb-10 text-body text-ink-muted">you're not local anymore</p>
 
-			<NavLink className="index-login" to="/login">log in</NavLink>
+			<Button asChild size="wide">
+				<NavLink to="/login">log in</NavLink>
+			</Button>
 
-			<p className="index-meta">
-				you are <span className="index-ip">{ip}</span> &nbsp;·&nbsp; that is not 127.0.0.1
+			<p className="mt-14 text-meta text-ink-muted">
+				you are <span>{ip}</span> &nbsp;·&nbsp; that is not 127.0.0.1
 			</p>
 
 			<LocalhostLink />

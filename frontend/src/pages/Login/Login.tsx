@@ -3,10 +3,11 @@ import type { FormEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
 import { ApiError } from '../../lib/api';
 import BackButton from './components/BackButton/BackButton';
 import type { LoginLocationState } from './types';
-import './Login.css';
 
 const LANDING = '/home';
 
@@ -44,12 +45,11 @@ function Login() {
 	}
 
 	return (
-		<main className="login">
+		<main className="relative flex h-full items-center justify-center p-6">
 			<BackButton to="/" />
 
-			<form className="login-form" onSubmit={handleSubmit}>
-				<input
-					className="login-input"
+			<form className="flex w-full max-w-80 flex-col gap-3" onSubmit={handleSubmit}>
+				<Input
 					type="text"
 					name="username"
 					placeholder="username"
@@ -61,9 +61,9 @@ function Login() {
 					autoFocus
 				/>
 
-				<div className="login-field">
-					<input
-						className="login-input login-input-password"
+				<div className="relative flex">
+					<Input
+						className="pr-10"
 						type={showPassword ? 'text' : 'password'}
 						name="password"
 						placeholder="password"
@@ -74,8 +74,10 @@ function Login() {
 						disabled={submitting}
 					/>
 
-					<button
-						className="login-reveal"
+					<Button
+						className="absolute top-0 right-0 h-full w-[34px] border-0 p-0"
+						variant="ghost"
+						size="icon"
 						type="button"
 						onClick={() => setShowPassword((shown) => !shown)}
 						aria-label={showPassword ? 'hide password' : 'show password'}
@@ -84,16 +86,16 @@ function Login() {
 						{showPassword
 							? <EyeOff size={16} strokeWidth={1.5} />
 							: <Eye size={16} strokeWidth={1.5} />}
-					</button>
+					</Button>
 				</div>
 
-				{error !== null && <p className="login-error">{error}</p>}
+				{error !== null && <p className="text-meta text-danger">{error}</p>}
 
-				<button className="login-submit" type="submit" disabled={submitting || !complete}>
+				<Button className="mt-3 h-10 w-full" type="submit" disabled={submitting || !complete}>
 					{submitting
-						? <Loader2 className="login-spinner" size={16} strokeWidth={1.5} />
+						? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
 						: 'log in'}
-				</button>
+				</Button>
 			</form>
 		</main>
 	);
