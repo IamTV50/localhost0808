@@ -3,3 +3,18 @@ export type LocalhostLinkProps = {
 	path?: string;
 	className?: string;
 };
+
+export type NavItem = {
+	to: string;
+	label: string;
+};
+
+export type HeaderProps = {
+	navOpen: boolean;
+	onToggleNav: () => void;
+};
+
+export type SidebarProps = {
+	open: boolean;
+	onClose: () => void;
+};

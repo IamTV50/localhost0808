@@ -1,29 +1,21 @@
-import { useNavigate } from 'react-router';
-import { useAuth } from '../../auth/useAuth';
+import { TextAlignJustify } from 'lucide-react';
 import { Button } from '../ui/button';
+import type { HeaderProps } from '../../types';
 
-function Header() {
-	const { status, logout } = useAuth();
-	const navigate = useNavigate();
-
-	function handleLogout() {
-		logout();
-		void navigate('/', { replace: true });
-	}
-
+function Header({ navOpen, onToggleNav }: HeaderProps) {
 	return (
-		/* min-h holds the height while auth resolves, so the page below does not jump when the button appears. */
-		<header className="flex min-h-[62px] items-center justify-end gap-3 border-b border-line px-6 py-3">
-			{status === 'authed' && (
-				/* The palette hovers filled controls with opacity, not a new fill; logging out is worth the exception. */
-				<Button
-					className="transition-[background-color,border-color] hover:border-danger hover:bg-danger hover:opacity-100"
-					type="button"
-					onClick={handleLogout}
-				>
-					log out
-				</Button>
-			)}
+		<header className="flex min-h-[62px] shrink-0 items-center border-b border-line px-6 py-3">
+			<Button
+				className="aria-expanded:border-ink"
+				variant="outline"
+				size="icon"
+				type="button"
+				onClick={onToggleNav}
+				aria-label={navOpen ? 'close navigation' : 'open navigation'}
+				aria-expanded={navOpen}
+			>
+				<TextAlignJustify size={20} strokeWidth={1.5} />
+			</Button>
 		</header>
 	);
 }
