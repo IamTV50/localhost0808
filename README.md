@@ -35,8 +35,3 @@ if you install skills globally (recomended), you can see them with `npx skills l
 - (FE) frontend-design
 - (FE) ui-ux-pro-max
 - (docs) documentation-writer
-
-# todo ideas
-- make the 404 page's `cd /` button dynamic: remember whether the route before the 404 was a
-  signed-in one and send the visitor to `/home` or to `/` accordingly, instead of always `/home`
-  and bouncing anonymous visitors through the login page.
