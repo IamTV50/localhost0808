@@ -28,11 +28,13 @@ backend/
             user.py
             auth.py
             visitor.py
+            note.py
         dto/                     pydantic request/response models
         services/                business logic
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
+            note.py
         lib/                     adapters for systems outside this process
             db/
                 base.py          the declarative base every model inherits
