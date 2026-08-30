@@ -22,6 +22,7 @@ frontend/
 	src/
 		main.tsx                 the route table, and the only place a route is declared
 		index.css                the tailwind import, the tokens, the `@theme` mapping, base only
+		nav.ts                   the sidebar's entries; a page is a route in main.tsx plus a line here
 		types.ts                 shared types
 		assets/                  images and svgs imported by code; `public/` ships as-is
 		components/
@@ -139,12 +140,31 @@ normal case.
 - The split between them is who decides what: `lib/api.ts` knows that a 401 kills the stored token,
   `auth/` knows what losing that token means for what the user sees.
 
+## The app shell
+
+Every signed-in route renders inside `components/AppShell/AppShell.tsx`, a layout route sitting
+under `RequireAuth`. The shell owns the top bar (`components/Header/`), the left nav
+(`components/Sidebar/`), the page's `<main>`, and the open flag both of those read. A page inside
+the shell renders its own content and no `<main>` of its own.
+
+The nav is a drawer, not a column: it is closed by default and opens over the page rather than
+narrowing it, so a page is laid out at one width and stays there. It covers the page and nothing
+else — it is positioned against the row below the header, which leaves the toggle visible as the
+way back out — and it closes on Escape, on the backdrop, and on picking an entry. Below 768px it
+takes the full width; above it, 256px. Logging out lives at the bottom of it, which is why the
+header holds the toggle and nothing else.
+
+The nav reads `src/nav.ts`, not the route table. Adding a page is a route in `main.tsx` and a line
+in `nav.ts`; a route that should not be reachable from the nav simply has no line. The nav is
+hand-written rather than shadcn's `sidebar` for the reasons in
+[ADR 1](../../docs/adr/0001-hand-written-sidebar-nav.md).
+
 ## Current pages
 
-`Index` (index route), `Login`, `Home` and `ProtectedTest` (both behind `RequireAuth`), `NotFound`
-(catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and so does the 404
-page's way out. Every route is top-level today, so `pages/` is flat; the first nested route is the
-first nested folder.
+`Index` (index route), `Login`, `Home` and `ProtectedTest` (both behind `RequireAuth`, both inside
+the shell), `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes
+there, and so does the 404 page's way out. Every route is top-level today, so `pages/` is flat; the
+first nested route is the first nested folder.
 
 ## Talking to the backend
 
