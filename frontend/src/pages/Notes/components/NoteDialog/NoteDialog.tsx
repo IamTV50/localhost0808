@@ -176,7 +176,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 
 			{/* Siblings of the dialog rather than children: closing both in one tick from inside would unmount two focus scopes at once. */}
 			<AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
-				<AlertDialogContent className="bg-danger-wash">
+				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>unsaved changes</AlertDialogTitle>
 						<AlertDialogDescription>
@@ -187,10 +187,10 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					<AlertDialogFooter>
 						<AlertDialogCancel>keep editing</AlertDialogCancel>
 
-						{/* Discarding is a loss, so it carries --danger -- as the text button of the palette's three, because saving is the likelier answer and should stay the only filled one. */}
+						{/* Discarding is a loss, so it carries --danger; bordered rather than filled because saving is the likelier answer and stays the only filled button here. */}
 						<AlertDialogAction
-							className="text-danger transition-[color] hover:text-danger-hover"
-							variant="ghost"
+							className="border-danger text-danger transition-[border-color,color] hover:border-danger-hover hover:text-danger-hover"
+							variant="outline"
 							onClick={() => {
 								setConfirmClose(false);
 								onOpenChange(false);
@@ -213,11 +213,12 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 			</AlertDialog>
 
 			<AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-				<AlertDialogContent className="bg-danger-wash">
+				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>delete this note</AlertDialogTitle>
 						<AlertDialogDescription>
-							{note?.title} goes for good. there is no undo.
+							<span className="text-ink underline underline-offset-2">{note?.title}</span>
+							{' '}goes for good. there is no undo.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 

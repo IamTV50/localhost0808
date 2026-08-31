@@ -24,7 +24,6 @@
 	/* destructive */
 	--danger: #b3271e;
 	--danger-hover: #8f1e17;
-	--danger-wash: #f6e7e5;
 
 	--mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -49,7 +48,6 @@
 
 	--danger: #e0685c;
 	--danger-hover: #ef8478;
-	--danger-wash: #33221f;
 }
 
 /* Tokens become utilities here. `inline` keeps them pointing at the variables above rather than
@@ -71,7 +69,6 @@
 
 	--color-danger: var(--danger);
 	--color-danger-hover: var(--danger-hover);
-	--color-danger-wash: var(--danger-wash);
 
 	/* The names shadcn components are written against, pointed at the same tokens. */
 	--color-background: var(--paper);

@@ -6,8 +6,7 @@ import { cn } from '@/lib/utils';
 
 /* Adapted from shadcn's generated alert-dialog: no radius, no shadow, no animation, and the same flat ink overlay the dialog uses. */
 /* AlertDialogMedia is dropped rather than restyled -- it is a 64px decorative icon bubble, and the ui skill has no room for one. */
-/* A destructive confirmation fills with bg-danger-wash at the call site; the base surface stays neutral because not every confirmation is a loss. */
-/* Cancel defaults to ghost rather than outline: a dismiss that only closes the dialog is ink-muted in the palette, not a second bordered button competing with the real action. */
+/* The surface is the ordinary dialog surface even when the action is destructive: the red is carried by the button, not by a tinted panel. */
 
 function AlertDialog({ ...props }: ComponentProps<typeof AlertDialogPrimitive.Root>) {
 	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
@@ -103,10 +102,11 @@ function AlertDialogAction({
 
 function AlertDialogCancel({
 	className,
-	variant = 'ghost',
+	variant = 'outline',
 	size = 'default',
 	...props
 }: ComponentProps<typeof AlertDialogPrimitive.Cancel> & Pick<ComponentProps<typeof Button>, 'variant' | 'size'>) {
+	// Bordered, not borderless: a dismiss is a low-profile button, and a button keeps its box.
 	return (
 		<Button variant={variant} size={size} asChild>
 			<AlertDialogPrimitive.Cancel data-slot="alert-dialog-cancel" className={cn(className)} {...props} />
