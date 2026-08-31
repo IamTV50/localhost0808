@@ -1,11 +1,15 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.dto.note import (
     CONTENT_MAX_BYTES,
     CONTENT_MAX_CHARS,
+    PAGE_DEFAULT,
+    PAGE_MAX,
     NoteCreate,
+    NotePage,
     NoteRead,
     NoteSummary,
     NoteUpdate,
@@ -13,6 +17,7 @@ from app.dto.note import (
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
 from app.services import note as note_service
+from app.utils.cursor import CursorError
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -39,11 +44,25 @@ def check_content(content: str | None) -> None:
         )
 
 
-@router.get("", response_model=list[NoteSummary])
-async def list_notes(current_user: CurrentUserDep, session: SessionDep) -> list[NoteSummary]:
-    notes = await note_service.list_for_user(session, current_user)
+@router.get("", response_model=NotePage)
+async def list_notes(
+    current_user: CurrentUserDep,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=PAGE_MAX)] = PAGE_DEFAULT,
+    cursor: str | None = None,
+) -> NotePage:
+    try:
+        notes, next_cursor = await note_service.page_for_user(session, current_user, limit, cursor)
+    except CursorError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="invalid cursor",
+        ) from exc
 
-    return [NoteSummary.model_validate(note) for note in notes]
+    return NotePage(
+        items=[NoteSummary.model_validate(note) for note in notes],
+        next_cursor=next_cursor,
+    )
 
 
 @router.post("", response_model=NoteRead, status_code=status.HTTP_201_CREATED)

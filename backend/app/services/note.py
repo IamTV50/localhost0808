@@ -1,27 +1,46 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from app.dto.note import NoteCreate, NoteUpdate
 from app.models import Note, User
+from app.utils import cursor as cursor_codec
 
 
 class NoteNotFound(Exception):
     pass
 
 
-async def list_for_user(session: AsyncSession, user: User) -> list[Note]:
-    # A note holds up to 5 000 000 characters and the grid shows none of them, so leave content in the table.
-    result = await session.execute(
+async def page_for_user(
+    session: AsyncSession, user: User, limit: int, cursor: str | None
+) -> tuple[list[Note], str | None]:
+    """One page of the user's notes, newest first, and the cursor for the next one or None at the end."""
+    query = (
         select(Note)
         .where(Note.user_id == user.id)
+        # A note holds up to 5 000 000 characters and the grid shows none of them, so leave content in the table.
         .options(defer(Note.content, raiseload=True))
-        .order_by(Note.date_last_updated.desc())
+        # id breaks ties so the order is total, which is what lets a single row name a position in it.
+        .order_by(Note.date_last_updated.desc(), Note.id.desc())
+        # One more than asked for: whether another page exists is then known without a second count query.
+        .limit(limit + 1)
     )
 
-    return list(result.scalars().all())
+    if cursor is not None:
+        moment, identifier = cursor_codec.decode(cursor)
+        query = query.where(tuple_(Note.date_last_updated, Note.id) < (moment, identifier))
+
+    found = list((await session.execute(query)).scalars().all())
+    notes = found[:limit]
+
+    if len(found) <= limit:
+        return notes, None
+
+    last = notes[-1]
+
+    return notes, cursor_codec.encode(last.date_last_updated, last.id)
 
 
 async def get_for_user(session: AsyncSession, user: User, note_id: uuid.UUID) -> Note:

@@ -7,6 +7,8 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 TITLE_MAX = 200
 CONTENT_MAX_CHARS = 5_000_000
 CONTENT_MAX_BYTES = 10 * 1024 * 1024
+PAGE_DEFAULT = 25
+PAGE_MAX = 100
 
 
 def _has_alphanumeric(value: str) -> str:
@@ -45,3 +47,10 @@ class NoteSummary(BaseModel):
 
 class NoteRead(NoteSummary):
     content: str
+
+
+class NotePage(BaseModel):
+    """One page of the list. `next_cursor` is None exactly when this page is the last."""
+
+    items: list[NoteSummary]
+    next_cursor: str | None = None
