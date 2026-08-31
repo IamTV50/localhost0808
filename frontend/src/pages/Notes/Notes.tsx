@@ -1,12 +1,12 @@
 import { Loader2, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '../../components/ui/button';
 import { ApiError, apiFetch } from '../../lib/api';
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';
 import './Notes.css';
-import type { Note, NoteSummary } from './types';
+import type { Note, NotePage, NoteSummary } from './types';
 
 function summarise(note: Note): NoteSummary {
 	return {
@@ -22,6 +22,17 @@ function byRecency(notes: NoteSummary[]): NoteSummary[] {
 	return [...notes].sort((a, b) => b.date_last_updated.localeCompare(a.date_last_updated));
 }
 
+// Deduped by id because the observer can fire twice for one sentinel, and a repeated key is a react warning at best.
+function merge(current: NoteSummary[], incoming: NoteSummary[]): NoteSummary[] {
+	const byId = new Map(current.map((note) => [note.id, note]));
+
+	for (const note of incoming) byId.set(note.id, note);
+
+	return byRecency([...byId.values()]);
+}
+
+const PAGE_SIZE = 25;
+
 function message(error: unknown): string {
 	return error instanceof ApiError ? error.message : 'something went wrong';
 }
@@ -30,6 +41,11 @@ function Notes() {
 	const [notes, setNotes] = useState<NoteSummary[]>([]);
 	const [listing, setListing] = useState(true);
 	const [listError, setListError] = useState<string | null>(null);
+
+	const [cursor, setCursor] = useState<string | null>(null);
+	const [loadingMore, setLoadingMore] = useState(false);
+	const [moreError, setMoreError] = useState<string | null>(null);
+	const sentinelRef = useRef<HTMLDivElement>(null);
 
 	const [open, setOpen] = useState(false);
 	const [session, setSession] = useState(0);
@@ -42,11 +58,12 @@ function Notes() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<NoteSummary[]>('/notes', { auth: true })
-			.then((loaded) => {
+		apiFetch<NotePage>(`/notes?limit=${PAGE_SIZE}`, { auth: true })
+			.then((page) => {
 				if (cancelled) return;
 
-				setNotes(byRecency(loaded));
+				setNotes(byRecency(page.items));
+				setCursor(page.next_cursor);
 				setListing(false);
 			})
 			.catch((error: unknown) => {
@@ -60,6 +77,42 @@ function Notes() {
 			cancelled = true;
 		};
 	}, []);
+
+	const loadMore = useCallback(async () => {
+		if (cursor === null || loadingMore) return;
+
+		setLoadingMore(true);
+		setMoreError(null);
+
+		try {
+			const page = await apiFetch<NotePage>(
+				`/notes?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`,
+				{ auth: true },
+			);
+
+			setNotes((current) => merge(current, page.items));
+			setCursor(page.next_cursor);
+		} catch (error: unknown) {
+			setMoreError(message(error));
+		} finally {
+			setLoadingMore(false);
+		}
+	}, [cursor, loadingMore]);
+
+	// The scroll container is the shell's <main>, which fills the viewport, so the default root sees the sentinel arrive.
+	useEffect(() => {
+		const sentinel = sentinelRef.current;
+
+		if (sentinel === null || cursor === null || moreError !== null) return;
+
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+		});
+
+		observer.observe(sentinel);
+
+		return () => observer.disconnect();
+	}, [cursor, moreError, loadMore]);
 
 	function start(note: Note | null) {
 		setEditing(note);
@@ -149,6 +202,23 @@ function Notes() {
 					{notes.map((note) => (
 						<NoteCard key={note.id} note={note} busy={opening === note.id} onOpen={openNote} />
 					))}
+				</div>
+			)}
+
+			{/* Absent once the cursor runs out: a list that has ended says so by ending. */}
+			{(cursor !== null || loadingMore || moreError !== null) && (
+				<div className="flex justify-center pt-6" ref={sentinelRef}>
+					{loadingMore && <Loader2 className="animate-spinner text-ink-muted" size={20} strokeWidth={1.5} />}
+
+					{moreError !== null && (
+						<div className="flex items-center gap-3">
+							<p className="text-meta text-danger">{moreError}</p>
+
+							<Button variant="outline" type="button" onClick={() => void loadMore()}>
+								try again
+							</Button>
+						</div>
+					)}
 				</div>
 			)}
 

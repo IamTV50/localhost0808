@@ -11,6 +11,12 @@ export type Note = NoteSummary & {
 	content: string;
 };
 
+export type NotePage = {
+	items: NoteSummary[];
+	/** null means this page was the last one. */
+	next_cursor: string | null;
+};
+
 export type NoteCardProps = {
 	note: NoteSummary;
 	busy: boolean;
