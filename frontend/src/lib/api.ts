@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 type ApiRequest = {
-	method?: 'GET' | 'POST';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	body?: unknown;
 	auth?: boolean;
 };
@@ -51,6 +51,9 @@ export async function apiFetch<T>(path: string, options: ApiRequest = {}): Promi
 	if (response.status === 401) clearToken();
 
 	if (!response.ok) throw new ApiError(response.status, await readDetail(response));
+
+	// A 204 carries no body, so parsing it as json would throw on the delete that returns one.
+	if (response.status === 204) return undefined as T;
 
 	return await response.json() as T;
 }

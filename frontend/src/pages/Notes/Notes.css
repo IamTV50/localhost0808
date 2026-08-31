@@ -1,0 +1,145 @@
+/* The preview renders markup this app does not write, so utilities cannot reach it. Every rule is scoped
+   under .note-markdown, because a vite css import is global. */
+
+.note-markdown {
+	color: var(--ink);
+	font-size: 0.9375rem;
+	line-height: 1.45;
+	overflow-wrap: break-word;
+}
+
+.note-markdown > :first-child {
+	margin-top: 0;
+}
+
+.note-markdown > :last-child {
+	margin-bottom: 0;
+}
+
+/* One family and one weight, so the heading scale is the only thing that separates a heading from its body. */
+.note-markdown h1,
+.note-markdown h2,
+.note-markdown h3,
+.note-markdown h4,
+.note-markdown h5,
+.note-markdown h6 {
+	margin: 24px 0 8px;
+	font-weight: 500;
+	line-height: 1.45;
+}
+
+.note-markdown h1 {
+	font-size: 1.5rem;
+}
+
+.note-markdown h2 {
+	font-size: 1.25rem;
+}
+
+.note-markdown h3 {
+	font-size: 1.0625rem;
+}
+
+.note-markdown h4,
+.note-markdown h5,
+.note-markdown h6 {
+	font-size: 0.9375rem;
+}
+
+.note-markdown p,
+.note-markdown ul,
+.note-markdown ol,
+.note-markdown blockquote,
+.note-markdown pre,
+.note-markdown table {
+	margin: 0 0 12px;
+}
+
+.note-markdown ul,
+.note-markdown ol {
+	padding-left: 24px;
+}
+
+.note-markdown ul {
+	list-style: disc;
+}
+
+.note-markdown ol {
+	list-style: decimal;
+}
+
+.note-markdown li {
+	margin: 4px 0;
+}
+
+.note-markdown li::marker {
+	color: var(--ink-muted);
+}
+
+.note-markdown blockquote {
+	padding-left: 12px;
+	border-left: 2px solid var(--line-strong);
+	color: var(--ink-muted);
+}
+
+.note-markdown code {
+	padding: 2px 4px;
+	background: var(--paper-raised);
+	font-size: 0.8125rem;
+}
+
+.note-markdown pre {
+	padding: 12px;
+	border: 1px solid var(--line);
+	background: var(--paper-raised);
+	overflow-x: auto;
+}
+
+.note-markdown pre code {
+	padding: 0;
+	background: none;
+}
+
+.note-markdown a {
+	color: var(--accent-blue);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.note-markdown hr {
+	margin: 24px 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+
+.note-markdown table {
+	border-collapse: collapse;
+	display: block;
+	overflow-x: auto;
+}
+
+.note-markdown th,
+.note-markdown td {
+	padding: 4px 12px;
+	border: 1px solid var(--line);
+	text-align: left;
+}
+
+.note-markdown th {
+	background: var(--paper-raised);
+	font-weight: 500;
+}
+
+.note-markdown img {
+	max-width: 100%;
+}
+
+/* Gfm task lists: the checkbox is the one round control the ui skill allows through. */
+.note-markdown input[type="checkbox"] {
+	margin-right: 4px;
+}
+
+.note-markdown ul:has(> li > input[type="checkbox"]) {
+	padding-left: 0;
+	list-style: none;
+}

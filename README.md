@@ -34,4 +34,5 @@ if you install skills globally (recomended), you can see them with `npx skills l
 - (FE) vercel-react-best-practices
 - (FE) frontend-design
 - (FE) ui-ux-pro-max
+- (FE) shadcn
 - (docs) documentation-writer

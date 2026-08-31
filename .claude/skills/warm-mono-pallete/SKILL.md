@@ -33,7 +33,6 @@ The interface is quiet by default; color appears only where it carries meaning.
   /* destructive */
   --danger:       #b3271e;
   --danger-hover: #8f1e17;
-  --danger-wash:  #f6e7e5;  /* confirm-dialog fill only */
 
   --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -62,7 +61,6 @@ paper theme. Accents are the same hues lifted in lightness; the raw light values
 
   --danger:       #e0685c;
   --danger-hover: #ef8478;
-  --danger-wash:  #33221f;
 }
 ```
 
@@ -83,9 +81,11 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 1. **Mono greys carry the app.** A screen built only from `--paper`, `--line`, `--ink`, and `--ink-muted` is correct and finished. Adding color is the exception you justify.
 2. **Blue and rust are punctuation, not palette.** Use them on a fragment inside a string — a hostname, a port, a count, a filename extension, a link. Never as a button fill, a banner, a background, or a whole line of text.
 3. **Red means loss.** `--danger` is reserved for delete, remove, revoke, discard, close-without-saving, cancel-a-running-job. It never appears on a merely negative-sounding word.
-   - Text button: `--danger` label, transparent fill, no border.
    - Confirmed destructive action: `--danger` fill, `--paper` label.
-   - A "cancel" that only dismisses a dialog is not destructive — that one is `--ink-muted`.
+   - Low-profile destructive action: `--danger` border and label, transparent fill. Still a box —
+     see the ui skill's button rule; red never buys a button its way out of a border.
+   - A "cancel" that only dismisses a dialog is not destructive — that one is the ordinary bordered
+     secondary button.
 4. **Focus is blue.** `outline: 2px solid var(--accent-blue); outline-offset: 3px;` on `:focus-visible`, always visible, never removed.
 5. **Corners are sharp.** `border-radius: 0`. Borders are 1px.
 6. **Hover is opacity, not a new color.** `opacity: 0.85` on filled controls; `--line-strong` → `--ink` on bordered ones.
@@ -98,7 +98,7 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 | primary action | `--ink` fill, `--paper` label |
 | secondary action | `--line-strong` border, `--ink` label, no fill |
 | destructive action | `--danger` |
-| dismiss / cancel dialog | `--ink-muted` |
+| dismiss / cancel dialog | the secondary action above — bordered, never a bare label |
 | placeholder | `--ink-muted` |
 | disabled | `--ink-faint` on `--paper-sunken` |
 | link / host | `--accent-blue` |

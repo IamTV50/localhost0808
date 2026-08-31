@@ -28,11 +28,13 @@ backend/
             user.py
             auth.py
             visitor.py
+            note.py
         dto/                     pydantic request/response models
         services/                business logic
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
+            note.py
         lib/                     adapters for systems outside this process
             db/
                 base.py          the declarative base every model inherits
@@ -40,6 +42,7 @@ backend/
         utils/                   pure helpers
             password.py          argon2 hash and verify
             token.py             JWT encode and decode
+            cursor.py            pagination cursor encode and decode
 ```
 
 ## The layering rule
@@ -107,6 +110,29 @@ Postgres on Neon, reached with SQLAlchemy 2.0 async over psycopg 3.
   A 503 there means the query raised — on Windows the usual cause is the event loop, not Neon (see
   *Running it*).
 - Schema changes go through Alembic. See `docs/migrations.md`.
+
+### Paging a list
+
+A list endpoint pages by **keyset cursor**, not by offset. `GET /api/notes` is the worked example:
+`?limit=&cursor=`, answering `{ items, next_cursor }`, with `next_cursor` null exactly when the page
+is the last one.
+
+Offset would be simpler and is wrong here. The list is ordered by `date_last_updated`, which changes
+whenever a row is written, so a save between two page requests shifts every row below it - the
+reader gets one note twice and never sees another. A cursor names a *row* rather than a *position*,
+so the boundary survives the reshuffle.
+
+Three things make it work, and a new list endpoint needs all three:
+
+- the sort is **total** - `date_last_updated DESC, id DESC`, because a cursor cannot name a position
+  in an order that ties.
+- the query asks for `limit + 1` rows and returns `limit` of them, so whether a next page exists is
+  known without a second `COUNT`.
+- an index matches the sort, or every page sorts the whole table to return a screenful. See
+  `ix_notes_user_id_recency`.
+
+The cursor is opaque - base64 of the sort key, encoded by `utils/cursor.py` - so a client cannot
+build one and the key can change without breaking the API. A cursor that does not decode is a `400`.
 
 ## Running it
 

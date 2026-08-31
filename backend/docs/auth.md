@@ -1,8 +1,9 @@
 # Auth
 
 Username and password in, a signed access token out. The token is **stateless**:
-nothing about it is written to the database, and the only table is `users`.
-Validity is decided entirely by the signature and the `exp` claim.
+nothing about it is written to the database, and no table exists for sessions,
+devices or issued tokens. Validity is decided entirely by the signature and the
+`exp` claim.
 
 ## The token
 
