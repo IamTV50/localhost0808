@@ -75,6 +75,13 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					showCloseButton={false}
 					aria-describedby={undefined}
 					className="flex h-[92dvh] w-[94vw] max-w-[794px] flex-col gap-0 overflow-hidden bg-paper p-0"
+					onOpenAutoFocus={(event) => {
+						// Radix focuses the first tabbable element and selects its text, which on an existing note means offering to overwrite the title nobody came here to change.
+						if (note === null) return;
+
+						event.preventDefault();
+						contentRef.current?.focus();
+					}}
 				>
 					{/* Radix requires a title on every dialog; the visible one is the editable field below. */}
 					<VisuallyHidden.Root>
