@@ -60,6 +60,27 @@ input, a loading spinner. Those stay round.
   Skip decorative icons — sparkles, rockets, anything expressive.
 - One icon per control maximum, and never an icon in place of a word the user needs to read.
 
+## Buttons
+
+**A button keeps its box.** There are three shapes and the choice between them is not a matter of
+taste:
+
+- **Filled — the default.** `--ink` fill, `--paper` label, 1px border. This is what a button looks
+  like unless something says otherwise: the submit, the confirming action of a dialog, the primary
+  control of a page.
+- **Bordered — the low-profile one.** Transparent fill, 1px `--line-strong` border, `--ink` label.
+  For a secondary choice standing next to a filled one — cancel, dismiss, discard, "keep editing".
+- **Borderless — only when the instruction explicitly asks for it.** A control with no fill *and* no
+  border is a deviation, not a quieter option to reach for. Do not choose it to calm a screen down,
+  to play down a destructive action, or because two bordered buttons side by side look heavy. Two
+  bordered buttons side by side are correct.
+
+The one standing exception is an icon-only control living *inside* another control — a reveal toggle
+inside a password field — where a border would draw a box inside a box.
+
+Destructive buttons use the same three shapes and none of them drops the border: `--danger` fill
+with a `--paper` label for the confirmed action, `--danger` border and label for the low-profile one.
+
 ## Spacing and layout
 
 - 4px base scale: `1 / 2 / 3 / 4 / 6 / 8 / 12 / 16` Tailwind steps. Nothing in between.
@@ -78,8 +99,9 @@ input, a loading spinner. Those stay round.
 - **Disabled:** `--ink-faint` text on `--paper-sunken`, `cursor-not-allowed`, no opacity trick.
 - **Loading:** swap the label for a spinning `loader-2` at the same size; hold the control's width
   so nothing reflows.
-- **Destructive:** see the palette skill. Confirmation dialogs are square, `--danger-wash` fill,
-  and the confirm button carries the actual verb ("Delete project"), never "OK".
+- **Destructive:** see the palette skill. Confirmation dialogs are square and sit on the ordinary
+  dialog surface — the red is carried by the button, never by a tinted panel — and the confirm
+  button carries the actual verb ("Delete project"), never "OK".
 - **Empty:** one line of `--ink-muted` text stating what goes here, plus one action. No illustration.
 
 ## Motion
