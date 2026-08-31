@@ -36,6 +36,26 @@ Read **`backend/docs/structure.md`** before adding anything to `backend/`. It de
 belongs in, and how a resource is added. Do not add a top-level folder under `backend/app/` without
 updating that document.
 
+## The database
+
+Postgres on Neon, in three branches:
+
+- **`production`** — empty and untouched, held back for a real deployment to a vps and domain later.
+  Nothing points at it today.
+- **`main`** — a child of `production`, and the one the app develops against. `DATABASE_URL` is this.
+- **`claudes-playground`** — another child of `production`, for agents. `DATABASE_URL_FOR_CLAUDE` in
+  `backend/.env` is this. It can be reset to its parent whenever, so junk in it costs nothing.
+
+Against `DATABASE_URL` an agent may **read and run migrations, and nothing else** — no seeding, no
+fixture users, no end-to-end script that POSTs its way through an API. `main` is a shared working
+database, and cleaning an agent's leftovers out of it by hand is the thing this rule exists to
+prevent. Anything that writes rows goes to `claudes-playground`, pointed at by overriding the
+variable for that one process, never by editing `.env`.
+
+Testing is by hand for now, and automated coverage is meant to arrive as unit tests in the repo
+rather than as throwaway scripts. Finish a change with `pnpm lint` and `pnpm build`, then say
+plainly what has and has not been exercised.
+
 ## Decision records
 
 An ADR is one file for one decision and the reasoning behind it — see
