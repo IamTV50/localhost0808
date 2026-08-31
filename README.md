@@ -27,12 +27,12 @@ if you install skills globally (recomended), you can see them with `npx skills l
 - (UI/UX) warm-mono-pallete
 
 ### from [skills.sh](https://www.skills.sh/)
-- (BE) backend-patterns
-- (BE) sqlalchemy-orm
-- (BE) fastapi-templates
-- (BE) python-performance-optimization
-- (FE) vercel-react-best-practices
-- (FE) frontend-design
-- (FE) ui-ux-pro-max
-- (FE) shadcn
-- (docs) documentation-writer
+- (BE) [backend-patterns](https://www.skills.sh/affaan-m/ecc/backend-patterns)
+- (BE) [sqlalchemy-orm](https://www.skills.sh/bobmatnyc/claude-mpm-skills/sqlalchemy-orm)
+- (BE) [fastapi-templates](https://www.skills.sh/wshobson/agents/fastapi-templates)
+- (BE) [python-performance-optimization](https://www.skills.sh/wshobson/agents/python-performance-optimization)
+- (FE) [vercel-react-best-practices](https://www.skills.sh/vercel-labs/agent-skills/vercel-react-best-practices)
+- (FE) [frontend-design](https://www.skills.sh/anthropics/skills/frontend-design)
+- (FE) [ui-ux-pro-max](https://www.skills.sh/nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max)
+- (FE) [shadcn](https://www.skills.sh/shadcn-ui/ui/shadcn)
+- (docs) [documentation-writer](https://www.skills.sh/github/awesome-copilot/documentation-writer)
