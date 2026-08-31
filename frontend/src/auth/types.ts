@@ -13,9 +13,23 @@ export type TokenResponse = {
 	expires_in: number;
 };
 
-export type AuthContextValue = {
+// The two claims the frontend reads: when to stop trusting the token, and which token a cache entry belongs to.
+export type AuthClaims = {
+	exp: number;
+	jti: string;
+};
+
+export type CachedUser = {
+	jti: string;
+	user: AuthUser;
+};
+
+export type AuthSession = {
 	status: AuthStatus;
 	user: AuthUser | null;
+};
+
+export type AuthContextValue = AuthSession & {
 	login: (username: string, password: string) => Promise<void>;
 	logout: () => void;
 };

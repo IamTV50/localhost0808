@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '../../components/ui/button';
 import { ApiError, apiFetch } from '../../lib/api';
+import { forgetContent, readContent, readList, writeContent, writeList } from './cache';
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';
 import './Notes.css';
@@ -38,11 +39,13 @@ function message(error: unknown): string {
 }
 
 function Notes() {
-	const [notes, setNotes] = useState<NoteSummary[]>([]);
-	const [listing, setListing] = useState(true);
+	const cached = readList();
+
+	const [notes, setNotes] = useState<NoteSummary[]>(() => cached?.notes ?? []);
+	const [listing, setListing] = useState(cached === null);
 	const [listError, setListError] = useState<string | null>(null);
 
-	const [cursor, setCursor] = useState<string | null>(null);
+	const [cursor, setCursor] = useState<string | null>(() => cached?.cursor ?? null);
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [moreError, setMoreError] = useState<string | null>(null);
 	const sentinelRef = useRef<HTMLDivElement>(null);
@@ -56,6 +59,8 @@ function Notes() {
 	const [dialogError, setDialogError] = useState<string | null>(null);
 
 	useEffect(() => {
+		if (readList() !== null) return;
+
 		let cancelled = false;
 
 		apiFetch<NotePage>(`/notes?limit=${PAGE_SIZE}`, { auth: true })
@@ -77,6 +82,13 @@ function Notes() {
 			cancelled = true;
 		};
 	}, []);
+
+	// One place to write through, so the cache cannot drift from what the page is showing however the list changed.
+	useEffect(() => {
+		if (listing || listError !== null) return;
+
+		writeList(notes, cursor);
+	}, [notes, cursor, listing, listError]);
 
 	const loadMore = useCallback(async () => {
 		if (cursor === null || loadingMore) return;
@@ -123,10 +135,21 @@ function Notes() {
 
 	// The grid only holds summaries, so the content is fetched before the dialog opens rather than inside an empty one.
 	async function openNote(summary: NoteSummary) {
+		const known = readContent(summary.id);
+
+		if (known !== undefined) {
+			start(known);
+
+			return;
+		}
+
 		setOpening(summary.id);
 
 		try {
-			start(await apiFetch<Note>(`/notes/${summary.id}`, { auth: true }));
+			const note = await apiFetch<Note>(`/notes/${summary.id}`, { auth: true });
+
+			writeContent(note);
+			start(note);
 		} catch (error: unknown) {
 			setListError(message(error));
 		} finally {
@@ -146,6 +169,8 @@ function Notes() {
 					body: { title, content },
 					auth: true,
 				});
+
+			writeContent(saved);
 
 			// The response carries everything a summary needs, so the list reorders without asking for it again.
 			setNotes((current) => byRecency([
@@ -169,6 +194,7 @@ function Notes() {
 		try {
 			await apiFetch<void>(`/notes/${editing.id}`, { method: 'DELETE', auth: true });
 
+			forgetContent(editing.id);
 			setNotes((current) => current.filter((note) => note.id !== editing.id));
 			setOpen(false);
 		} catch (error: unknown) {
