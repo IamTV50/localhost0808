@@ -1,4 +1,4 @@
-// The only file that names a storage API, so moving the token to memory later is an edit to this one.
+// The only file that names a storage API for the token, so moving it to memory later is an edit to this one and to auth/session.ts.
 const TOKEN_KEY = 'l0808.token';
 
 type Listener = () => void;
