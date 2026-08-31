@@ -49,7 +49,8 @@ function AuthProvider({ children }: AuthProviderProps) {
 				if (!cancelled) setSession({ status: 'authed', user: me });
 			})
 			.catch(() => {
-				clearToken();
+				// api.ts already dropped the token if the backend refused it; anything else is the network, and the token may still be good.
+				if (!cancelled) setSession(ANON);
 			});
 
 		return () => {
