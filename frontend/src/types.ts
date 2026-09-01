@@ -9,6 +9,13 @@ export type NavItem = {
 	label: string;
 };
 
+/* Field names are the wire's, as everywhere else the api is read straight into state. */
+export type UserSummary = {
+	id: string;
+	username: string;
+	date_created: string;
+};
+
 export type HeaderProps = {
 	navOpen: boolean;
 	onToggleNav: () => void;
