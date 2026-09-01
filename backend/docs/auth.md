@@ -31,10 +31,10 @@ exists or not. An empty username or password is a `400` before any query runs.
 
 The timings still differ: a missing username returns in microseconds while a
 wrong password spends ~50ms in argon2, which is enough to enumerate accounts.
-That is knowingly left alone, because `/user/register` answers `409` on a taken
-username and is a far louder oracle than a 50ms gap. **Close that endpoint and
-this becomes worth fixing** - verify against a decoy hash when the user is
-missing, so both paths cost the same.
+That was knowingly left alone while `/user/register` was open, because a `409` on
+a taken username is a far louder oracle than a 50ms gap. **That endpoint is now
+closed, so this is the remaining one and is worth fixing** - verify against a
+decoy hash when the user is missing, so both paths cost the same.
 
 ## Enforcing it
 
@@ -45,12 +45,34 @@ is the example, and is what the frontend calls to check a stored token.
 **This is the only real access check.** The frontend's `RequireAuth` guard just
 avoids rendering a page that would fail anyway.
 
-## Registration is open
+## Registration is closed
 
-`POST /api/user/register` takes anyone. It exists because the database starts
-empty and there is no other way to create the first account. Before this backend
-is reachable from anywhere real, that endpoint has to be removed, moved behind an
-admin check, or gated by an invite.
+`POST /api/user/register` takes `CurrentUserDep`, so only a signed-in user can
+create another one. There are no roles yet, so any account can add any other; if
+that stops being good enough, this is the route that grows an admin check.
+
+The cost is that an empty database has no way in. Nothing can register because
+nothing can sign in, so the first account of a fresh deployment has to be made
+out of band, against that database directly:
+
+```sh
+docker compose run --rm backend python -c "
+import asyncio
+from app.dto.user import UserCreate
+from app.lib.db import session_factory
+from app.services import user as user_service
+
+async def main() -> None:
+    async with session_factory() as session:
+        await user_service.create(session, UserCreate(username='...', password='...'))
+
+asyncio.run(main())
+"
+```
+
+That reuses the same service the endpoint does, so the password is hashed the one
+way this app hashes passwords. Run it once, then sign in and add the rest through
+the API.
 
 ## Adding things later
 

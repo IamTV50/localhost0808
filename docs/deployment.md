@@ -162,6 +162,9 @@ Everything that has to happen before this is a real deployment, roughly in order
 - The tunnel does not exist. Create it in Zero Trust, put the token in `.env`, point ingress at
   `http://frontend:80`.
 - The `production` git branch does not exist.
+- The first account has to be created out of band. `/api/user/register` is behind authentication, so
+  a fresh database has nobody who can sign in to use it; `backend/docs/auth.md` carries the one-off
+  command that seeds it.
 - Neon's `production` branch is empty and nothing points at it. Decide whether the deployment uses it or
   keeps sharing `main`, then run the migrations against whichever it is.
 - Confirm the stack survives a reboot. `restart: unless-stopped` should cover it once docker itself is
@@ -180,8 +183,9 @@ Everything that has to happen before this is a real deployment, roughly in order
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`), which is looser than a digest but is not `latest`.
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
-- No rate limiting anywhere, on an API that is about to be publicly reachable. `/api/auth/login` is the one
-  that matters.
+- No rate limiting anywhere, on an API that is about to be publicly reachable. `/api/auth/login` is the
+  one that matters, and closing registration made it the only remaining account oracle - the argon2
+  timing gap described in `backend/docs/auth.md` is now worth closing too.
 - No log aggregation and no alerting. `docker compose logs` is the whole story; json-file logs are capped at
   10 MB x 3 per service so they cannot fill the disk.
 - No uptime monitoring. `/api/health/db` is a ready-made endpoint for one.
