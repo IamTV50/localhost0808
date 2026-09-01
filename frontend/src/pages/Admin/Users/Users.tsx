@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } fr
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useAuth } from '../../../auth/useAuth';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -31,6 +32,8 @@ import type { UserPage } from './types';
 const PAGE_SIZE = 20;
 
 function Users() {
+	const { user: me } = useAuth();
+
 	// Every cursor walked so far, the first page included as null: a keyset list only knows how to go forward, so going back is remembering.
 	const [cursors, setCursors] = useState<(string | null)[]>([null]);
 	const [index, setIndex] = useState(0);
@@ -80,7 +83,7 @@ function Users() {
 	}
 
 	function toggleAll(checked: boolean) {
-		const onPage = users.map((user) => user.id);
+		const onPage = users.filter((user) => user.id !== me?.id).map((user) => user.id);
 
 		setSelected((current) => (checked
 			? [...current, ...onPage.filter((id) => !current.includes(id))]
@@ -104,7 +107,9 @@ function Users() {
 		setError(null);
 	}
 
-	const selectedHere = users.filter((user) => selected.includes(user.id)).length;
+	// Deleting yourself is refused, so you cannot be picked for it. This is the pleasant half of that rule; see docs/user-and-admin-actions.md for the half that counts.
+	const selectable = users.filter((user) => user.id !== me?.id);
+	const selectedHere = selectable.filter((user) => selected.includes(user.id)).length;
 	const first = users.length === 0 ? 0 : index * PAGE_SIZE + 1;
 	const last = index * PAGE_SIZE + users.length;
 	const pendingName = pending?.length === 1
@@ -167,7 +172,7 @@ function Users() {
 							<TableRow>
 								<TableHead className="w-[1%]">
 									<Checkbox
-										checked={users.length > 0 && selectedHere === users.length}
+										checked={selectable.length > 0 && selectedHere === selectable.length}
 										onCheckedChange={(checked) => toggleAll(checked === true)}
 										aria-label="select every user on this page"
 									/>
@@ -189,8 +194,11 @@ function Users() {
 									<TableCell className="w-[1%]">
 										<Checkbox
 											checked={selected.includes(user.id)}
+											disabled={user.id === me?.id}
 											onCheckedChange={(checked) => toggle(user.id, checked === true)}
-											aria-label={`select ${user.username}`}
+											aria-label={user.id === me?.id
+												? 'you cannot select yourself'
+												: `select ${user.username}`}
 										/>
 									</TableCell>
 
@@ -220,6 +228,7 @@ function Users() {
 
 												<DropdownMenuItem
 													variant="destructive"
+													disabled={user.id === me?.id}
 													onSelect={() => setPending([user.id])}
 												>
 													delete
