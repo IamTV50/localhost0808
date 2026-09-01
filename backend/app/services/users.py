@@ -1,16 +1,42 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dto.users import UserCreate
 from app.models import User
+from app.utils import cursor as cursor_codec
 from app.utils.password import hash_password
 
 
 class UsernameTaken(Exception):
     pass
+
+
+async def page(session: AsyncSession, limit: int, cursor: str | None) -> tuple[list[User], str | None]:
+    """One page of every user, newest first, and the cursor for the next one or None at the end."""
+    query = (
+        select(User)
+        # id breaks ties so the order is total, which is what lets a single row name a position in it.
+        .order_by(User.date_created.desc(), User.id.desc())
+        # One more than asked for: whether another page exists is then known without a second count query.
+        .limit(limit + 1)
+    )
+
+    if cursor is not None:
+        moment, identifier = cursor_codec.decode(cursor)
+        query = query.where(tuple_(User.date_created, User.id) < (moment, identifier))
+
+    found = list((await session.execute(query)).scalars().all())
+    users = found[:limit]
+
+    if len(found) <= limit:
+        return users, None
+
+    last = users[-1]
+
+    return users, cursor_codec.encode(last.date_created, last.id)
 
 
 async def get_by_id(session: AsyncSession, user_id: uuid.UUID) -> User | None:

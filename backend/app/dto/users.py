@@ -1,8 +1,11 @@
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
 USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
+PAGE_DEFAULT = 20
+PAGE_MAX = 100
 
 
 class UserCreate(BaseModel):
@@ -15,3 +18,16 @@ class UserRead(BaseModel):
 
     id: uuid.UUID
     username: str
+
+
+class UserSummary(UserRead):
+    """What the users table shows. `UserRead` stays the shape auth answers with."""
+
+    date_created: datetime
+
+
+class UserPage(BaseModel):
+    """One page of the list. `next_cursor` is None exactly when this page is the last."""
+
+    items: list[UserSummary]
+    next_cursor: str | None = None

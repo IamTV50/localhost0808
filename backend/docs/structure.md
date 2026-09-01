@@ -117,7 +117,8 @@ Postgres on Neon, reached with SQLAlchemy 2.0 async over psycopg 3.
 
 A list endpoint pages by **keyset cursor**, not by offset. `GET /api/notes` is the worked example:
 `?limit=&cursor=`, answering `{ items, next_cursor }`, with `next_cursor` null exactly when the page
-is the last one.
+is the last one. `GET /api/users` is the same shape over `date_created`, and the table that reads it
+walks back by remembering the cursors it has already used rather than by asking for a page number.
 
 Offset would be simpler and is wrong here. The list is ordered by `date_last_updated`, which changes
 whenever a row is written, so a save between two page requests shifts every row below it - the
@@ -131,7 +132,7 @@ Three things make it work, and a new list endpoint needs all three:
 - the query asks for `limit + 1` rows and returns `limit` of them, so whether a next page exists is
   known without a second `COUNT`.
 - an index matches the sort, or every page sorts the whole table to return a screenful. See
-  `ix_notes_user_id_recency`.
+  `ix_notes_user_id_recency`, and `ix_users_recency` for the users list.
 
 The cursor is opaque - base64 of the sort key, encoded by `utils/cursor.py` - so a client cannot
 build one and the key can change without breaking the API. A cursor that does not decode is a `400`.
