@@ -182,7 +182,7 @@ Everything that has to happen before this is a real deployment, roughly in order
 - The tunnel does not exist. Create it in Zero Trust, put the token in `.env`, point ingress at
   `http://frontend:80`.
 - The `production` git branch does not exist.
-- The first account has to be created out of band. `/api/user/register` is behind authentication, so
+- The first account has to be created out of band. `/api/users/register` is behind authentication, so
   a fresh database has nobody who can sign in to use it; `backend/docs/auth.md` carries the one-off
   command that seeds it.
 - Neon's `production` branch is empty and nothing points at it. Decide whether the deployment uses it or

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models import User
-from app.services import user as user_service
+from app.services import users as user_service
 from app.utils.password import verify_password
 from app.utils.token import TokenError, decode, encode
 

@@ -1,11 +1,11 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.dto.user import UserCreate, UserRead
+from app.dto.users import UserCreate, UserRead
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
-from app.services import user as user_service
+from app.services import users as user_service
 
-router = APIRouter(prefix="/user", tags=["user"])
+router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)

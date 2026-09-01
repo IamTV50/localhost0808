@@ -27,7 +27,7 @@ backend/
             __init__.py          the only place routers are mounted
             dependencies.py      shared FastAPI dependencies (`CurrentUserDep`)
             health.py
-            user.py
+            users.py
             auth.py
             visitor.py
             note.py

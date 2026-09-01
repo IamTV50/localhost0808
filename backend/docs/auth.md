@@ -31,7 +31,7 @@ exists or not. An empty username or password is a `400` before any query runs.
 
 The timings still differ: a missing username returns in microseconds while a
 wrong password spends ~50ms in argon2, which is enough to enumerate accounts.
-That was knowingly left alone while `/user/register` was open, because a `409` on
+That was knowingly left alone while `/users/register` was open, because a `409` on
 a taken username is a far louder oracle than a 50ms gap. **That endpoint is now
 closed, so this is the remaining one and is worth fixing** - verify against a
 decoy hash when the user is missing, so both paths cost the same.
@@ -47,7 +47,7 @@ avoids rendering a page that would fail anyway.
 
 ## Registration is closed
 
-`POST /api/user/register` takes `CurrentUserDep`, so only a signed-in user can
+`POST /api/users/register` takes `CurrentUserDep`, so only a signed-in user can
 create another one. There are no roles yet, so any account can add any other; if
 that stops being good enough, this is the route that grows an admin check.
 
@@ -58,9 +58,9 @@ out of band, against that database directly:
 ```sh
 docker compose run --rm backend python -c "
 import asyncio
-from app.dto.user import UserCreate
+from app.dto.users import UserCreate
 from app.lib.db import session_factory
-from app.services import user as user_service
+from app.services import users as user_service
 
 async def main() -> None:
     async with session_factory() as session:

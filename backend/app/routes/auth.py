@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
 from app.dto.auth import LoginRequest, TokenResponse
-from app.dto.user import UserRead
+from app.dto.users import UserRead
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
 from app.services import auth as auth_service

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dto.user import UserCreate
+from app.dto.users import UserCreate
 from app.models import User
 from app.utils.password import hash_password
 
