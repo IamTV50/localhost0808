@@ -70,9 +70,29 @@ Note that this only works for *runtime* variables, which is everything here. It 
 `VITE_*` variable - those are inlined into the JS bundle at build time and would need an image rebuild.
 This is one of the reasons the frontend has no environment of its own in production.
 
-`backend/.env` is a separate, local-development file and has nothing to do with the server. In particular
-`DATABASE_URL_FOR_CLAUDE` is an agent-only Neon branch that the app never reads, and it is deliberately
-absent from the root template.
+### The three env files
+
+There are three, and the key names overlap, which makes it look like duplication. It is not: they belong
+to different machines and never coexist. A dev machine has the bottom two; the server has only the top one.
+
+| file | read by | when |
+| --- | --- | --- |
+| `.env` (root) | compose - the backend container, and `TUNNEL_TOKEN` | `docker compose up` |
+| `backend/.env` | pydantic-settings, through `env_file` in `app/config.py` | `uv run python -m app` |
+| `frontend/.env` | `loadEnv` in `vite.config.ts` | `pnpm dev` |
+
+Where the names do overlap the values cannot match anyway. `TRUSTED_PROXY_HOPS` is `0` reached directly
+and `2` behind cloudflared and caddy, and `DATABASE_URL` names whichever Neon branch that particular
+environment talks to.
+
+Two keys are deliberately one-sided. `DATABASE_URL_FOR_CLAUDE` is in `backend/.env` and absent from the
+root template: it is an agent-only Neon branch the app never reads, and it has no business on a server -
+which is also the reason compose does not simply point `env_file` at `backend/.env` and save a file.
+`TUNNEL_TOKEN` is in the root file only, because it configures the cloudflared container rather than the
+app.
+
+`frontend/.env` never reaches the server in any form. The frontend image takes no build arguments and its
+container holds no environment at all; `VITE_DEV_API_TARGET` configures the dev server and nothing else.
 
 ## First deploy
 
