@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import {
@@ -213,8 +212,10 @@ function Users() {
 											</DropdownMenuTrigger>
 
 											<DropdownMenuContent align="end">
-												<DropdownMenuItem asChild>
-													<Link to={`/user/${user.id}`}>open</Link>
+												<DropdownMenuItem
+													onSelect={() => toast('user details are not implemented yet.')}
+												>
+													details
 												</DropdownMenuItem>
 
 												<DropdownMenuItem
