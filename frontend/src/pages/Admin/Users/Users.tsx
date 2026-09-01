@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -22,9 +22,11 @@ import {
 	DropdownMenuTrigger,
 } from '../../../components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip';
 import { ApiError, apiFetch } from '../../../lib/api';
 import { formatStamp } from '../../../lib/utils';
 import type { UserSummary } from '../../../types';
+import AddUserDialog from './components/AddUserDialog/AddUserDialog';
 import type { UserPage } from './types';
 
 const PAGE_SIZE = 20;
@@ -41,6 +43,9 @@ function Users() {
 
 	const [selected, setSelected] = useState<string[]>([]);
 	const [pending, setPending] = useState<string[] | null>(null);
+	const [adding, setAdding] = useState(false);
+	// The dialog keeps what was typed in it; remounting on each opening is what empties the fields.
+	const [addSession, setAddSession] = useState(0);
 
 	const cursor = cursors[index];
 
@@ -112,16 +117,44 @@ function Users() {
 			<div className="mb-6 flex items-center justify-between gap-4">
 				<h1 className="text-body text-ink">users</h1>
 
-				<Button
-					className="text-danger transition-[border-color,color] hover:border-danger"
-					variant="outline"
-					type="button"
-					disabled={selected.length === 0}
-					onClick={() => setPending(selected)}
-				>
-					<Trash2 size={16} strokeWidth={1.5} />
-					delete
-				</Button>
+				<div className="flex items-center gap-3">
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								className="text-danger transition-[border-color,color] hover:border-danger"
+								variant="outline"
+								size="icon"
+								type="button"
+								aria-label="delete selected users"
+								disabled={selected.length === 0}
+								onClick={() => setPending(selected)}
+							>
+								<Trash2 size={16} strokeWidth={1.5} />
+							</Button>
+						</TooltipTrigger>
+
+						<TooltipContent>delete selected</TooltipContent>
+					</Tooltip>
+
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								variant="outline"
+								size="icon"
+								type="button"
+								aria-label="add user"
+								onClick={() => {
+									setAddSession((count) => count + 1);
+									setAdding(true);
+								}}
+							>
+								<Plus size={16} strokeWidth={1.5} />
+							</Button>
+						</TooltipTrigger>
+
+						<TooltipContent>add user</TooltipContent>
+					</Tooltip>
+				</div>
 			</div>
 
 			{loading && <Loader2 className="animate-spinner text-ink-muted" size={20} strokeWidth={1.5} />}
@@ -232,11 +265,13 @@ function Users() {
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							{pending?.length === 1 ? 'delete this user' : `delete ${pending?.length ?? 0} users`}
+							{pendingName === undefined
+								? `delete ${pending?.length ?? 0} selected users`
+								: 'delete this user'}
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{pendingName === undefined
-								? 'they go for good, notes and all.'
+								? `are you sure you want to delete ${pending?.length ?? 0} selected users? they go for good, notes and all.`
 								: (
 									<>
 										<span className="text-ink underline underline-offset-2">{pendingName}</span>
@@ -262,6 +297,16 @@ function Users() {
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
+
+			<AddUserDialog
+				key={addSession}
+				open={adding}
+				onOpenChange={setAdding}
+				onSave={() => {
+					setAdding(false);
+					toast('adding a user is not implemented yet.');
+				}}
+			/>
 		</div>
 	);
 }
