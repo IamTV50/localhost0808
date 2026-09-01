@@ -81,6 +81,27 @@ inside a password field — where a border would draw a box inside a box.
 Destructive buttons use the same three shapes and none of them drops the border: `--danger` fill
 with a `--paper` label for the confirmed action, `--danger` border and label for the low-profile one.
 
+## Navigation
+
+The nav drawer is a flat list of one-line entries, 38px tall, each carrying a 2px left border that
+is transparent until the entry is the page being read.
+
+A group of pages — pages under one path, like `/admin/*` — is a shadcn `accordion` inside that list,
+not a second drawer and not a flyout:
+
+- The group's label sits on an ordinary entry row and is **not a link**. A group whose only purpose
+  is to hold one page is still a group; do not promote the child into the top level to avoid it.
+- A single `chevron-down` sits at the **right end** of the row, rotated `-90deg` while closed so it
+  reads as a right arrow, and back to 0 when open. It is the only thing that moves: no sliding
+  panel, no height animation, no second icon.
+- The pages inside indent by one step — 22px becomes 38px — and are ordinary nav entries in every
+  other way, left border and active state included.
+- A group holding the page currently open starts open.
+
+The foot of the drawer is where the session lives: the account page and logging out, side by side,
+equal width, the account one an icon-only `user` button on the left. Neither is centered — a pair
+of buttons is its own row, and widening the drawer is the right answer if a third ever joins them.
+
 ## Spacing and layout
 
 - 4px base scale: `1 / 2 / 3 / 4 / 6 / 8 / 12 / 16` Tailwind steps. Nothing in between.
