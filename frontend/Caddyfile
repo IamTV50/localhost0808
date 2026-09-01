@@ -1,0 +1,24 @@
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	# handle, not handle_path: the api mounts its routers at /api and needs the prefix left on.
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+		encode gzip
+
+		# Vite fingerprints everything under /assets, so it can never go stale behind a long cache.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		# The router lives in the client, so a deep link has to come back as the shell.
+		try_files {path} /index.html
+		file_server
+	}
+}

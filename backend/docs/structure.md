@@ -7,6 +7,8 @@ backend/
     pyproject.toml               dependency manifest — uv owns it, edit via `uv add`
     uv.lock                      resolved versions, committed
     requirements.txt             direct dependencies, by hand; uv.lock is the real source of truth
+    Dockerfile                   the deployed image; builds from uv.lock, runs uvicorn
+    .dockerignore                keeps `.venv/` and any `.env` out of the build context
     .env                         real secrets, never committed
     .env.template                the same keys with empty values, committed
     alembic.ini                  alembic config; deliberately has no database URL
@@ -151,3 +153,17 @@ deliberate; a config error should surface at boot, not on the first request.
 `fastapi dev` with `InterfaceError: Psycopg cannot use the 'ProactorEventLoop'`, and the connection
 string has nothing to do with it — psycopg's async mode needs a selector loop, and the policy has to
 be set before uvicorn starts one. `app/__main__.py` is that one line of setup and nothing else.
+
+### In a container
+
+The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` directly. `python -m app` is the dev
+entrypoint only: it binds `127.0.0.1`, which nothing outside the container could reach, and it turns
+on the reloader. The Windows event-loop fix above is inert on Linux, so the reason for preferring it
+locally does not carry into the image.
+
+Config arrives as real environment variables from compose rather than through the `.env` file that
+`config.py` names, and pydantic-settings prefers those anyway. Migrations still do not run by
+themselves; they are their own step, `docker compose run --rm backend alembic upgrade head`, which
+works because the image keeps `alembic.ini`, `alembic/` and the `app` package together under the
+`/app` working directory that `prepend_sys_path = .` needs. The whole deployed shape is in
+`docs/deployment.md`.

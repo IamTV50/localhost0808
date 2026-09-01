@@ -11,6 +11,10 @@ spacing and states come from `.claude/skills/boxy-minimal-ui`; color and type fr
 frontend/
 	index.html                   the only html file; vite injects the bundle
 	vite.config.ts               dev server, the `/api` proxy to the backend, and the tailwind plugin
+	Dockerfile                   builds `dist/` with node, then serves it from caddy
+	Caddyfile                    the container's static server and its `/api` proxy to the backend
+	.dockerignore                keeps `node_modules/`, `dist/` and any `.env` out of the build context
+	.env.template                `VITE_DEV_API_TARGET`, read by the dev server only
 	eslint.config.js             flat config; `@stylistic/indent` enforces tabs
 	components.json              shadcn cli config: style, aliases, where generated components land
 	tsconfig.json                project references only, no options of its own
@@ -173,6 +177,10 @@ nested route is the first nested folder.
 
 ## Talking to the backend
 
-The API is reached at a relative `/api` path; `vite.config.ts` proxies that to the backend on
-:8000 in dev, so there is no base URL and no CORS setup. Endpoints are listed in
-`backend/docs/structure.md`; how the token works is in `backend/docs/auth.md`.
+The API is reached at a relative `/api` path, so there is no base URL anywhere in the app and no
+CORS setup. Something has to make that one origin true, and it is a different thing in each place:
+in dev `vite.config.ts` proxies `/api` to the backend on :8000, and in a container the `Caddyfile`
+proxies it to `backend:8000`. The dev target is the only one that varies, through
+`VITE_DEV_API_TARGET`; a build never reads it. Why it works this way is ADR-0003, and the deployed
+shape is in `docs/deployment.md`. Endpoints are listed in `backend/docs/structure.md`; how the
+token works is in `backend/docs/auth.md`.

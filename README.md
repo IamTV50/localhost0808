@@ -12,7 +12,15 @@ You're not local anymore.
     - todo
 - for more see **/frontend/README.md** and **/backend/README.md**
 ## or run with docker
-- todo -> much later
+the whole stack, the way it is meant to be deployed: caddy serving the built spa and proxying `/api`
+to the api container, with a cloudflare tunnel in front.
+
+- `cp .env.template .env` and fill it in (neon url, jwt secret)
+- `docker compose up -d backend frontend` -> http://localhost:8080
+- migrations are their own step: `docker compose run --rm backend alembic upgrade head`
+
+leave `TUNNEL_TOKEN` empty locally; add it and drop the service names to run the tunnel too.
+see **/docs/deployment.md** for the deployed shape and everything still owed.
 
 # setup instructions
 - todo /frontend/README.md
