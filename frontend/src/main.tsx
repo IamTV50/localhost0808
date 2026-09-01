@@ -11,6 +11,7 @@ import Login from './pages/Login/Login.tsx'
 import NotFound from './pages/NotFound/NotFound.tsx'
 import Notes from './pages/Notes/Notes.tsx'
 import User from './pages/User/User.tsx'
+import AdminUsers from './pages/Admin/Users/Users.tsx'
 
 createRoot(document.getElementById('root')!).render(
 	<BrowserRouter>
@@ -25,9 +26,12 @@ createRoot(document.getElementById('root')!).render(
 						<Route path="/home" element={<Home />} />
 						<Route path="/notes" element={<Notes />} />
 
-						{/* Not a page of its own: a user page needs an id to mean anything. */}
+						{/* Neither parent is a page: /user needs an id to mean anything, and /admin is only the group the nav draws. */}
 						<Route path="/user" element={<Navigate to="/home" replace />} />
 						<Route path="/user/:userId" element={<User />} />
+
+						<Route path="/admin" element={<Navigate to="/home" replace />} />
+						<Route path="/admin/users" element={<AdminUsers />} />
 					</Route>
 				</Route>
 

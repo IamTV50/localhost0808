@@ -1,0 +1,269 @@
+import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
+
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '../../../components/ui/alert-dialog';
+import { Button } from '../../../components/ui/button';
+import { Checkbox } from '../../../components/ui/checkbox';
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from '../../../components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table';
+import { ApiError, apiFetch } from '../../../lib/api';
+import { formatStamp } from '../../../lib/utils';
+import type { UserSummary } from '../../../types';
+import type { UserPage } from './types';
+
+const PAGE_SIZE = 20;
+
+function Users() {
+	// Every cursor walked so far, the first page included as null: a keyset list only knows how to go forward, so going back is remembering.
+	const [cursors, setCursors] = useState<(string | null)[]>([null]);
+	const [index, setIndex] = useState(0);
+	const [nextCursor, setNextCursor] = useState<string | null>(null);
+
+	const [users, setUsers] = useState<UserSummary[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+
+	const [selected, setSelected] = useState<string[]>([]);
+	const [pending, setPending] = useState<string[] | null>(null);
+
+	const cursor = cursors[index];
+
+	useEffect(() => {
+		let cancelled = false;
+
+		const query = cursor === null
+			? `?limit=${PAGE_SIZE}`
+			: `?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`;
+
+		apiFetch<UserPage>(`/users${query}`, { auth: true })
+			.then((page) => {
+				if (cancelled) return;
+
+				setUsers(page.items);
+				setNextCursor(page.next_cursor);
+				setLoading(false);
+			})
+			.catch((cause: unknown) => {
+				if (cancelled) return;
+
+				setError(cause instanceof ApiError ? cause.message : 'something went wrong');
+				setLoading(false);
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [cursor]);
+
+	function toggle(id: string, checked: boolean) {
+		setSelected((current) => (checked ? [...current, id] : current.filter((one) => one !== id)));
+	}
+
+	function toggleAll(checked: boolean) {
+		const onPage = users.map((user) => user.id);
+
+		setSelected((current) => (checked
+			? [...current, ...onPage.filter((id) => !current.includes(id))]
+			: current.filter((id) => !onPage.includes(id))));
+	}
+
+	// Both pagers put the page into its loading state themselves: the effect that fetches may not set state as it runs.
+	function forward() {
+		if (nextCursor === null) return;
+
+		// A page already walked has its cursor already remembered; only a new one appends.
+		setCursors((current) => (index + 1 < current.length ? current : [...current, nextCursor]));
+		setIndex((current) => current + 1);
+		setLoading(true);
+		setError(null);
+	}
+
+	function back() {
+		setIndex((current) => current - 1);
+		setLoading(true);
+		setError(null);
+	}
+
+	const selectedHere = users.filter((user) => selected.includes(user.id)).length;
+	const first = users.length === 0 ? 0 : index * PAGE_SIZE + 1;
+	const last = index * PAGE_SIZE + users.length;
+	const pendingName = pending?.length === 1
+		? users.find((user) => user.id === pending[0])?.username
+		: undefined;
+
+	return (
+		<div className="mx-auto max-w-5xl px-6 pt-10 pb-6">
+			<div className="mb-6 flex items-center justify-between gap-4">
+				<h1 className="text-body text-ink">users</h1>
+
+				<Button
+					className="text-danger transition-[border-color,color] hover:border-danger"
+					variant="outline"
+					type="button"
+					disabled={selected.length === 0}
+					onClick={() => setPending(selected)}
+				>
+					<Trash2 size={16} strokeWidth={1.5} />
+					delete
+				</Button>
+			</div>
+
+			{loading && <Loader2 className="animate-spinner text-ink-muted" size={20} strokeWidth={1.5} />}
+
+			{error !== null && <p className="text-danger">{error}</p>}
+
+			{!loading && error === null && (
+				<>
+					<Table className="border border-line">
+						<TableHeader>
+							<TableRow>
+								<TableHead className="w-[1%]">
+									<Checkbox
+										checked={users.length > 0 && selectedHere === users.length}
+										onCheckedChange={(checked) => toggleAll(checked === true)}
+										aria-label="select every user on this page"
+									/>
+								</TableHead>
+								<TableHead>username</TableHead>
+								<TableHead>date created</TableHead>
+								<TableHead className="w-[1%]">
+									<span className="sr-only">more</span>
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+
+						<TableBody>
+							{users.map((user) => (
+								<TableRow
+									key={user.id}
+									data-state={selected.includes(user.id) ? 'selected' : undefined}
+								>
+									<TableCell className="w-[1%]">
+										<Checkbox
+											checked={selected.includes(user.id)}
+											onCheckedChange={(checked) => toggle(user.id, checked === true)}
+											aria-label={`select ${user.username}`}
+										/>
+									</TableCell>
+
+									<TableCell className="text-ink">{user.username}</TableCell>
+
+									<TableCell className="text-ink-muted">{formatStamp(user.date_created)}</TableCell>
+
+									<TableCell className="w-[1%]">
+										<DropdownMenu>
+											<DropdownMenuTrigger asChild>
+												<Button
+													variant="ghost"
+													size="icon"
+													type="button"
+													aria-label={`more for ${user.username}`}
+												>
+													<EllipsisVertical size={16} strokeWidth={1.5} />
+												</Button>
+											</DropdownMenuTrigger>
+
+											<DropdownMenuContent align="end">
+												<DropdownMenuItem asChild>
+													<Link to={`/user/${user.id}`}>open</Link>
+												</DropdownMenuItem>
+
+												<DropdownMenuItem
+													variant="destructive"
+													onSelect={() => setPending([user.id])}
+												>
+													delete
+												</DropdownMenuItem>
+											</DropdownMenuContent>
+										</DropdownMenu>
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+
+					{users.length === 0 && <p className="mt-4 text-ink-muted">no users.</p>}
+
+					<div className="mt-4 flex items-center justify-end gap-3">
+						<Button
+							variant="outline"
+							size="icon"
+							type="button"
+							aria-label="previous page"
+							disabled={index === 0}
+							onClick={back}
+						>
+							<ChevronLeft size={16} strokeWidth={1.5} />
+						</Button>
+
+						<p className="text-meta text-ink-muted">{first} - {last}</p>
+
+						<Button
+							variant="outline"
+							size="icon"
+							type="button"
+							aria-label="next page"
+							disabled={nextCursor === null}
+							onClick={forward}
+						>
+							<ChevronRight size={16} strokeWidth={1.5} />
+						</Button>
+					</div>
+				</>
+			)}
+
+			<AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							{pending?.length === 1 ? 'delete this user' : `delete ${pending?.length ?? 0} users`}
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							{pendingName === undefined
+								? 'they go for good, notes and all.'
+								: (
+									<>
+										<span className="text-ink underline underline-offset-2">{pendingName}</span>
+										{' '}goes for good, notes and all.
+									</>
+								)}
+							{' '}there is no undo.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+
+					<AlertDialogFooter>
+						<AlertDialogCancel>cancel</AlertDialogCancel>
+
+						<AlertDialogAction
+							variant="destructive"
+							onClick={() => {
+								setPending(null);
+								toast('deleting users is not implemented yet.');
+							}}
+						>
+							delete
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</div>
+	);
+}
+
+export default Users;
