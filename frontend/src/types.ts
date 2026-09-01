@@ -9,6 +9,14 @@ export type NavItem = {
 	label: string;
 };
 
+/** An entry that holds pages rather than being one: the sidebar draws it as an accordion. */
+export type NavGroup = {
+	label: string;
+	children: NavItem[];
+};
+
+export type NavEntry = NavItem | NavGroup;
+
 /* Field names are the wire's, as everywhere else the api is read straight into state. */
 export type UserSummary = {
 	id: string;

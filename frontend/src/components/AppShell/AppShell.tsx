@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router';
 import Header from '../Header/Header';
 import Sidebar from '../Sidebar/Sidebar';
+import { Toaster } from '../ui/sonner';
 
 function AppShell() {
 	const [navOpen, setNavOpen] = useState(false);
@@ -18,6 +19,8 @@ function AppShell() {
 					<Outlet />
 				</main>
 			</div>
+
+			<Toaster />
 		</div>
 	);
 }
