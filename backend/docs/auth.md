@@ -85,6 +85,9 @@ None of this is built.
   the claims, and compare it on validate. `UPDATE users SET token_version =
   token_version + 1` then kills every outstanding token for that user within the
   hour. One migration, a few lines, still nothing per-token in the database.
+  `PATCH /api/users/{user_id}/password` is what wants this: today a password
+  change leaves tokens issued under the old one working until they expire, and
+  the confirmation on the account page says so.
 - **Revoke one token** — a denylist of `jti` values with a TTL matching the
   token's, in something like Redis. The claim is already there.
 
