@@ -8,6 +8,8 @@ export type UserPage = {
 
 export type AddUserDialogProps = {
 	open: boolean;
+	saving: boolean;
+	error: string | null;
 	onOpenChange: (open: boolean) => void;
 	onSave: (username: string, password: string) => void;
 };

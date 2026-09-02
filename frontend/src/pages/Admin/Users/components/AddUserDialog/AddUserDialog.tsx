@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '../../../../../components/ui/button';
@@ -11,21 +12,23 @@ import {
 	DialogTitle,
 } from '../../../../../components/ui/dialog';
 import { Input } from '../../../../../components/ui/input';
+import {
+	PASSWORD_MAX,
+	PASSWORD_MIN,
+	USERNAME_MAX,
+	USERNAME_MIN,
+	passwordFault,
+	usernameFault,
+} from '../../../../../validation';
 import type { AddUserDialogProps } from '../../types';
 
-/* The rules the backend states in dto/users.py, so a name it would refuse never leaves the dialog. */
-const USERNAME_MIN = 3;
-const USERNAME_MAX = 64;
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 128;
-const USERNAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
-
-function AddUserDialog({ open, onOpenChange, onSave }: AddUserDialogProps) {
+function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDialogProps) {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
 
-	const unusable = username.length > 0 && !USERNAME_PATTERN.test(username);
-	const complete = username.length >= USERNAME_MIN && !unusable && password.length >= PASSWORD_MIN;
+	const nameFault = username.length === 0 ? null : usernameFault(username);
+	const wordFault = password.length === 0 ? null : passwordFault(password);
+	const complete = username.length > 0 && password.length > 0 && nameFault === null && wordFault === null;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,6 +49,7 @@ function AddUserDialog({ open, onOpenChange, onSave }: AddUserDialogProps) {
 						minLength={USERNAME_MIN}
 						maxLength={USERNAME_MAX}
 						value={username}
+						disabled={saving}
 						onChange={(event) => setUsername(event.target.value)}
 						autoFocus
 					/>
@@ -58,21 +62,30 @@ function AddUserDialog({ open, onOpenChange, onSave }: AddUserDialogProps) {
 						minLength={PASSWORD_MIN}
 						maxLength={PASSWORD_MAX}
 						value={password}
+						disabled={saving}
 						onChange={(event) => setPassword(event.target.value)}
 					/>
 
-					{unusable && (
-						<p className="text-meta text-danger">letters, numbers, dot, dash and underscore only.</p>
-					)}
+					{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
+
+					{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
 				</div>
 
 				<DialogFooter>
+					{error !== null && <p className="mr-auto self-center text-meta text-danger">{error}</p>}
+
 					<DialogClose asChild>
-						<Button variant="outline" type="button">cancel</Button>
+						<Button variant="outline" type="button" disabled={saving}>cancel</Button>
 					</DialogClose>
 
-					<Button type="button" disabled={!complete} onClick={() => onSave(username, password)}>
-						add user
+					<Button
+						type="button"
+						disabled={!complete || saving}
+						onClick={() => onSave(username, password)}
+					>
+						{saving
+							? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+							: 'add user'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

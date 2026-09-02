@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } fr
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import type { AuthUser } from '../../../auth/types';
 import { useAuth } from '../../../auth/useAuth';
 import {
 	AlertDialog,
@@ -31,6 +32,10 @@ import type { UserPage } from './types';
 
 const PAGE_SIZE = 20;
 
+function message(error: unknown): string {
+	return error instanceof ApiError ? error.message : 'something went wrong';
+}
+
 function Users() {
 	const { user: me } = useAuth();
 
@@ -38,6 +43,8 @@ function Users() {
 	const [cursors, setCursors] = useState<(string | null)[]>([null]);
 	const [index, setIndex] = useState(0);
 	const [nextCursor, setNextCursor] = useState<string | null>(null);
+	// Bumped to ask for the same page again, which a cursor alone cannot say.
+	const [reload, setReload] = useState(0);
 
 	const [users, setUsers] = useState<UserSummary[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -45,7 +52,11 @@ function Users() {
 
 	const [selected, setSelected] = useState<string[]>([]);
 	const [pending, setPending] = useState<string[] | null>(null);
+	const [deleting, setDeleting] = useState(false);
+
 	const [adding, setAdding] = useState(false);
+	const [addSaving, setAddSaving] = useState(false);
+	const [addError, setAddError] = useState<string | null>(null);
 	// The dialog keeps what was typed in it; remounting on each opening is what empties the fields.
 	const [addSession, setAddSession] = useState(0);
 
@@ -69,14 +80,14 @@ function Users() {
 			.catch((cause: unknown) => {
 				if (cancelled) return;
 
-				setError(cause instanceof ApiError ? cause.message : 'something went wrong');
+				setError(message(cause));
 				setLoading(false);
 			});
 
 		return () => {
 			cancelled = true;
 		};
-	}, [cursor]);
+	}, [cursor, reload]);
 
 	function toggle(id: string, checked: boolean) {
 		setSelected((current) => (checked ? [...current, id] : current.filter((one) => one !== id)));
@@ -107,7 +118,55 @@ function Users() {
 		setError(null);
 	}
 
-	// Deleting yourself is refused, so you cannot be picked for it. This is the pleasant half of that rule; see docs/user-and-admin-actions.md for the half that counts.
+	// Rows the list no longer holds make every remembered cursor a guess, so a write starts the walk again from the top.
+	function restart() {
+		setCursors([null]);
+		setIndex(0);
+		setReload((count) => count + 1);
+		setLoading(true);
+		setError(null);
+	}
+
+	async function addUser(username: string, password: string) {
+		setAddSaving(true);
+		setAddError(null);
+
+		try {
+			await apiFetch<AuthUser>('/users/register', {
+				method: 'POST',
+				body: { username, password },
+				auth: true,
+			});
+
+			setAdding(false);
+			toast('user added.');
+			restart();
+		} catch (cause: unknown) {
+			// A taken username belongs beside the field that holds it, not in a toast that outlives the dialog.
+			setAddError(message(cause));
+		} finally {
+			setAddSaving(false);
+		}
+	}
+
+	async function removeUsers(ids: string[]) {
+		setPending(null);
+		setDeleting(true);
+
+		try {
+			await apiFetch<void>('/users', { method: 'DELETE', body: { ids }, auth: true });
+
+			setSelected((current) => current.filter((id) => !ids.includes(id)));
+			toast(ids.length === 1 ? 'user deleted.' : `${ids.length} users deleted.`);
+			restart();
+		} catch (cause: unknown) {
+			toast(message(cause));
+		} finally {
+			setDeleting(false);
+		}
+	}
+
+	// Deleting yourself is refused by the api, so you cannot be picked for it here either.
 	const selectable = users.filter((user) => user.id !== me?.id);
 	const selectedHere = selectable.filter((user) => selected.includes(user.id)).length;
 	const first = users.length === 0 ? 0 : index * PAGE_SIZE + 1;
@@ -130,10 +189,12 @@ function Users() {
 								size="icon"
 								type="button"
 								aria-label="delete selected users"
-								disabled={selected.length === 0}
+								disabled={selected.length === 0 || deleting}
 								onClick={() => setPending(selected)}
 							>
-								<Trash2 size={16} strokeWidth={1.5} />
+								{deleting
+									? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+									: <Trash2 size={16} strokeWidth={1.5} />}
 							</Button>
 						</TooltipTrigger>
 
@@ -148,6 +209,7 @@ function Users() {
 								type="button"
 								aria-label="add user"
 								onClick={() => {
+									setAddError(null);
 									setAddSession((count) => count + 1);
 									setAdding(true);
 								}}
@@ -297,10 +359,7 @@ function Users() {
 
 						<AlertDialogAction
 							variant="destructive"
-							onClick={() => {
-								setPending(null);
-								toast('deleting users is not implemented yet.');
-							}}
+							onClick={() => void removeUsers(pending ?? [])}
 						>
 							delete
 						</AlertDialogAction>
@@ -311,11 +370,10 @@ function Users() {
 			<AddUserDialog
 				key={addSession}
 				open={adding}
+				saving={addSaving}
+				error={addError}
 				onOpenChange={setAdding}
-				onSave={() => {
-					setAdding(false);
-					toast('adding a user is not implemented yet.');
-				}}
+				onSave={(username, password) => void addUser(username, password)}
 			/>
 		</div>
 	);
