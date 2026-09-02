@@ -8,6 +8,7 @@ from app.dto.users import (
     PAGE_MAX,
     PasswordUpdate,
     UserCreate,
+    UserDelete,
     UsernameUpdate,
     UserPage,
     UserRead,
@@ -63,6 +64,26 @@ async def register(payload: UserCreate, current_user: CurrentUserDep, session: S
         ) from exc
 
     return UserRead.model_validate(user)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_users(payload: UserDelete, current_user: CurrentUserDep, session: SessionDep) -> Response:
+    """Refusing the caller is also what keeps the last account alive: whoever asks is not in the set, so the table cannot empty."""
+    if current_user.id in payload.ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="you cannot delete yourself",
+        )
+
+    try:
+        await user_service.delete_many(session, payload.ids)
+    except user_service.UnknownUsers as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="one of those users no longer exists",
+        ) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{user_id}", response_model=UserSummary)

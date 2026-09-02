@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,10 @@ class UsernameTaken(Exception):
 
 
 class WrongPassword(Exception):
+    pass
+
+
+class UnknownUsers(Exception):
     pass
 
 
@@ -89,3 +93,15 @@ async def change_password(session: AsyncSession, user: User, current_password: s
     user.password_hash = hash_password(new_password)
     await session.commit()
 
+
+async def delete_many(session: AsyncSession, ids: list[uuid.UUID]) -> None:
+    wanted = set(ids)
+    found = set((await session.execute(select(User.id).where(User.id.in_(wanted)))).scalars().all())
+
+    # Checked before anything is deleted, so a selection holding one stale row leaves the other rows alone.
+    if wanted != found:
+        raise UnknownUsers(wanted - found)
+
+    # A bulk delete rather than a loop of session.delete: notes go with their user through the FK's ON DELETE CASCADE, which only the database applies.
+    await session.execute(delete(User).where(User.id.in_(wanted)))
+    await session.commit()
