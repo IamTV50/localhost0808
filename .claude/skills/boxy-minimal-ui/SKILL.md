@@ -84,7 +84,9 @@ with a `--paper` label for the confirmed action, `--danger` border and label for
 ## Navigation
 
 The nav drawer is a flat list of one-line entries, 38px tall, each carrying a 2px left border that
-is transparent until the entry is the page being read.
+is transparent until the entry is the page being read. An entry is body text, 15px, not the 13px
+the palette skill gives controls: the drawer is a page of destinations to read, not a row of things
+to press.
 
 A group of pages — pages under one path, like `/admin/*` — is a shadcn `accordion` inside that list,
 not a second drawer and not a flyout:

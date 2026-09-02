@@ -8,7 +8,7 @@ import { Button } from '../ui/button';
 import { cn } from '../../lib/utils';
 import type { NavEntry, NavGroup, SidebarProps } from '../../types';
 
-const ROW = 'flex h-[38px] shrink-0 items-center border-l-2 text-control transition-[color,border-color]';
+const ROW = 'flex h-[38px] shrink-0 items-center border-l-2 text-body transition-[color,border-color]';
 
 function isGroup(entry: NavEntry): entry is NavGroup {
 	return 'children' in entry;
