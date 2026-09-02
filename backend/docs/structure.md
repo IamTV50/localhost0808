@@ -168,17 +168,22 @@ The commands are in [the README](../README.md). What belongs here is why one of 
 The app refuses to start without `DATABASE_URL` or a 32-character `JWT_SECRET_TOKEN` — that is
 deliberate; a config error should surface at boot, not on the first request.
 
-**Use `python -m app`, not `fastapi dev`.** On Windows every database call fails under
-`fastapi dev` with `InterfaceError: Psycopg cannot use the 'ProactorEventLoop'`, and the connection
-string has nothing to do with it — psycopg's async mode needs a selector loop, and the policy has to
-be set before uvicorn starts one. `app/__main__.py` is that one line of setup and nothing else.
+**On Windows the dev server has to reload.** psycopg's async mode refuses the
+`ProactorEventLoop` Windows defaults to, and raises `InterfaceError: Psycopg cannot use the
+'ProactorEventLoop'` on a perfectly good connection string. uvicorn chooses the loop by whether it
+needs a subprocess — `reload or workers > 1` — and builds a `SelectorEventLoop` when it does. Both
+documented commands reload, so both work; a bare `uvicorn app.main:app` on Windows is what fails.
+
+`app/__main__.py` also sets the selector policy by hand. That predates the loop factory above and is
+now belt-and-braces: uvicorn passes its own `loop_factory` to `asyncio.run`, which a policy no
+longer influences.
 
 ### In a container
 
-The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` directly. `python -m app` is the dev
-entrypoint only: it binds `127.0.0.1`, which nothing outside the container could reach, and it turns
-on the reloader. The Windows event-loop fix above is inert on Linux, so the reason for preferring it
-locally does not carry into the image.
+The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` directly — no reload and one
+worker, which is exactly the combination that would fail on Windows and is fine here, because Linux
+has no quarrel with the default loop. The dev commands stay dev-only regardless: they bind
+`127.0.0.1`, which nothing outside the container could reach, and they turn on the reloader.
 
 Config arrives as real environment variables from compose rather than through the `.env` file that
 `config.py` names, and pydantic-settings prefers those anyway. Migrations still do not run by

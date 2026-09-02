@@ -16,15 +16,18 @@ a plain reading of the direct dependencies.
 cp .env.template .env            # paste the Neon string in, and generate a JWT secret
 uv sync                          # install into .venv
 uv run alembic upgrade head      # bring the schema up to date
-uv run python -m app             # dev server on :8000, reloads on save
+uv run fastapi dev               # dev server on :8000, reloads on save
 ```
 
-`uv run` does not need an activated virtualenv.
+`uv run` does not need an activated virtualenv. `uv run python -m app` is an equivalent
+entrypoint — same host, same port, same reloader.
 
-**Use `python -m app`, not `fastapi dev`.** On Windows every database call fails under `fastapi dev`
-with `InterfaceError: Psycopg cannot use the 'ProactorEventLoop'`, and the connection string has
-nothing to do with it — `app/__main__.py` exists to set the selector policy before uvicorn starts a
-loop. The longer version is in [`docs/structure.md`](docs/structure.md#running-it).
+**On Windows, keep the reloader on.** psycopg's async mode refuses the `ProactorEventLoop` that
+Windows defaults to, and uvicorn only builds the `SelectorEventLoop` it needs when it is reloading
+or running more than one worker. Both commands above reload, so both are fine; what fails is a bare
+`uv run uvicorn app.main:app`, with `InterfaceError: Psycopg cannot use the 'ProactorEventLoop'` on
+a perfectly good connection string. The longer version is in
+[`docs/structure.md`](docs/structure.md#running-it).
 
 Two things that will stop you otherwise:
 

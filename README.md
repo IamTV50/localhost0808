@@ -35,7 +35,7 @@ cd backend
 cp .env.template .env            # paste the Neon string in, and generate a JWT secret
 uv sync                          # install into .venv
 uv run alembic upgrade head      # bring the schema up to date
-uv run python -m app             # dev server on :8000, reloads on save
+uv run fastapi dev               # dev server on :8000, reloads on save
 ```
 
 Then, in a second terminal:
