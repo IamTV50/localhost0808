@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 
+import type { AuthUser } from '../../auth/types';
+import { useAuth } from '../../auth/useAuth';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -18,24 +20,39 @@ import { Input } from '../../components/ui/input';
 import { ApiError, apiFetch } from '../../lib/api';
 import { formatStamp } from '../../lib/utils';
 import type { UserSummary } from '../../types';
+import {
+	PASSWORD_MAX,
+	PASSWORD_MIN,
+	USERNAME_MAX,
+	USERNAME_MIN,
+	passwordFault,
+	usernameFault,
+} from '../../validation';
 import type { LoadedUser } from './types';
 
-const USERNAME_MIN = 3;
-const PASSWORD_MIN = 8;
+function message(error: unknown): string {
+	return error instanceof ApiError ? error.message : 'something went wrong';
+}
 
 function User() {
 	// The route cannot match without it; the default is only what the types need.
 	const { userId = '' } = useParams();
+	const { user: me, updateUser } = useAuth();
 
 	// One state rather than three: it carries which id it answers for, so a different id in the url reads as loading again.
 	const [loaded, setLoaded] = useState<LoadedUser | null>(null);
 
 	const [username, setUsername] = useState('');
+	const [current, setCurrent] = useState('');
 	const [password, setPassword] = useState('');
 	const [repeated, setRepeated] = useState('');
 
 	const [confirmUsername, setConfirmUsername] = useState(false);
 	const [confirmPassword, setConfirmPassword] = useState(false);
+
+	const [saving, setSaving] = useState<'username' | 'password' | null>(null);
+	const [usernameError, setUsernameError] = useState<string | null>(null);
+	const [passwordError, setPasswordError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -50,11 +67,7 @@ function User() {
 			.catch((cause: unknown) => {
 				if (cancelled) return;
 
-				setLoaded({
-					userId,
-					user: null,
-					error: cause instanceof ApiError ? cause.message : 'something went wrong',
-				});
+				setLoaded({ userId, user: null, error: message(cause) });
 			});
 
 		return () => {
@@ -80,10 +93,70 @@ function User() {
 		);
 	}
 
+	const mine = me?.id === user.id;
 	const trimmed = username.trim();
-	const renameable = trimmed.length >= USERNAME_MIN && trimmed !== user.username;
+	const nameFault = trimmed.length === 0 ? null : usernameFault(trimmed);
+	const newFault = password.length === 0 ? null : passwordFault(password);
 	const mismatched = repeated.length > 0 && password !== repeated;
-	const changeable = password.length >= PASSWORD_MIN && password === repeated;
+
+	const renameable = saving === null
+		&& nameFault === null
+		&& trimmed.length > 0
+		&& trimmed !== user.username;
+
+	const changeable = saving === null
+		&& passwordFault(current) === null
+		&& newFault === null
+		&& password.length > 0
+		&& password === repeated;
+
+	// The narrowed `user` is not narrowed inside a hoisted declaration, so the account it answers for is passed in.
+	async function saveUsername(account: UserSummary) {
+		setConfirmUsername(false);
+		setSaving('username');
+		setUsernameError(null);
+
+		try {
+			const saved = await apiFetch<AuthUser>(`/users/${userId}`, {
+				method: 'PATCH',
+				body: { username: trimmed },
+				auth: true,
+			});
+
+			setLoaded({ userId, user: { ...account, username: saved.username }, error: null });
+			setUsername(saved.username);
+			// Only your own account can be renamed, so the identity behind the session is always the one that just changed.
+			updateUser(saved);
+			toast('username saved.');
+		} catch (error: unknown) {
+			setUsernameError(message(error));
+		} finally {
+			setSaving(null);
+		}
+	}
+
+	async function savePassword() {
+		setConfirmPassword(false);
+		setSaving('password');
+		setPasswordError(null);
+
+		try {
+			await apiFetch<void>(`/users/${userId}/password`, {
+				method: 'PATCH',
+				body: { current_password: current, new_password: password },
+				auth: true,
+			});
+
+			setCurrent('');
+			setPassword('');
+			setRepeated('');
+			toast('password changed.');
+		} catch (error: unknown) {
+			setPasswordError(message(error));
+		} finally {
+			setSaving(null);
+		}
+	}
 
 	return (
 		<div className="mx-auto flex max-w-80 flex-col gap-8 px-6 pt-10 pb-6">
@@ -92,59 +165,99 @@ function User() {
 				<p className="text-meta text-ink-faint">created {formatStamp(user.date_created)}</p>
 			</div>
 
-			<div className="flex flex-col gap-3">
-				<Input
-					type="text"
-					name="username"
-					placeholder="username"
-					autoComplete="username"
-					minLength={USERNAME_MIN}
-					value={username}
-					onChange={(event) => setUsername(event.target.value)}
-				/>
+			{!mine && (
+				<p className="text-ink-muted">
+					this account is not yours. there are no roles yet, so nothing here is yours to change.
+				</p>
+			)}
 
-				<Button
-					className="mt-3 w-full"
-					type="button"
-					disabled={!renameable}
-					onClick={() => setConfirmUsername(true)}
-				>
-					save new username
-				</Button>
-			</div>
+			{mine && (
+				<>
+					<div className="flex flex-col gap-3">
+						<Input
+							type="text"
+							name="username"
+							placeholder="username"
+							autoComplete="username"
+							minLength={USERNAME_MIN}
+							maxLength={USERNAME_MAX}
+							value={username}
+							disabled={saving !== null}
+							onChange={(event) => setUsername(event.target.value)}
+						/>
 
-			<div className="flex flex-col gap-3">
-				<Input
-					type="password"
-					name="new-password"
-					placeholder="new password"
-					autoComplete="new-password"
-					minLength={PASSWORD_MIN}
-					value={password}
-					onChange={(event) => setPassword(event.target.value)}
-				/>
+						{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
 
-				<Input
-					type="password"
-					name="repeat-password"
-					placeholder="repeat new password"
-					autoComplete="new-password"
-					minLength={PASSWORD_MIN}
-					value={repeated}
-					onChange={(event) => setRepeated(event.target.value)}
-				/>
+						{usernameError !== null && <p className="text-meta text-danger">{usernameError}</p>}
 
-				{mismatched && <p className="text-meta text-danger">the two passwords are not the same.</p>}
+						<Button
+							className="mt-3 w-full"
+							type="button"
+							disabled={!renameable}
+							onClick={() => setConfirmUsername(true)}
+						>
+							{saving === 'username'
+								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+								: 'save new username'}
+						</Button>
+					</div>
 
-				<Button
-					className="mt-3 w-full"
-					type="button"
-					disabled={!changeable}
-					onClick={() => setConfirmPassword(true)}
-				>
-					change password
-				</Button>
-			</div>
+					<div className="flex flex-col gap-3">
+						<Input
+							type="password"
+							name="current-password"
+							placeholder="current password"
+							autoComplete="current-password"
+							minLength={PASSWORD_MIN}
+							maxLength={PASSWORD_MAX}
+							value={current}
+							disabled={saving !== null}
+							onChange={(event) => setCurrent(event.target.value)}
+						/>
+
+						<Input
+							type="password"
+							name="new-password"
+							placeholder="new password"
+							autoComplete="new-password"
+							minLength={PASSWORD_MIN}
+							maxLength={PASSWORD_MAX}
+							value={password}
+							disabled={saving !== null}
+							onChange={(event) => setPassword(event.target.value)}
+						/>
+
+						<Input
+							type="password"
+							name="repeat-password"
+							placeholder="repeat new password"
+							autoComplete="new-password"
+							minLength={PASSWORD_MIN}
+							maxLength={PASSWORD_MAX}
+							value={repeated}
+							disabled={saving !== null}
+							onChange={(event) => setRepeated(event.target.value)}
+						/>
+
+						{newFault !== null && <p className="text-meta text-danger">{newFault}</p>}
+
+						{mismatched && <p className="text-meta text-danger">the two passwords are not the same.</p>}
+
+						{passwordError !== null && <p className="text-meta text-danger">{passwordError}</p>}
+
+						<Button
+							className="mt-3 w-full"
+							type="button"
+							disabled={!changeable}
+							onClick={() => setConfirmPassword(true)}
+						>
+							{saving === 'password'
+								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+								: 'change password'}
+						</Button>
+					</div>
+				</>
+			)}
 
 			<AlertDialog open={confirmUsername} onOpenChange={setConfirmUsername}>
 				<AlertDialogContent>
@@ -160,9 +273,7 @@ function User() {
 					<AlertDialogFooter>
 						<AlertDialogCancel>cancel</AlertDialogCancel>
 
-						<AlertDialogAction onClick={() => toast('changing a username is not implemented yet.')}>
-							save
-						</AlertDialogAction>
+						<AlertDialogAction onClick={() => void saveUsername(user)}>save</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
@@ -172,16 +283,15 @@ function User() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>change password</AlertDialogTitle>
 						<AlertDialogDescription>
-							the old password stops working the moment this one takes.
+							the old password stops working the moment this one takes. a session already signed in
+							keeps running until its token expires.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 
 					<AlertDialogFooter>
 						<AlertDialogCancel>cancel</AlertDialogCancel>
 
-						<AlertDialogAction onClick={() => toast('changing a password is not implemented yet.')}>
-							confirm
-						</AlertDialogAction>
+						<AlertDialogAction onClick={() => void savePassword()}>confirm</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

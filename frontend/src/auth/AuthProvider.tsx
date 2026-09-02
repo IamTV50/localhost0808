@@ -78,9 +78,18 @@ function AuthProvider({ children }: AuthProviderProps) {
 		clearToken();
 	}, []);
 
+	// Renaming yourself does not change the token, so nothing would ask again: the cache the /auth/me answer filled is written here or the drawer shows the old name until `exp`.
+	const updateUser = useCallback((user: AuthUser) => {
+		const claims = readClaims();
+
+		if (claims !== null) writeCachedUser(claims, user);
+
+		setSession({ status: 'authed', user });
+	}, []);
+
 	const value = useMemo(
-		() => ({ ...session, login, logout }),
-		[session, login, logout],
+		() => ({ ...session, login, logout, updateUser }),
+		[session, login, logout, updateUser],
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
