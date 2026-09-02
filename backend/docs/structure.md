@@ -4,8 +4,10 @@ FastAPI, managed by `uv`. Postgres on Neon through SQLAlchemy.
 
 ```
 backend/
+    README.md                    requirements, and the four commands that get it running
     pyproject.toml               dependency manifest — uv owns it, edit via `uv add`
     uv.lock                      resolved versions, committed
+    .python-version              3.12, the same floor `pyproject.toml` states
     requirements.txt             direct dependencies, by hand; uv.lock is the real source of truth
     Dockerfile                   the deployed image; builds from uv.lock, runs uvicorn
     .dockerignore                keeps `.venv/` and any `.env` out of the build context
@@ -31,14 +33,15 @@ backend/
             auth.py
             visitor.py
             note.py
-        dto/                     pydantic request/response models
-        services/                business logic
+        dto/                     pydantic models in and out; auth, note, users, visitor
+        services/                business logic; the same four
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
             note.py
         lib/                     adapters for systems outside this process
             db/
+                __init__.py      re-exports `Base`, `engine`, `session_factory` and `SessionDep`
                 base.py          the declarative base every model inherits
                 session.py       engine, session factory, `SessionDep`
         utils/                   pure helpers
@@ -65,8 +68,8 @@ routes  →  services  →  lib, models
   creates one, and it never imports from `routes/`.
 - **`models/`** is SQLAlchemy only. Models never leak past a service — convert to a DTO first.
   It sits beside `dto/` and `services/` rather than inside `lib/db/` on purpose: `lib/db` is the
-  *connection* and stays two files forever, while `models/` is the *domain* and gains a file with
-  every resource. Adding a resource touches `models` → `dto` → `services` → `routes`, and those
+  *connection* and stays a fixed handful of files, while `models/` is the *domain* and gains a file
+  with every resource. Adding a resource touches `models` → `dto` → `services` → `routes`, and those
   four read better at one level. The only coupling is `lib/db/base.py`, which models import.
 - **`dto/`** is pydantic only. Separate models per direction when they differ
   (`ThingCreate`, `ThingRead`); never reuse an ORM model as a response type.
@@ -76,12 +79,33 @@ routes  →  services  →  lib, models
 - **`utils/`** imports nothing from the app. If a helper needs a session or a request, it is a
   service, not a util.
 
+## The API surface
+
+`routes/__init__.py` mounts every router under `/api`. What that comes to:
+
+| router | endpoints |
+| --- | --- |
+| `health` | `GET /api/health`, `GET /api/health/db` |
+| `auth` | `POST /api/auth/login`, `GET /api/auth/me` |
+| `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password` |
+| `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
+| `visitor` | `GET /api/visitor` |
+
+Everything except `health`, `visitor` and `POST /api/auth/login` needs a bearer token — registration
+included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers what the
+token is, and what it deliberately is not.
+
 ## Adding a resource
 
 1. `models/thing.py` — the table.
 2. `dto/thing.py` — what goes in and out.
 3. `services/thing.py` — the operations.
 4. `routes/thing.py` — the endpoints, then one line in `routes/__init__.py`.
+
+A url is a plural collection, and a single item nests under an id: `/api/users` and
+`/api/users/{user_id}`. Module file names are not held to that — `routes/note.py` serves
+`/api/notes` — so spell a resource the way its existing siblings spell it rather than converting
+one layer on its own.
 
 A file that outgrows itself becomes a package with an `__init__.py` that re-exports — same
 escalation the frontend uses.
@@ -127,8 +151,8 @@ so the boundary survives the reshuffle.
 
 Three things make it work, and a new list endpoint needs all three:
 
-- the sort is **total** - `date_last_updated DESC, id DESC`, because a cursor cannot name a position
-  in an order that ties.
+- the sort is **total** - the sort key then `id DESC`, because a cursor cannot name a position in
+  an order that ties. Notes sort on `date_last_updated`, users on `date_created`.
 - the query asks for `limit + 1` rows and returns `limit` of them, so whether a next page exists is
   known without a second `COUNT`.
 - an index matches the sort, or every page sorts the whole table to return a screenful. See
@@ -139,13 +163,7 @@ build one and the key can change without breaking the API. A cursor that does no
 
 ## Running it
 
-```sh
-cd backend
-cp .env.template .env            # paste the Neon string in, and generate a JWT secret
-uv sync                          # install into .venv
-uv run alembic upgrade head      # bring the schema up to date
-uv run python -m app             # dev server on :8000, reloads on save
-```
+The commands are in [the README](../README.md). What belongs here is why one of them is what it is.
 
 The app refuses to start without `DATABASE_URL` or a 32-character `JWT_SECRET_TOKEN` — that is
 deliberate; a config error should surface at boot, not on the first request.

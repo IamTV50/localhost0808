@@ -46,5 +46,8 @@ panel, which is wrong when the control that closes it is deliberately outside.
 - `src/nav.ts` is the single list of entries, so adding a page stays a route plus one line.
 - This is not a licence to hand-write primitives. Button, input, dialog and the rest still come
   from shadcn; the exception is for an app layout, which shadcn's version happens to over-serve.
-- If the nav ever needs collapsible groups, per-entry icons or a persisted collapsed rail, that is
-  the point to weigh the generated component again and supersede this record.
+- Collapsible groups arrived with `/admin/users` and did not reopen this. An entry in `nav.ts` with
+  `children` is drawn by shadcn's `accordion` inside the hand-written `<aside>` - one primitive
+  taken from the catalogue, which is the standing rule rather than an exception to it, and none of
+  the subsystem around it. Per-entry icons or a persisted collapsed rail are still the point to
+  weigh the generated component again and supersede this record.
