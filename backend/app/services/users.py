@@ -1,16 +1,50 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dto.users import UserCreate
 from app.models import User
-from app.utils.password import hash_password
+from app.utils import cursor as cursor_codec
+from app.utils.password import hash_password, verify_password
 
 
 class UsernameTaken(Exception):
     pass
+
+
+class WrongPassword(Exception):
+    pass
+
+
+class UnknownUsers(Exception):
+    pass
+
+
+async def page(session: AsyncSession, limit: int, cursor: str | None) -> tuple[list[User], str | None]:
+    """One page of every user, newest first, and the cursor for the next one or None at the end."""
+    query = (
+        select(User)
+        # id breaks ties so the order is total, which is what lets a single row name a position in it.
+        .order_by(User.date_created.desc(), User.id.desc())
+        # One more than asked for: whether another page exists is then known without a second count query.
+        .limit(limit + 1)
+    )
+
+    if cursor is not None:
+        moment, identifier = cursor_codec.decode(cursor)
+        query = query.where(tuple_(User.date_created, User.id) < (moment, identifier))
+
+    found = list((await session.execute(query)).scalars().all())
+    users = found[:limit]
+
+    if len(found) <= limit:
+        return users, None
+
+    last = users[-1]
+
+    return users, cursor_codec.encode(last.date_created, last.id)
 
 
 async def get_by_id(session: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -35,3 +69,39 @@ async def create(session: AsyncSession, data: UserCreate) -> User:
 
     await session.refresh(user)
     return user
+
+
+async def rename(session: AsyncSession, user: User, username: str) -> User:
+    user.username = username
+
+    # Caught rather than pre-checked, for the same reason `create` catches it: only the unique index settles a race.
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise UsernameTaken(username) from exc
+
+    await session.refresh(user)
+    return user
+
+
+async def change_password(session: AsyncSession, user: User, current_password: str, new_password: str) -> None:
+    """The current password is verified even for your own account: the token proves the session, not the person holding it."""
+    if not verify_password(current_password, user.password_hash):
+        raise WrongPassword(user.id)
+
+    user.password_hash = hash_password(new_password)
+    await session.commit()
+
+
+async def delete_many(session: AsyncSession, ids: list[uuid.UUID]) -> None:
+    wanted = set(ids)
+    found = set((await session.execute(select(User.id).where(User.id.in_(wanted)))).scalars().all())
+
+    # Checked before anything is deleted, so a selection holding one stale row leaves the other rows alone.
+    if wanted != found:
+        raise UnknownUsers(wanted - found)
+
+    # A bulk delete rather than a loop of session.delete: notes go with their user through the FK's ON DELETE CASCADE, which only the database applies.
+    await session.execute(delete(User).where(User.id.in_(wanted)))
+    await session.commit()

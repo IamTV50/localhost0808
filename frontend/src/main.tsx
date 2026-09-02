@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import './index.css'
 
 import AuthProvider from './auth/AuthProvider.tsx'
@@ -10,6 +10,8 @@ import Index from './pages/Index/Index.tsx'
 import Login from './pages/Login/Login.tsx'
 import NotFound from './pages/NotFound/NotFound.tsx'
 import Notes from './pages/Notes/Notes.tsx'
+import User from './pages/User/User.tsx'
+import AdminUsers from './pages/Admin/Users/Users.tsx'
 
 createRoot(document.getElementById('root')!).render(
 	<BrowserRouter>
@@ -23,6 +25,13 @@ createRoot(document.getElementById('root')!).render(
 					<Route element={<AppShell />}>
 						<Route path="/home" element={<Home />} />
 						<Route path="/notes" element={<Notes />} />
+
+						{/* Neither parent is a page: /user needs an id to mean anything, and /admin is only the group the nav draws. */}
+						<Route path="/user" element={<Navigate to="/home" replace />} />
+						<Route path="/user/:userId" element={<User />} />
+
+						<Route path="/admin" element={<Navigate to="/home" replace />} />
+						<Route path="/admin/users" element={<AdminUsers />} />
 					</Route>
 				</Route>
 

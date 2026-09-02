@@ -32,6 +32,7 @@ export type AuthSession = {
 export type AuthContextValue = AuthSession & {
 	login: (username: string, password: string) => Promise<void>;
 	logout: () => void;
+	updateUser: (user: AuthUser) => void;
 };
 
 export type AuthProviderProps = {
