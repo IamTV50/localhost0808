@@ -1,75 +1,51 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The SPA: React 19 on Vite, routed by react-router, styled with Tailwind v4 and shadcn/ui. No state
+library. It calls the api at a relative `/api` and holds no base URL of its own — the dev server's
+proxy makes that true locally, and caddy makes it true in a container.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node `^20.19.0 || >=22.12.0` and pnpm 10.15.1. `corepack enable` picks up the version pinned in
+`package.json`; there is no `.nvmrc`, so the `engines` field is the only floor.
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+pnpm install
+pnpm dev                         # :5173
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+`pnpm dev` proxies `/api` to `http://127.0.0.1:8000`, so the api wants to be running beside it — see
+[`../backend/README.md`](../backend/README.md). Only if it lives somewhere else do you need an env
+file of your own: `cp .env.template .env` and set `VITE_DEV_API_TARGET`. A build never reads it.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Scripts
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| script | what it does |
+| --- | --- |
+| `pnpm dev` | vite dev server on :5173 |
+| `pnpm build` | `tsc -b`, then `vite build` into `dist/` |
+| `pnpm lint` | eslint over the package |
+| `pnpm preview` | serve the built `dist/` |
 
-```
+There is no test or typecheck script. `pnpm build` typechecks, testing is by hand for now, and a
+change finishes with `pnpm lint` and `pnpm build`.
+
+## Before adding a file
+
+[`docs/structure.md`](docs/structure.md) is the one to read first. It defines the tree and the single
+rule that places every file: anything used by one page lives under that page, and promotes when
+something outside that branch needs it.
+
+Anything visual follows the two skills in `.claude/skills/` — `boxy-minimal-ui` for shape, structure
+and states, `warm-mono-pallete` for color and type. Tokens are declared once in `src/index.css` and
+reach Tailwind from there; never write a hex value anywhere else. Reach for a shadcn component
+before writing a control of your own, and adapt its source in `src/components/ui/` rather than
+wrapping it.
+
+Three decisions shape code you will run into:
+[ADR-0001](../docs/adr/0001-hand-written-sidebar-nav.md), why the sidebar is hand-written;
+[ADR-0002](../docs/adr/0002-notes-render-markdown-on-the-client.md), why the notes preview renders
+markdown but never raw html; and
+[ADR-0003](../docs/adr/0003-one-origin-behind-caddy.md), why there is no base URL and no CORS.

@@ -3,9 +3,9 @@
 Vite + React + TypeScript, routed by react-router, installed with pnpm. Tailwind v4 for styling,
 shadcn/ui (New York style) for components, `lucide-react` for icons. No state library.
 `react-markdown` with `remark-gfm` renders the notes preview, and `sonner` is the toast shadcn's cli
-generates against; those are the only dependencies beyond the ones above. Shape,
-spacing and states come from `.claude/skills/boxy-minimal-ui`; color and type from
-`.claude/skills/warm-mono-pallete`.
+generates against; beyond those the only dependencies are the ones shadcn brings with it —
+`radix-ui`, `class-variance-authority`, `clsx` and `tailwind-merge`. Shape, spacing and states come
+from `.claude/skills/boxy-minimal-ui`; color and type from `.claude/skills/warm-mono-pallete`.
 
 ```
 frontend/
@@ -48,6 +48,10 @@ frontend/
 
 Tailwind v4 has no `tailwind.config.js`; the theme lives in `index.css`.
 
+`@` is aliased to `src/` in both `vite.config.ts` and `tsconfig.app.json`, because `components.json`
+points the shadcn cli at it. Nothing written by hand uses it — imports in `src/` are relative — so a
+freshly generated component is the only place it turns up.
+
 ## Reach for a component before writing one
 
 In order, stop at the first that fits:
@@ -86,9 +90,12 @@ moves up to `src/`. That one rule decides components, stylesheets and types alik
   the moment it is added, even while a single page uses it. It is a primitive, not that page's
   component, and the cli writes there anyway.
 - Types are scoped exactly like components: shared ones in `src/types.ts`, single-page ones in
-  `pages/PageName/types.ts`. Keep them out of the `.tsx` file — including component prop types —
-  and import them where they are used. A type promotes to `src/types.ts` the moment a second page
-  needs it.
+  `pages/PageName/types.ts`, and a folder that owns a concern owns its own — `src/auth/types.ts`.
+  Keep them out of the `.tsx` file — including component prop types — and import them where they
+  are used. A type promotes to `src/types.ts` the moment a second page needs it.
+- A page-local module that is neither component, stylesheet nor type sits beside the page under a
+  lowercase name: `pages/Notes/cache.ts` holds that list's client-side cache. It promotes like
+  everything else — the moment something outside the branch reads it, it is `src/lib/` or `src/`.
 - `src/validation.ts` mirrors the field constraints `backend/app/dto/users.py` states, so the
   account page and the add-user dialog check one copy rather than two. It is not `lib/`: it reaches
   nothing outside the app, it only knows what the api will refuse.
@@ -105,7 +112,7 @@ a child route, it is not a subpage, however related the two pages feel. The tree
 as a picture of the routes.
 
 Nothing else in the folder can be mistaken for a subpage — pages are `PascalCase`, and every other
-name under a page is a lowercase reserved one (`components`, `styles`, `types`).
+name under a page is lowercase.
 
 `PascalCase` is the file tree only. A url is lowercase, and kebab-case once it is more than one word:
 `pages/Billing/PaymentMethods/` serves `/billing/payment-methods`.
@@ -150,14 +157,18 @@ global, so its every rule is scoped under one class.
 ## lib and auth
 
 - `src/lib/` is for code that reaches outside the app — same meaning the backend gives the name.
-  Every network call goes through `lib/api.ts`; no component calls `fetch` itself. `lib/utils.ts`
-  holds shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one
-  way an api timestamp becomes text — it reads the browser's locale and timezone, which is the
-  outside this folder is for.
-- `src/auth/` is the only place that knows a user can be signed in. `RequireAuth` is a route guard
-  for UX only — access is decided by the backend, and a page that needs protecting needs a
-  protected endpoint behind it. `auth/session.ts` reads the token's own `exp` and `jti` claims and
-  caches the `/auth/me` answer against that `jti`, so a page load with a live token asks nobody.
+  Every network call goes through `lib/api.ts`; no component calls `fetch` itself.
+  `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
+  `pages/Notes/cache.ts` subscribe to, so nothing else names `localStorage`. `lib/utils.ts` holds
+  shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
+  api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
+  folder is for.
+- `src/auth/` is the only place that knows a user can be signed in. `AuthProvider` holds the
+  signed-in user and is the one writer of that state, and `useAuth` is how a page reads it.
+  `RequireAuth` is a route guard for UX only — access is decided by the backend, and a page that
+  needs protecting needs a protected endpoint behind it. `auth/session.ts` reads the token's own
+  `exp` and `jti` claims and caches the `/auth/me` answer against that `jti`, so a page load with a
+  live token asks nobody.
 - The split between them is who decides what: `lib/api.ts` knows that a 401 kills the stored token,
   `auth/` knows what losing that token means for what the user sees.
 
@@ -165,9 +176,9 @@ global, so its every rule is scoped under one class.
 
 Every signed-in route renders inside `components/AppShell/AppShell.tsx`, a layout route sitting
 under `RequireAuth`. The shell owns the top bar (`components/Header/`), the left nav
-(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast()`, and the
-open flag the header and the nav both read. A page inside
-the shell renders its own content and no `<main>` of its own.
+(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast()`, the
+`TooltipProvider` every tooltip needs above it, and the open flag the header and the nav both read.
+A page inside the shell renders its own content and no `<main>` of its own.
 
 The nav is a drawer, not a column: it is closed by default and opens over the page rather than
 narrowing it, so a page is laid out at one width and stays there. It covers the page and nothing
@@ -189,6 +200,10 @@ each time. The shape of it is in the ui skill.
 The drawer's foot is two buttons of equal width, the account page on the left of logging out. The
 account button is the signed-in user's own `/user/:userId`, which is the only place the app turns a
 session into a link.
+
+`components/LocalhostLink/` is the only other shared hand-written component, and it belongs to the
+two pages that render outside the shell: `Index` and `NotFound` both end on the "or visit the real
+localhost:8080" line.
 
 ## Current pages
 

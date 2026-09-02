@@ -35,7 +35,7 @@ one mechanism but four: CORS middleware and an allowed-origins list, a second pu
 route, a runtime config-injection script, and a preflight round-trip on every non-simple request. It also
 breaks the deployment's env story — `VITE_*` values are inlined into the bundle at build time, so an API
 URL held that way cannot be changed by editing a file over ssh, only by rebuilding the image. The whole of
-option 1 is a thirteen-line `Caddyfile`, and it makes all four of those unnecessary.
+option 1 is one short `Caddyfile`, and it makes all four of those unnecessary.
 
 Option 2 is genuinely smaller — no new dependency, since `StaticFiles` ships with FastAPI — but it welds the
 two halves into one image, so a copy change rebuilds the API, and the frontend stops being a deployable unit.
