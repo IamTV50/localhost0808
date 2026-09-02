@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import type { AuthUser } from '../../../auth/types';
@@ -282,10 +283,9 @@ function Users() {
 											</DropdownMenuTrigger>
 
 											<DropdownMenuContent align="end">
-												<DropdownMenuItem
-													onSelect={() => toast('user details are not implemented yet.')}
-												>
-													details
+												{/* The account page already shows everything the api answers for one user, so details is a link rather than a feature of its own. */}
+												<DropdownMenuItem asChild>
+													<Link to={`/user/${user.id}`}>details</Link>
 												</DropdownMenuItem>
 
 												<DropdownMenuItem
