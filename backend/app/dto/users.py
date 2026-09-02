@@ -13,6 +13,15 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class UsernameUpdate(BaseModel):
+    username: str = Field(min_length=3, max_length=64, pattern=USERNAME_PATTERN)
+
+
+class PasswordUpdate(BaseModel):
+    current_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

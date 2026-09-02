@@ -7,10 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dto.users import UserCreate
 from app.models import User
 from app.utils import cursor as cursor_codec
-from app.utils.password import hash_password
+from app.utils.password import hash_password, verify_password
 
 
 class UsernameTaken(Exception):
+    pass
+
+
+class WrongPassword(Exception):
     pass
 
 
@@ -61,3 +65,27 @@ async def create(session: AsyncSession, data: UserCreate) -> User:
 
     await session.refresh(user)
     return user
+
+
+async def rename(session: AsyncSession, user: User, username: str) -> User:
+    user.username = username
+
+    # Caught rather than pre-checked, for the same reason `create` catches it: only the unique index settles a race.
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise UsernameTaken(username) from exc
+
+    await session.refresh(user)
+    return user
+
+
+async def change_password(session: AsyncSession, user: User, current_password: str, new_password: str) -> None:
+    """The current password is verified even for your own account: the token proves the session, not the person holding it."""
+    if not verify_password(current_password, user.password_hash):
+        raise WrongPassword(user.id)
+
+    user.password_hash = hash_password(new_password)
+    await session.commit()
+

@@ -1,15 +1,32 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.dto.users import PAGE_DEFAULT, PAGE_MAX, UserCreate, UserPage, UserRead, UserSummary
+from app.dto.users import (
+    PAGE_DEFAULT,
+    PAGE_MAX,
+    PasswordUpdate,
+    UserCreate,
+    UsernameUpdate,
+    UserPage,
+    UserRead,
+    UserSummary,
+)
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
 from app.services import users as user_service
 from app.utils.cursor import CursorError
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+def not_yours() -> HTTPException:
+    """There are no roles, so nobody edits anybody else. This is the route that grows an admin check when they arrive."""
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="you can only change your own account",
+    )
 
 
 @router.get("", response_model=UserPage)
@@ -56,3 +73,42 @@ async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep, session: S
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="user not found")
 
     return UserSummary.model_validate(user)
+
+
+@router.patch("/{user_id}", response_model=UserRead)
+async def rename_user(
+    user_id: uuid.UUID, payload: UsernameUpdate, current_user: CurrentUserDep, session: SessionDep
+) -> UserRead:
+    if user_id != current_user.id:
+        raise not_yours()
+
+    try:
+        user = await user_service.rename(session, current_user, payload.username)
+    except user_service.UsernameTaken as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="username already taken",
+        ) from exc
+
+    return UserRead.model_validate(user)
+
+
+@router.patch("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    user_id: uuid.UUID, payload: PasswordUpdate, current_user: CurrentUserDep, session: SessionDep
+) -> Response:
+    """The token is stateless, so a token issued before this call keeps working until it expires - see docs/auth.md."""
+    if user_id != current_user.id:
+        raise not_yours()
+
+    try:
+        await user_service.change_password(
+            session, current_user, payload.current_password, payload.new_password
+        )
+    except user_service.WrongPassword as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="current password is wrong",
+        ) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
