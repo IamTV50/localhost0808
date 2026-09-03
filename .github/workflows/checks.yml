@@ -47,7 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10
+      # Exact tag, not @v10: this action publishes no moving major tag above v5, and @v10 is a 404.
+      - uses: astral-sh/setup-uv@v10.0.1
         with:
           version: "0.9.26"
           enable-cache: true
