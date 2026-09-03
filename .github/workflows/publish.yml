@@ -1,0 +1,94 @@
+name: publish
+
+# Building an image is all this does. Nothing is deployed: the vps pulls when you tell it to, so a bad
+# merge to production sits in the registry instead of replacing a running site.
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      # One failing image should not leave the other half published, so let both finish and read the log.
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: ./backend
+          - name: frontend
+            context: ./frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # ghcr rejects an uppercase path and the owner here is IamTV50.
+      - name: lowercase the image name
+        id: image
+        run: echo "ref=${REGISTRY}/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/localhost0808-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.image.outputs.ref }}
+          # `production` moves with the branch and is what the vps pulls; the sha tag is the one you pin
+          # in IMAGE_TAG to roll back without a rebuild.
+          tags: |
+            type=raw,value=production
+            type=sha,prefix=sha-,format=short
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Layer cache lives in the actions cache, so an unchanged uv.lock or pnpm-lock.yaml skips the
+          # slow half of both builds.
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: summary
+        run: |
+          echo "### ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '${{ steps.meta.outputs.tags }}' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  # A private repo gets 500 MB of package storage. Every build leaves the previous sha's changed layers
+  # behind as an untagged version, and those are what fill it.
+  prune:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        name: [backend, frontend]
+    steps:
+      # Housekeeping must never fail a publish, and this errors on a package with nothing to delete.
+      - uses: actions/delete-package-versions@v5
+        continue-on-error: true
+        with:
+          package-name: localhost0808-${{ matrix.name }}
+          package-type: container
+          min-versions-to-keep: 10
+          delete-only-untagged-versions: true

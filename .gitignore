@@ -40,3 +40,5 @@ __pycache__/
 
 .claude/*
 !.claude/skills/
+.github/*
+!.github/workflows/

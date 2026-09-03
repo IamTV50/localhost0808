@@ -1,0 +1,10 @@
+# Builds the two images locally instead of pulling them, under the same tags docker-compose.yml expects,
+# so what comes up is what that file would have pulled. CI is the normal path; this is for working on a
+# Dockerfile, or for bringing the packaged stack up on a machine that cannot reach ghcr.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  backend:
+    build: ./backend
+
+  frontend:
+    build: ./frontend

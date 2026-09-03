@@ -1,0 +1,67 @@
+name: checks
+
+# Also called by publish.yml, which will not build an image unless this has passed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # The version comes from the packageManager field, the same way corepack resolves it in the image.
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      # tsc -b runs first, so this is the typecheck as well as the build.
+      - run: pnpm build
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # create_async_engine and alembic's env.py both read settings at import but neither opens a socket,
+    # so these only have to parse. No database is reachable from CI and none is needed.
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      JWT_SECRET_TOKEN: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.9.26"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      # --frozen fails if uv.lock has drifted from pyproject.toml, which is the check the image relies on.
+      - run: uv sync --frozen
+
+      - name: import the app
+        run: uv run python -c "from app.main import app"
+
+      # Two heads means a branch merged two migrations and `alembic upgrade head` would refuse on the vps.
+      - name: one migration head
+        run: |
+          heads=$(uv run alembic heads | grep -c '(head)')
+          echo "heads: $heads"
+          test "$heads" -eq 1

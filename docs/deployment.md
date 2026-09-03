@@ -1,20 +1,26 @@
 # Deployment
 
-**Draft.** Nothing here has been run against a real server. The VPS does not exist yet, the domain is not
-bought, and the `production` git branch has not been created. This describes the shape the deployment is
-built for and records what is still owed; expect it to be rewritten the first time it meets a real box.
+**Draft.** Nothing here has been run against a real server. The VPS does not exist yet and the domain is
+not delegated. This describes the shape the deployment is built for and records what is still owed; expect
+it to be rewritten the first time it meets a real box.
 
-What is true today: the app is packaged, and the stack comes up locally with `docker compose up -d`.
+What is true today: the app is packaged, CI builds and publishes both images, and the `production` branch
+exists. The step-by-step runbook for the first deploy is `DEPLOYMENT.md` at the repo root, which is
+deliberately uncommitted; this file is the shape and the reasoning.
 
 ## What gets deployed
 
-Three containers from one `docker-compose.yml` at the repo root.
+Three containers from one `docker-compose.yml` at the repo root. Nothing is built on the server - see
+[ADR-0004](adr/0004-images-built-in-ci-and-pulled-by-the-vps.md).
 
 | service | image | what it is |
 | --- | --- | --- |
-| `backend` | built from `backend/` | uvicorn running `app.main:app` on :8000, published nowhere |
-| `frontend` | built from `frontend/` | caddy serving the built SPA, and proxying `/api` to `backend:8000` |
+| `backend` | `ghcr.io/iamtv50/localhost0808-backend` | uvicorn running `app.main:app` on :8000, published nowhere |
+| `frontend` | `ghcr.io/iamtv50/localhost0808-frontend` | caddy serving the built SPA, and proxying `/api` to `backend:8000` |
 | `cloudflared` | `cloudflare/cloudflared:latest` | the tunnel to Cloudflare's edge; no inbound ports |
+
+Both are tagged `production`, which moves with the branch, and `sha-<short>`, which does not.
+`IMAGE_TAG` in `.env` chooses between them and defaults to `production`.
 
 The database is not one of them. Postgres lives on Neon and is reached over the network, so there is no
 volume, no backup job, and nothing on the box holding state.
@@ -96,19 +102,23 @@ container holds no environment at all; `VITE_DEV_API_TARGET` configures the dev 
 
 ## First deploy
 
-Not yet performed. The intended sequence:
+Not yet performed. `DEPLOYMENT.md` at the repo root has the full runbook; the shape of it is:
 
 ```sh
 # on the vps
 git clone <repo> && cd localhost0808
-git checkout production           # branch does not exist yet
+git checkout production
 cp .env.template .env && chmod 600 .env
-vim .env                          # neon url, jwt secret, tunnel token
+vim .env                          # neon url, jwt secret, tunnel token, IMAGE_TAG
 
-docker compose build              # see the memory note in the debt section
+echo <pat> | docker login ghcr.io -u <user> --password-stdin
+docker compose pull
 docker compose run --rm backend alembic upgrade head
 docker compose up -d
 ```
+
+The checkout is still needed - it is what carries `docker-compose.yml` and the alembic scripts - but no
+source is compiled on the box.
 
 Then point the tunnel at `http://frontend:80` in the Cloudflare Zero Trust dashboard. Token-mode tunnels
 carry their ingress config from the dashboard, which is why no tunnel config file lives in this repo.
@@ -116,11 +126,14 @@ carry their ingress config from the dashboard, which is why no tunnel config fil
 ## Updating
 
 ```sh
-git pull
-docker compose up -d --build
+git pull                                                # for compose and the migration scripts
+docker compose run --rm backend alembic upgrade head    # only when the pull brought a migration
+docker compose pull
+docker compose up -d
 ```
 
-Add `docker compose run --rm backend alembic upgrade head` before it whenever the pull brought a migration.
+`docker compose pull` is not optional. `IMAGE_TAG` defaults to the moving `production` tag, and `up -d`
+alone will happily keep running the image already on disk.
 
 ## Migrations
 
@@ -143,15 +156,18 @@ chain end to end.
 
 ## Rolling back
 
-There is no image registry and nothing is tagged, so rollback is a git operation:
+Every push to `production` leaves a `sha-<short>` tag behind, so rollback is an env edit and a restart:
 
 ```sh
-git checkout <known-good-sha>
-docker compose up -d --build
+vim .env                # IMAGE_TAG=sha-abc1234
+docker compose up -d
 ```
 
-Which means it is as slow as a build. Migrations do not roll back with it; `alembic downgrade` is a separate
-and deliberate decision.
+Seconds, not a build, and the pin holds until you put `production` back. The tags are in the workflow's
+run summary, or under the repo's Packages.
+
+Migrations do not roll back with it - an older image can meet a newer schema. `alembic downgrade` stays a
+separate and deliberate decision.
 
 ## The visitor IP on the index page
 
@@ -177,11 +193,11 @@ Everything that has to happen before this is a real deployment, roughly in order
 **Blocking a first deploy**
 
 - The VPS does not exist. Buy it, harden it: non-root user, key-only ssh, unattended upgrades.
-- The domain is not bought (porkbun is the likely registrar) and its nameservers are not delegated to
-  Cloudflare, which token-mode tunnels need.
-- The tunnel does not exist. Create it in Zero Trust, put the token in `.env`, point ingress at
-  `http://frontend:80`.
-- The `production` git branch does not exist.
+- The domain is bought at porkbun but its nameservers are not yet delegated to Cloudflare, which
+  token-mode tunnels need.
+- The tunnel exists in Zero Trust but has no route and no connector. Add a published application pointing
+  at `http://frontend:80`, and put its token in `.env`.
+- The vps is not logged in to ghcr, and the `read:packages` PAT it needs does not exist yet.
 - The first account has to be created out of band. `/api/users/register` is behind authentication, so
   a fresh database has nobody who can sign in to use it; `backend/docs/auth.md` carries the one-off
   command that seeds it.
@@ -192,13 +208,12 @@ Everything that has to happen before this is a real deployment, roughly in order
 
 **Known weak spots**
 
-- **Building on a 2 GB box is the sharpest edge here.** `vite build` and `tsc -b` want most of a gigabyte,
-  and on an update they run while the old containers are still up. Add swap before the first build, or
-  accept an OOM. The real fix is the next item.
-- No CI. Images are built on the server from source, which makes every deploy slow and every rollback a
-  rebuild. The follow-up issue covers a GitHub Actions workflow building to GHCR and a compose file that
-  pulls tagged images instead of building. That also removes the memory problem above entirely.
 - `TRUSTED_PROXY_HOPS=2` is unverified. See above.
+- Deploying is still manual, on purpose - see [ADR-0004](adr/0004-images-built-in-ci-and-pulled-by-the-vps.md).
+  Publishing an image is automatic; putting it on the box is two commands over ssh.
+- A private repo gets 500 MB of ghcr storage and 1 GB/month of pull bandwidth on the free plan. Layer reuse
+  keeps both small and `publish.yml` prunes untagged versions, but nothing watches the quota.
+- The ghcr PAT expires. Nothing warns you; the symptom is a `docker compose pull` that suddenly 401s.
 - `cloudflare/cloudflared:latest` is unpinned, so a `docker compose pull` can change it underneath you.
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`), which is looser than a digest but is not `latest`.
@@ -209,6 +224,8 @@ Everything that has to happen before this is a real deployment, roughly in order
 - No log aggregation and no alerting. `docker compose logs` is the whole story; json-file logs are capped at
   10 MB x 3 per service so they cannot fill the disk.
 - No uptime monitoring. `/api/health/db` is a ready-made endpoint for one.
-- No automated tests to gate a deploy - testing is by hand today, and this does not change that.
+- No automated tests. `checks.yml` gates a publish on lint, typecheck, a build, an import of the app and a
+  single-migration-head check, which catches a broken build but nothing about behaviour. Testing is still
+  by hand.
 - Backups are whatever Neon's plan provides. Confirm the retention window, and that a restore has actually
   been tried.
