@@ -1,0 +1,88 @@
+name: smoke
+
+# Starts the images that were just published and proves they come up, between build-and-publish.yml and
+# the ssh step in deploy-to-vps.yml. checks.yml gates the source; nothing before this runs the artefact,
+# and nothing before this runs a migration - the backend image migrates on start, so bringing the stack
+# up here is the migration test. A red run leaves the vps on the old image.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: the immutable sha- tag to test, never `production`, which moves
+        required: true
+        type: string
+      ref:
+        description: the commit the compose files come from, which is the one that built that tag
+        required: true
+        type: string
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # cloudflared is left out the same way it is on the vps at first boot: no token, nothing to dial.
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.smoke.yml
+    steps:
+      # The caller's sha, not the default one: a workflow_run job checks out the default branch, and the
+      # compose files are part of what gets deployed.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The stack's own .env, for one run: a throwaway postgres, a throwaway secret, no tunnel.
+      - name: environment
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cat > .env <<EOF
+          IMAGE_TAG=${TAG}
+          DATABASE_URL=postgresql://ci:ci@postgres:5432/ci
+          JWT_SECRET_TOKEN=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          ACCESS_TOKEN_TTL_MINUTES=60
+          TRUSTED_PROXY_HOPS=0
+          TUNNEL_TOKEN=
+          EOF
+
+      - name: pull the published images
+        run: $COMPOSE pull backend frontend
+
+      # --wait blocks until both healthchecks pass and exits non-zero if they do not, so a migration that
+      # cannot apply is a failure here rather than a restart loop on the box.
+      - name: bring the stack up
+        run: $COMPOSE up -d --wait --wait-timeout 240 backend frontend
+
+      - name: the api answers
+        run: |
+          set -euo pipefail
+          curl -fsS localhost:8080/api/health
+          curl -fsS localhost:8080/api/health/db
+
+      # /notes is caddy's try_files fallback, which is the one piece of frontend behaviour no other check
+      # covers: the router lives in the client, so a deep link has to come back as the shell and not a 404.
+      - name: the spa answers, and a deep link is not a 404
+        run: |
+          set -euo pipefail
+          curl -fsS -o /dev/null localhost:8080/
+          curl -fsS -o /dev/null localhost:8080/notes
+
+      - name: summary
+        run: echo "smoke passed on \`${{ inputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # So a red run says why without a rerun.
+      - name: logs
+        if: failure()
+        run: $COMPOSE logs --no-color --timestamps
+
+      - name: tear down
+        if: always()
+        run: $COMPOSE down --volumes --remove-orphans
