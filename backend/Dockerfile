@@ -25,12 +25,15 @@ COPY --from=build /app/.venv ./.venv
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+COPY --chmod=0755 docker-entrypoint.sh ./
 
 RUN useradd --create-home --uid 10001 appuser && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8000
 
-# Not python -m app: that dev entrypoint binds 127.0.0.1 with reload. Not --proxy-headers either, which
+# CMD and not ENTRYPOINT: the script runs `alembic upgrade head` first, and an explicit command has to be
+# able to replace it whole rather than migrate on its way to a downgrade. It runs uvicorn itself - not
+# python -m app, that dev entrypoint binds 127.0.0.1 with reload, and not --proxy-headers either, which
 # would rewrite request.client.host and fight the app's own trusted_proxy_hops handling.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/docker-entrypoint.sh"]

@@ -25,3 +25,12 @@ uv run alembic upgrade head --sql   # print the SQL instead of running it
 
 The connection comes from `DATABASE_URL` in `.env` via `app/config.py`;
 `alembic.ini` deliberately has no `sqlalchemy.url`.
+
+## Deployed
+
+Nobody runs `upgrade head` on the server. The backend image's `CMD` is `docker-entrypoint.sh`, which
+runs it and then execs uvicorn, so a merge to `production` migrates the database on the way up and a
+migration that cannot apply kills the container instead of serving against the wrong schema. The
+cost is that rolling an image back past a migration does not work — the older image has no such
+revision to start from — so `alembic downgrade` comes first, or you fix forward. See
+`docs/deployment.md`.
