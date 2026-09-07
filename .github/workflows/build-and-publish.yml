@@ -1,7 +1,7 @@
-name: publish
+name: build-and-publish
 
-# Building an image is all this does. Nothing is deployed: the vps pulls when you tell it to, so a bad
-# merge to production sits in the registry instead of replacing a running site.
+# Builds both images and pushes them to ghcr. It does not touch the vps: deploy-to-vps.yml picks up from
+# here on a successful run, smoke-tests the exact tag this published, and only then tells the box to pull.
 on:
   push:
     branches: [production]

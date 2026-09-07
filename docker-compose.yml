@@ -1,4 +1,4 @@
-# The deployed stack. Both images are built by .github/workflows/publish.yml and pulled from ghcr,
+# The deployed stack. Both images are built by .github/workflows/build-and-publish.yml and pulled from ghcr,
 # never built here: a 2 GB vps cannot run vite build and the old containers at the same time.
 # To build them by hand anyway, add the override:
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build

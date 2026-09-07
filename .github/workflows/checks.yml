@@ -1,6 +1,6 @@
 name: checks
 
-# Also called by publish.yml, which will not build an image unless this has passed.
+# Also called by build-and-publish.yml, which will not build an image unless this has passed.
 on:
   pull_request:
   push:
