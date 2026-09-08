@@ -1,0 +1,106 @@
+name: deploy-to-vps
+
+# The last hop. build-and-publish.yml puts the images in ghcr; this smoke-tests the exact tag it published
+# and then tells the vps to pull it, so a merge to production becomes the live site with no ssh session.
+# See docs/adr/0004-images-built-in-ci-and-pulled-by-the-vps.md for what that trade cost.
+on:
+  workflow_run:
+    # The workflow's name, not its filename.
+    workflows: [build-and-publish]
+    types: [completed]
+    branches: [production]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: image tag to deploy, e.g. sha-abc1234; empty means the current head of this ref
+        required: false
+        type: string
+
+jobs:
+  # workflow_run fires on a failed run too, so the guard lives here and everything downstream needs it.
+  tag:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      ref: ${{ steps.tag.outputs.ref }}
+    steps:
+      # The immutable tag, never `production`: that one moves, so a smoke test against it is not
+      # necessarily a test of what the deploy will pull. sha- + 7 chars is docker/metadata-action's
+      # `format=short`, which is what build-and-publish.yml pushed for this commit. github.sha is the
+      # default branch here, not the published commit, which is why head_sha is read off the event.
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-sha-${HEAD_SHA:0:7}}"
+          # It reaches a remote shell below, so it is checked here rather than trusted from a dispatch box.
+          case "$tag" in
+            *[!A-Za-z0-9._-]*) echo "refusing tag: $tag" >&2; exit 1 ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: tag
+    uses: ./.github/workflows/smoke.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+      ref: ${{ needs.tag.outputs.ref }}
+
+  deploy:
+    needs: [tag, smoke]
+    runs-on: ubuntu-latest
+    # Secrets in, nothing out. The job holds a shell on the server; it has no business writing to the repo.
+    permissions: {}
+    steps:
+      - name: ssh identity, with the host key pinned
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          # From `ssh-keyscan <host>` on a machine that already trusts it, so the job cannot be steered
+          # at another box by whatever answers on that address.
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+
+      # --ff-only, so a dirty or diverged checkout on the box stops the deploy instead of being merged
+      # over. The .env beside it is untracked and unaffected.
+      # --wait is the last line of defence: it exits non-zero if a service never gets healthy, which turns
+      # a backend that cannot start into a red run rather than a green one over a dead site.
+      - name: deploy
+        id: deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          IMAGE_TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes "$VPS_USER@$VPS_HOST" "IMAGE_TAG='$IMAGE_TAG' sh -s" <<'SCRIPT'
+          set -eu
+          cd ~/localhost0808
+          git pull --ff-only
+          docker compose pull
+          docker compose up -d --wait --wait-timeout 300
+          docker compose ps
+          SCRIPT
+
+      # So the sha to pin during an incident is readable without an ssh session.
+      - name: summary
+        if: always()
+        run: |
+          echo "### ${{ steps.deploy.outcome == 'success' && 'deployed' || 'deploy failed on' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo 'IMAGE_TAG=${{ needs.tag.outputs.tag }}' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

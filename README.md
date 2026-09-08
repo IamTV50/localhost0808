@@ -72,8 +72,8 @@ The whole stack, the way it is meant to be deployed: caddy serving the built spa
 to the api container, with a cloudflare tunnel in front.
 
 - `cp .env.template .env` and fill it in (neon url, jwt secret)
-- `docker compose up -d backend frontend` -> http://localhost:8080
-- migrations are their own step: `docker compose run --rm backend alembic upgrade head`
+- `docker compose up -d --wait backend frontend` -> http://localhost:8080
+- migrations are not a step: the backend container runs `alembic upgrade head` before uvicorn
 
 Leave `TUNNEL_TOKEN` empty locally; add it and drop the service names to run the tunnel too. See
 [`docs/deployment.md`](docs/deployment.md) for the deployed shape and everything still owed.

@@ -1,0 +1,22 @@
+# The throwaway database .github/workflows/smoke.yml starts the published images against, so that the
+# backend's `alembic upgrade head` on start is exercised before the vps is told to pull anything.
+# Empty, so it catches a migration that is broken outright and not one that a populated table would break.
+# Never used on the vps, where the backend talks to Neon and this file is not passed to compose.
+#   docker compose -f docker-compose.yml -f docker-compose.smoke.yml up -d --wait backend frontend
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+      POSTGRES_DB: ci
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ci -d ci"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    depends_on:
+      postgres:
+        condition: service_healthy

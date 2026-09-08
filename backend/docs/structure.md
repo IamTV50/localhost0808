@@ -9,7 +9,8 @@ backend/
     uv.lock                      resolved versions, committed
     .python-version              3.12, the same floor `pyproject.toml` states
     requirements.txt             direct dependencies, by hand; uv.lock is the real source of truth
-    Dockerfile                   the deployed image; builds from uv.lock, runs uvicorn
+    Dockerfile                   the deployed image; builds from uv.lock, runs docker-entrypoint.sh
+    docker-entrypoint.sh         the image's CMD: `alembic upgrade head`, then exec uvicorn
     .dockerignore                keeps `.venv/` and any `.env` out of the build context
     .env                         real secrets, never committed
     .env.template                the same keys with empty values, committed
@@ -180,14 +181,20 @@ longer influences.
 
 ### In a container
 
-The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` directly — no reload and one
-worker, which is exactly the combination that would fail on Windows and is fine here, because Linux
-has no quarrel with the default loop. The dev commands stay dev-only regardless: they bind
-`127.0.0.1`, which nothing outside the container could reach, and they turn on the reloader.
+The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` — no reload and one worker, which
+is exactly the combination that would fail on Windows and is fine here, because Linux has no quarrel
+with the default loop. The dev commands stay dev-only regardless: they bind `127.0.0.1`, which
+nothing outside the container could reach, and they turn on the reloader.
+
+It reaches uvicorn through `docker-entrypoint.sh`, which runs `alembic upgrade head` first, so a
+schema change ships with the code that needs it. `set -e` there means a failed migration kills the
+container rather than serving against a schema it does not match, and `exec` keeps uvicorn at pid 1
+so it still gets docker's stop signal. It is the image's `CMD` and not its `ENTRYPOINT`, so an
+explicit command replaces the script whole rather than migrating on its way to something else, and
+`docker compose run --rm backend alembic downgrade -1` still downgrades. All of it works because
+the image keeps `alembic.ini`, `alembic/` and the `app` package together under the `/app` working
+directory that `prepend_sys_path = .` needs.
 
 Config arrives as real environment variables from compose rather than through the `.env` file that
-`config.py` names, and pydantic-settings prefers those anyway. Migrations still do not run by
-themselves; they are their own step, `docker compose run --rm backend alembic upgrade head`, which
-works because the image keeps `alembic.ini`, `alembic/` and the `app` package together under the
-`/app` working directory that `prepend_sys_path = .` needs. The whole deployed shape is in
+`config.py` names, and pydantic-settings prefers those anyway. The whole deployed shape is in
 `docs/deployment.md`.
