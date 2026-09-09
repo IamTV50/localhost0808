@@ -7,4 +7,4 @@ set -e
 alembic upgrade head
 
 # exec, so uvicorn is pid 1 and still receives docker's stop signal.
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers

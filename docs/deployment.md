@@ -35,8 +35,8 @@ A netcup VPS nano G11s: 2 GB RAM, 2 vCPU. Docker and the compose plugin, a check
 
 ```
 browser
-  -> cloudflare edge          tls, dns, sets X-Forwarded-For
-  -> cloudflared              outbound tunnel, no inbound port on the vps
+  -> cloudflare edge          tls, dns, sets CF-Connecting-IP
+  -> cloudflared              outbound tunnel, no inbound port on the vps; does not pass X-Forwarded-For on
   -> caddy      :80           static files, or /api/* onward
   -> uvicorn    :8000         fastapi
   -> neon                     postgres, over tls
@@ -67,9 +67,14 @@ Env changes are rare, so they are a manual job and that is fine:
 ```sh
 ssh user@vps
 cd localhost0808
-vim .env
-docker compose up -d          # recreates whatever changed
+nano .env
+docker compose up -d --force-recreate backend
 ```
+
+`--force-recreate` rather than a bare `up -d`, which recreates only what it decides has changed. An env
+value whose whole job is to switch behaviour on is not worth trusting to that decision - the failure mode
+is silent, and looks exactly like the change not working. Naming the service leaves the tunnel up; drop it
+when the change reaches wider than the backend, as `IMAGE_TAG` does.
 
 `chmod 600 .env`. Secrets sit in it in plaintext, which is the accepted state for now.
 
@@ -88,9 +93,8 @@ to different machines and never coexist. A dev machine has the bottom two; the s
 | `backend/.env` | pydantic-settings, through `env_file` in `app/config.py` | `uv run python -m app` |
 | `frontend/.env` | `loadEnv` in `vite.config.ts` | `pnpm dev` |
 
-Where the names do overlap the values cannot match anyway. `TRUSTED_PROXY_HOPS` is `0` reached directly
-and `2` behind cloudflared and caddy, and `DATABASE_URL` names whichever Neon branch that particular
-environment talks to.
+Where the names do overlap the values cannot match anyway. `BEHIND_CLOUDFLARE` is `false` on a dev machine
+and `true` on the vps, and `DATABASE_URL` names whichever Neon branch that particular environment talks to.
 
 Two keys are deliberately one-sided. `DATABASE_URL_FOR_CLAUDE` is in `backend/.env` and absent from the
 root template: it is an agent-only Neon branch the app never reads, and it has no business on a server -
@@ -242,20 +246,23 @@ instead of serving wrong answers - and it is the price of migrating on start.
 
 ## The visitor IP on the index page
 
-`GET /api/visitor` shows the caller's IP, and `backend/app/services/visitor.py` resolves it with
-`TRUSTED_PROXY_HOPS`: at `0` it reads the socket peer, otherwise it counts that many entries from the right
-of `X-Forwarded-For`, because anything further left can be forged by the client.
+`GET /api/visitor` shows the caller's IP, and `backend/app/services/visitor.py` reads it from
+`CF-Connecting-IP`. Cloudflare's edge sets that header on every request and **overwrites whatever the client
+sent**, so it cannot be forged from the internet and it needs no counting or guessing about how many proxies
+are in the chain.
 
-Deployed, every request reaches the backend from a container, so **leaving it at `0` would display a docker
-internal address to every visitor**. The chain adds two hops the app should trust - Cloudflare's edge sets
-`X-Forwarded-For` with the real client, cloudflared passes it along, and caddy's `reverse_proxy` appends its
-own peer - so the backend should see `X-Forwarded-For: <client>, <cloudflared>`, and `TRUSTED_PROXY_HOPS=2`
-should select the client.
+`BEHIND_CLOUDFLARE` gates it, because a backend reached without Cloudflare in front would believe a header
+anyone can send. It defaults to `false`, which reads the socket peer - the safe answer, not the useful one.
+On the vps it is `true`; in dev it stays `false`, where the peer is your own machine anyway.
 
-**That is reasoned, not measured**, and it is the kind of thing that is quietly wrong until someone looks.
-The template ships `2`; confirm it on the first deploy by loading the page and checking the IP against
-something like `curl ifconfig.me` from the same machine. If it is off by one, the value is wrong, not the
-code. Locally the number is meaningless - there is no Cloudflare edge in the chain.
+This replaced a `TRUSTED_PROXY_HOPS` count over `X-Forwarded-For`, which the first real deploy proved could
+not work at any value: cloudflared does not pass the edge's `X-Forwarded-For` through the tunnel, so by the
+time caddy has appended its own peer the header holds one container address and nothing else. Verified
+since against `https://localhost0808.com/cdn-cgi/trace`, which is Cloudflare's own view of the same
+connection. A docker address on the page now means `BEHIND_CLOUDFLARE` is not `true`.
+
+The cost is that this endpoint is now only correct behind Cloudflare - see
+[ADR-0005](adr/0005-the-visitor-ip-comes-from-cloudflare.md).
 
 ## Todo and debt
 
@@ -281,7 +288,6 @@ Everything that has to happen before this is a real deployment, roughly in order
 
 **Known weak spots**
 
-- `TRUSTED_PROXY_HOPS=2` is unverified. See above.
 - A merge to `production` reaches the live site with no person in the loop. `smoke.yml` gates it, but only
   on whether the images start and answer - see
   [ADR-0004](adr/0004-images-built-in-ci-and-pulled-by-the-vps.md). Nothing checks behaviour, and there is
