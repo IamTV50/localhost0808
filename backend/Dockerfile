@@ -34,6 +34,7 @@ EXPOSE 8000
 
 # CMD and not ENTRYPOINT: the script runs `alembic upgrade head` first, and an explicit command has to be
 # able to replace it whole rather than migrate on its way to a downgrade. It runs uvicorn itself - not
-# python -m app, that dev entrypoint binds 127.0.0.1 with reload, and not --proxy-headers either, which
-# would rewrite request.client.host and fight the app's own trusted_proxy_hops handling.
+# python -m app, that dev entrypoint binds 127.0.0.1 with reload. --no-proxy-headers because uvicorn turns
+# them on by default, and they would rewrite request.client.host from an X-Forwarded-For that carries only
+# container addresses, replacing the socket peer /api/visitor falls back to.
 CMD ["/app/docker-entrypoint.sh"]
