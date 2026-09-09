@@ -68,13 +68,21 @@ Env changes are rare, so they are a manual job and that is fine:
 ssh user@vps
 cd localhost0808
 nano .env
-docker compose up -d --force-recreate backend
+docker compose pull
+docker compose up -d --force-recreate
 ```
+
+**`docker compose pull` first, and this is the part that bites.** `deploy-to-vps.yml` runs with
+`IMAGE_TAG=sha-<short>` set in its shell environment, which compose prefers over `.env`, so the deploy
+pulls and runs that immutable tag. Your own ssh session has no such variable and reads
+`IMAGE_TAG=production` from `.env` instead - a different tag, whose local image the deploy had no reason to
+fetch. Skip the pull and a manual `up -d` quietly rolls the stack back to whatever `production` was last
+pulled, which is why a code change can appear not to have deployed when it did.
 
 `--force-recreate` rather than a bare `up -d`, which recreates only what it decides has changed. An env
 value whose whole job is to switch behaviour on is not worth trusting to that decision - the failure mode
-is silent, and looks exactly like the change not working. Naming the service leaves the tunnel up; drop it
-when the change reaches wider than the backend, as `IMAGE_TAG` does.
+is silent and looks exactly like the change not working. Unscoped, so it also restarts cloudflared and the
+tunnel drops for a second or two; name the service when that matters.
 
 `chmod 600 .env`. Secrets sit in it in plaintext, which is the accepted state for now.
 
