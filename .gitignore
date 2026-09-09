@@ -42,3 +42,7 @@ __pycache__/
 !.claude/skills/
 .github/*
 !.github/workflows/
+
+# The vps runbook: real ip, hostname and deploy user. Also in .git/info/exclude, which is local to one
+# clone and does not travel - this is the half that does.
+DEPLOYMENT.md
