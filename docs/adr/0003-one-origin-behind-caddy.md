@@ -52,9 +52,9 @@ server for the SPA, so it does not remove the component it was meant to remove.
   makes the dev target configurable; a build never reads it.
 - The backend is reachable only through Caddy. It publishes no port, which is why it is safe for it to have
   no auth on `/api/health`.
-- `TRUSTED_PROXY_HOPS` becomes topology-dependent. Every request now arrives from a container, so the
-  default of 0 would make `/api/visitor` report a Docker internal address. Caddy adds a hop to the chain,
-  and the value has to be confirmed against a live tunnel rather than reasoned about — see
-  `docs/deployment.md`.
+- Every request now arrives from a container, so the socket peer is never the client and `/api/visitor`
+  cannot read one. This was first addressed with a `TRUSTED_PROXY_HOPS` count over `X-Forwarded-For`, which
+  the first real deploy proved could not work at any value; the address now comes from `CF-Connecting-IP` —
+  see [ADR-0005](0005-the-visitor-ip-comes-from-cloudflare.md).
 - Adding a second frontend, or a mobile client that cannot share the origin, would reopen this decision and
   bring option 3 back with it.
