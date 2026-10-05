@@ -5,10 +5,9 @@ updates:
     schedule:
       interval: "monthly"
     groups:
-      frontend-minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
+      frontend:
+        patterns:
+          - "*"
     ignore:
       # A tailwind major rewrites the config and utility names, so it is upgraded by hand.
       - dependency-name: "tailwindcss"
