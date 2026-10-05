@@ -5,10 +5,46 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A called workflow sees the caller's event, never `workflow_call`, so the release gate opts out of
+  # the path filter through this input instead. It is empty under pull_request and push.
   workflow_call:
+    inputs:
+      all-jobs:
+        type: boolean
+        default: true
 
+# Gated with job-level `if:` rather than `paths:`, because a workflow skipped by `paths:` reports no
+# status and a required check would leave the PR waiting forever, while a skipped job counts as passing.
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # On pull_request the filter lists changed files through the API instead of git.
+      pull-requests: read
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            shared: &shared
+              - 'docker-compose*.yml'
+              - '.github/workflows/checks.yml'
+            frontend:
+              - *shared
+              - 'frontend/**'
+            backend:
+              - *shared
+              - 'backend/**'
+
   frontend:
+    needs: changes
+    if: inputs.all-jobs || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,6 +71,8 @@ jobs:
       - run: pnpm build
 
   backend:
+    needs: changes
+    if: inputs.all-jobs || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
