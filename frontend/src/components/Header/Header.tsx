@@ -33,7 +33,7 @@ function Header({ navOpen, onToggleNav }: HeaderProps) {
 							<>
 								<BreadcrumbItem>
 									<DropdownMenu>
-										<DropdownMenuTrigger render={<Button className="flex items-center gap-1"/>} >
+										<DropdownMenuTrigger >
 											<BreadcrumbEllipsis />
 											<ChevronDownIcon className="size-3.5" />
 										</DropdownMenuTrigger>
