@@ -16,3 +16,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "tailwind-merge"
         update-types: ["version-update:semver-major"]
+      # typescript 7 is the native port; the move to it is being researched separately.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
