@@ -48,9 +48,20 @@ frontend/
 
 Tailwind v4 has no `tailwind.config.js`; the theme lives in `index.css`.
 
-`@` is aliased to `src/` in both `vite.config.ts` and `tsconfig.app.json`, because `components.json`
-points the shadcn cli at it. Nothing written by hand uses it — imports in `src/` are relative — so a
-freshly generated component is the only place it turns up.
+`@` is aliased to `src/` in both `vite.config.ts` and `tsconfig.app.json`, and imports split by what
+they reach:
+
+- Shared code goes through `@/` — anything under `components/`, `lib/` or `auth/`, and the top-level
+  files in `src/`: `@/components/ui/button`, `@/lib/api`, `@/types`. These sit at fixed places, so a
+  relative path to them says nothing and breaks whenever the importing file moves.
+- A page's own branch stays relative — `./components/NoteCard/NoteCard`, `../../types`,
+  `../NotePreview/NotePreview`. There the relative path says the file belongs to this branch.
+- A file importing its neighbour in the same folder keeps `./`, wherever it is: `auth/` reads
+  `./types`, `nav.ts` reads `./types`.
+
+`eslint.config.js` rejects any import climbing three or more levels. Inside a branch that deep a
+climb is reaching into another page's folder, which is the signal to promote the file, not to
+lengthen the path.
 
 ## Reach for a component before writing one
 
