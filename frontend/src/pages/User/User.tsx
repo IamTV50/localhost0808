@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 
-import type { AuthUser } from '../../auth/types';
-import { useAuth } from '../../auth/useAuth';
+import type { AuthUser } from '@/auth/types';
+import { useAuth } from '@/auth/useAuth';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -14,12 +14,12 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-} from '../../components/ui/alert-dialog';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { ApiError, apiFetch } from '../../lib/api';
-import { formatStamp } from '../../lib/utils';
-import type { UserSummary } from '../../types';
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ApiError, apiFetch } from '@/lib/api';
+import { formatStamp } from '@/lib/utils';
+import type { UserSummary } from '@/types';
 import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
@@ -27,7 +27,7 @@ import {
 	USERNAME_MIN,
 	passwordFault,
 	usernameFault,
-} from '../../validation';
+} from '@/validation';
 import type { LoadedUser } from './types';
 
 function message(error: unknown): string {

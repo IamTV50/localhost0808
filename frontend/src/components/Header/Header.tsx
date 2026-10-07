@@ -1,10 +1,10 @@
 import { Fragment } from 'react';
 import { TextAlignJustify, X, ChevronDownIcon } from 'lucide-react';
-import { Button } from '../ui/button';
-import type { HeaderProps } from '../../types';
-import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '../ui/breadcrumb';
+import { Button } from '@/components/ui/button';
+import type { HeaderProps } from '@/types';
+import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { useLocation } from 'react-router';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { DropdownMenuGroup } from 'radix-ui/dropdown-menu';
 
 function Header({ navOpen, onToggleNav }: HeaderProps) {

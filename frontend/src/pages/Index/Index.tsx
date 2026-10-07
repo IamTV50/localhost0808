@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
-import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
-import { Button } from '../../components/ui/button';
-import { apiFetch } from '../../lib/api';
+import LocalhostLink from '@/components/LocalhostLink/LocalhostLink';
+import { Button } from '@/components/ui/button';
+import { apiFetch } from '@/lib/api';
 import type { VisitorAddress } from './types';
 
 function Index() {

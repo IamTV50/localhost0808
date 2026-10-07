@@ -27,6 +27,12 @@ export default defineConfig([
 			'@stylistic/indent': ['error', 'tab', { tabLength: 4 }],
 			'@stylistic/jsx-indent-props': ['error', 'tab'],
 			'@stylistic/no-mixed-spaces-and-tabs': 'error',
+			'no-restricted-imports': ['error', {
+				patterns: [{
+					regex: '^(\\.\\./){3,}',
+					message: 'shared code is imported through @/ (see docs/structure.md); a page-local path this deep means the file belongs higher up.',
+				}],
+			}],
 		},
 	},
 	{

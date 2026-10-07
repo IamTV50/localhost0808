@@ -1,4 +1,4 @@
-import { onTokenCleared } from '../../lib/tokenStore';
+import { onTokenCleared } from '@/lib/tokenStore';
 import type { Note, NoteSummary } from './types';
 
 // Notes is a leaf route, so it unmounts on every trip to another page and its list, cursor and scroll go with it.

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { useAuth } from '../../auth/useAuth';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { ApiError } from '../../lib/api';
+import { useAuth } from '@/auth/useAuth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ApiError } from '@/lib/api';
 import BackButton from './components/BackButton/BackButton';
 import type { LoginLocationState } from './types';
 

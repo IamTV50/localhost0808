@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '../../../../../components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
 	Dialog,
 	DialogClose,
@@ -10,8 +10,8 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from '../../../../../components/ui/dialog';
-import { Input } from '../../../../../components/ui/input';
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
@@ -19,7 +19,7 @@ import {
 	USERNAME_MIN,
 	passwordFault,
 	usernameFault,
-} from '../../../../../validation';
+} from '@/validation';
 import type { AddUserDialogProps } from '../../types';
 
 function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDialogProps) {

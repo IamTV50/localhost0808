@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router';
-import LocalhostLink from '../../components/LocalhostLink/LocalhostLink';
-import { Button } from '../../components/ui/button';
+import LocalhostLink from '@/components/LocalhostLink/LocalhostLink';
+import { Button } from '@/components/ui/button';
 
 /* Scanners ask for very long paths; keep the line from wrapping forever. */
 function truncate(path: string) {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router';
-import Header from '../Header/Header';
-import Sidebar from '../Sidebar/Sidebar';
-import { Toaster } from '../ui/sonner';
-import { TooltipProvider } from '../ui/tooltip';
+import Header from '@/components/Header/Header';
+import Sidebar from '@/components/Sidebar/Sidebar';
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 function AppShell() {
 	const [navOpen, setNavOpen] = useState(false);
