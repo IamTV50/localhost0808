@@ -1,5 +1,5 @@
-import { cn } from '../../lib/utils';
-import type { LocalhostLinkProps } from '../../types';
+import { cn } from '@/lib/utils';
+import type { LocalhostLinkProps } from '@/types';
 
 /* The joke only works if the whole thing fits on one small line. */
 const MAX_PATH = 10;

@@ -1,8 +1,8 @@
 import { Loader2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Button } from '../../components/ui/button';
-import { ApiError, apiFetch } from '../../lib/api';
+import { Button } from '@/components/ui/button';
+import { ApiError, apiFetch } from '@/lib/api';
 import { forgetContent, readContent, readList, writeContent, writeList } from './cache';
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';

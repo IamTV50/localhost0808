@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
-import { Button } from '../../../../components/ui/button';
-import { formatStamp } from '../../../../lib/utils';
+import { Button } from '@/components/ui/button';
+import { formatStamp } from '@/lib/utils';
 import type { NoteCardProps } from '../../types';
 
 function NoteCard({ note, busy, onOpen }: NoteCardProps) {

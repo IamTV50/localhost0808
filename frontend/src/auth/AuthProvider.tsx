@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch } from '../lib/api';
-import { clearToken, onTokenCleared, readToken, writeToken } from '../lib/tokenStore';
+import { apiFetch } from '@/lib/api';
+import { clearToken, onTokenCleared, readToken, writeToken } from '@/lib/tokenStore';
 import { AuthContext } from './AuthContext';
 import { clearCachedUser, readCachedUser, readClaims, writeCachedUser } from './session';
 import type { AuthProviderProps, AuthSession, AuthUser, TokenResponse } from './types';

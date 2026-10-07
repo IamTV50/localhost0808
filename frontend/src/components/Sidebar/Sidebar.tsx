@@ -1,12 +1,12 @@
 import { User } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { useAuth } from '../../auth/useAuth';
-import { NAV_ITEMS } from '../../nav';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { Button } from '../ui/button';
-import { cn } from '../../lib/utils';
-import type { NavEntry, NavGroup, SidebarProps } from '../../types';
+import { useAuth } from '@/auth/useAuth';
+import { NAV_ITEMS } from '@/nav';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { NavEntry, NavGroup, SidebarProps } from '@/types';
 
 const ROW = 'flex h-[38px] shrink-0 items-center border-l-2 text-body transition-[color,border-color]';
 

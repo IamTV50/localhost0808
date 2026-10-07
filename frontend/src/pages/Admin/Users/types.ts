@@ -1,4 +1,4 @@
-import type { UserSummary } from '../../../types';
+import type { UserSummary } from '@/types';
 
 export type UserPage = {
 	items: UserSummary[];

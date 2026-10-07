@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import { NavLink } from 'react-router';
-import { Button } from '../../../../components/ui/button';
+import { Button } from '@/components/ui/button';
 import type { BackButtonProps } from '../../types';
 
 function BackButton({ to = '/', label = 'back' }: BackButtonProps) {

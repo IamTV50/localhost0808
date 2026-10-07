@@ -1,4 +1,4 @@
-import { readToken } from '../lib/tokenStore';
+import { readToken } from '@/lib/tokenStore';
 import type { AuthClaims, AuthUser, CachedUser } from './types';
 
 // The identity behind a token cannot change while that token lives, so asking again on every page load buys nothing.

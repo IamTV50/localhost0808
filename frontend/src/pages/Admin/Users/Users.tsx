@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 
-import type { AuthUser } from '../../../auth/types';
-import { useAuth } from '../../../auth/useAuth';
+import type { AuthUser } from '@/auth/types';
+import { useAuth } from '@/auth/useAuth';
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -14,20 +14,20 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-} from '../../../components/ui/alert-dialog';
-import { Button } from '../../../components/ui/button';
-import { Checkbox } from '../../../components/ui/checkbox';
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from '../../../components/ui/dropdown-menu';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip';
-import { ApiError, apiFetch } from '../../../lib/api';
-import { formatStamp } from '../../../lib/utils';
-import type { UserSummary } from '../../../types';
+} from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ApiError, apiFetch } from '@/lib/api';
+import { formatStamp } from '@/lib/utils';
+import type { UserSummary } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
 import type { UserPage } from './types';
 
