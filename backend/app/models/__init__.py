@@ -1,6 +1,7 @@
 """Every model must be imported here: this is what fills `Base.metadata`, which is what alembic reads."""
 
 from app.models.note import Note
+from app.models.role import Role, RoleId
 from app.models.user import User
 
-__all__ = ["Note", "User"]
+__all__ = ["Note", "Role", "RoleId", "User"]
