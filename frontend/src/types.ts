@@ -13,14 +13,23 @@ export type NavItem = {
 export type NavGroup = {
 	label: string;
 	children: NavItem[];
+	/** Drawn only for an admin. The api is what refuses everyone else; this only spares them links that lead nowhere. */
+	admin?: true;
 };
 
 export type NavEntry = NavItem | NavGroup;
+
+/** A row of the roles table. Code tells roles apart by `id` (see `auth/roles.ts`); `name` is only ever shown. */
+export type Role = {
+	id: number;
+	name: string;
+};
 
 /* Field names are the wire's, as everywhere else the api is read straight into state. */
 export type UserSummary = {
 	id: string;
 	username: string;
+	role: Role;
 	date_created: string;
 };
 

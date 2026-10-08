@@ -27,8 +27,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
-import type { UserSummary } from '@/types';
+import type { Role, UserSummary } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
+import RoleMenu from './components/RoleMenu/RoleMenu';
 import type { UserPage } from './types';
 
 const PAGE_SIZE = 20;
@@ -50,6 +51,10 @@ function Users() {
 	const [users, setUsers] = useState<UserSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+
+	const [roles, setRoles] = useState<Role[]>([]);
+	// The user whose role is being changed, so only that row's menu spins.
+	const [changing, setChanging] = useState<string | null>(null);
 
 	const [selected, setSelected] = useState<string[]>([]);
 	const [pending, setPending] = useState<string[] | null>(null);
@@ -90,6 +95,22 @@ function Users() {
 		};
 	}, [cursor, reload]);
 
+	useEffect(() => {
+		let cancelled = false;
+
+		apiFetch<Role[]>('/roles', { auth: true })
+			.then((found) => {
+				if (!cancelled) setRoles(found);
+			})
+			.catch((cause: unknown) => {
+				if (!cancelled) toast(message(cause));
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
 	function toggle(id: string, checked: boolean) {
 		setSelected((current) => (checked ? [...current, id] : current.filter((one) => one !== id)));
 	}
@@ -128,14 +149,14 @@ function Users() {
 		setError(null);
 	}
 
-	async function addUser(username: string, password: string) {
+	async function addUser(username: string, password: string, roleId: number) {
 		setAddSaving(true);
 		setAddError(null);
 
 		try {
 			await apiFetch<AuthUser>('/users/register', {
 				method: 'POST',
-				body: { username, password },
+				body: { username, password, role_id: roleId },
 				auth: true,
 			});
 
@@ -147,6 +168,26 @@ function Users() {
 			setAddError(message(cause));
 		} finally {
 			setAddSaving(false);
+		}
+	}
+
+	// Swapped in place rather than restarted: the row keeps its spot in the list, so every remembered cursor still holds.
+	async function changeRole(userId: string, roleId: number) {
+		setChanging(userId);
+
+		try {
+			const changed = await apiFetch<UserSummary>(`/users/${userId}/role`, {
+				method: 'PATCH',
+				body: { role_id: roleId },
+				auth: true,
+			});
+
+			setUsers((current) => current.map((user) => (user.id === changed.id ? changed : user)));
+			toast('role changed.');
+		} catch (cause: unknown) {
+			toast(message(cause));
+		} finally {
+			setChanging(null);
 		}
 	}
 
@@ -241,6 +282,7 @@ function Users() {
 									/>
 								</TableHead>
 								<TableHead>username</TableHead>
+								<TableHead>role</TableHead>
 								<TableHead>date created</TableHead>
 								<TableHead className="w-[1%]">
 									<span className="sr-only">more</span>
@@ -266,6 +308,16 @@ function Users() {
 									</TableCell>
 
 									<TableCell className="text-ink">{user.username}</TableCell>
+
+									<TableCell>
+										<RoleMenu
+											user={user}
+											roles={roles}
+											mine={user.id === me?.id}
+											changing={changing === user.id}
+											onChange={(roleId) => void changeRole(user.id, roleId)}
+										/>
+									</TableCell>
 
 									<TableCell className="text-ink-muted">{formatStamp(user.date_created)}</TableCell>
 
@@ -372,8 +424,9 @@ function Users() {
 				open={adding}
 				saving={addSaving}
 				error={addError}
+				roles={roles}
 				onOpenChange={setAdding}
-				onSave={(username, password) => void addUser(username, password)}
+				onSave={(username, password, roleId) => void addUser(username, password, roleId)}
 			/>
 		</div>
 	);

@@ -14,6 +14,14 @@ Alembic, in `backend/alembic/`. Run everything from `backend/`.
    preserve the data unless you rewrite it as `op.alter_column`.
 5. `uv run alembic upgrade head`
 
+## Change the data
+
+Autogenerate sees only the schema, so a migration that writes rows is a plain
+`uv run alembic revision -m "short message"` with `op.execute(...)` written by hand,
+and a downgrade that undoes it. `alembic/versions/*_seed_roles.py` is the example,
+and adding a role is exactly that (see the Roles section of `docs/auth.md`). It
+has to run on an empty database too, because CI's smoke test starts from one.
+
 ## The rest
 
 ```sh

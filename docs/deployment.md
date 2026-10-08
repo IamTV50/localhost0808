@@ -286,9 +286,9 @@ Everything that has to happen before this is a real deployment, roughly in order
 - The vps is not logged in to ghcr, and the `read:packages` PAT it needs does not exist yet.
 - The deploy key does not exist and the four repo secrets are unset, so `deploy-to-vps.yml` cannot run.
   See **What the runner needs** above.
-- The first account has to be created out of band. `/api/users/register` is behind authentication, so
-  a fresh database has nobody who can sign in to use it; `backend/docs/auth.md` carries the one-off
-  command that seeds it.
+- The first account has to be created out of band, and as an admin. `/api/users/register` is behind
+  an admin's token, so a fresh database has nobody who can sign in to use it; `backend/docs/auth.md`
+  carries the one-off command that seeds it.
 - Neon's `production` branch is empty and nothing points at it. Decide whether the deployment uses it or
   keeps sharing `main`, then run the migrations against whichever it is.
 - Confirm the stack survives a reboot. `restart: unless-stopped` should cover it once docker itself is

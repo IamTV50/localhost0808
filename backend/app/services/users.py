@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dto.users import UserCreate
-from app.models import User
+from app.models import RoleId, User
+from app.services import roles as role_service
 from app.utils import cursor as cursor_codec
 from app.utils.password import hash_password, verify_password
 
@@ -19,6 +20,10 @@ class WrongPassword(Exception):
 
 
 class UnknownUsers(Exception):
+    pass
+
+
+class UnknownRole(Exception):
     pass
 
 
@@ -57,7 +62,13 @@ async def get_by_username(session: AsyncSession, username: str) -> User | None:
 
 
 async def create(session: AsyncSession, data: UserCreate) -> User:
-    user = User(username=data.username, password_hash=hash_password(data.password))
+    role_id = RoleId.GUEST if data.role_id is None else data.role_id
+
+    # Checked up front: a role FK violation would otherwise land in the IntegrityError below and read as a taken username.
+    if not await role_service.exists(session, role_id):
+        raise UnknownRole(role_id)
+
+    user = User(username=data.username, password_hash=hash_password(data.password), role_id=role_id)
     session.add(user)
 
     # Caught rather than pre-checked: two simultaneous registrations both pass a SELECT, only the index settles it.
@@ -81,6 +92,18 @@ async def rename(session: AsyncSession, user: User, username: str) -> User:
         await session.rollback()
         raise UsernameTaken(username) from exc
 
+    await session.refresh(user)
+    return user
+
+
+async def change_role(session: AsyncSession, user: User, role_id: int) -> User:
+    if not await role_service.exists(session, role_id):
+        raise UnknownRole(role_id)
+
+    user.role_id = role_id
+    await session.commit()
+
+    # Reloads the joined `role` too, which still holds the old one until then.
     await session.refresh(user)
     return user
 

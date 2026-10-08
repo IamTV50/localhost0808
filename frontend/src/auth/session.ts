@@ -58,8 +58,13 @@ export function readCachedUser(claims: AuthClaims): AuthUser | null {
 
 	const cached = parse<CachedUser>(raw);
 
-	// An entry belongs to the one token that filled it; a different token must never read it, valid or not.
-	if (cached === null || cached.jti !== claims.jti || typeof cached.user?.username !== 'string') {
+	// An entry belongs to the one token that filled it; a different token must never read it, valid or not. One written before roles existed has no role and is asked for again.
+	if (
+		cached === null
+		|| cached.jti !== claims.jti
+		|| typeof cached.user?.username !== 'string'
+		|| typeof cached.user.role?.id !== 'number'
+	) {
 		sessionStorage.removeItem(USER_KEY);
 
 		return null;

@@ -7,6 +7,7 @@ from app.dto.users import (
     PAGE_DEFAULT,
     PAGE_MAX,
     PasswordUpdate,
+    RoleUpdate,
     UserCreate,
     UserDelete,
     UsernameUpdate,
@@ -15,7 +16,7 @@ from app.dto.users import (
     UserSummary,
 )
 from app.lib.db import SessionDep
-from app.routes.dependencies import CurrentUserDep
+from app.routes.dependencies import AdminUserDep, CurrentUserDep
 from app.services import users as user_service
 from app.utils.cursor import CursorError
 
@@ -23,21 +24,24 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 def not_yours() -> HTTPException:
-    """There are no roles, so nobody edits anybody else. This is the route that grows an admin check when they arrive."""
+    """Names and passwords are only ever your own, admins included: the role decides who manages accounts, not who can sign in as them."""
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="you can only change your own account",
     )
 
 
+def unknown_role() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unknown role")
+
+
 @router.get("", response_model=UserPage)
 async def list_users(
-    current_user: CurrentUserDep,
+    current_user: AdminUserDep,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=PAGE_MAX)] = PAGE_DEFAULT,
     cursor: str | None = None,
 ) -> UserPage:
-    """Every signed-in user sees the whole list; there are no roles yet, so the admin screens are UI only."""
     try:
         users, next_cursor = await user_service.page(session, limit, cursor)
     except CursorError as exc:
@@ -53,8 +57,8 @@ async def list_users(
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-async def register(payload: UserCreate, current_user: CurrentUserDep, session: SessionDep) -> UserRead:
-    """Any signed-in user may add another; there are no roles yet. An empty database has no way in at all - see docs/auth.md."""
+async def register(payload: UserCreate, current_user: AdminUserDep, session: SessionDep) -> UserRead:
+    """Only an admin adds accounts. An empty database has no way in at all - see docs/auth.md."""
     try:
         user = await user_service.create(session, payload)
     except user_service.UsernameTaken as exc:
@@ -62,12 +66,14 @@ async def register(payload: UserCreate, current_user: CurrentUserDep, session: S
             status_code=status.HTTP_409_CONFLICT,
             detail="username already taken",
         ) from exc
+    except user_service.UnknownRole as exc:
+        raise unknown_role() from exc
 
     return UserRead.model_validate(user)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_users(payload: UserDelete, current_user: CurrentUserDep, session: SessionDep) -> Response:
+async def delete_users(payload: UserDelete, current_user: AdminUserDep, session: SessionDep) -> Response:
     """Refusing the caller is also what keeps the last account alive: whoever asks is not in the set, so the table cannot empty."""
     if current_user.id in payload.ids:
         raise HTTPException(
@@ -84,6 +90,30 @@ async def delete_users(payload: UserDelete, current_user: CurrentUserDep, sessio
         ) from exc
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch("/{user_id}/role", response_model=UserSummary)
+async def change_role(
+    user_id: uuid.UUID, payload: RoleUpdate, current_user: AdminUserDep, session: SessionDep
+) -> UserSummary:
+    """Refusing the caller is also what keeps an admin alive: whoever asks is one, and nobody can demote themselves."""
+    if user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="you cannot change your own role",
+        )
+
+    user = await user_service.get_by_id(session, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="user not found")
+
+    try:
+        user = await user_service.change_role(session, user, payload.role_id)
+    except user_service.UnknownRole as exc:
+        raise unknown_role() from exc
+
+    return UserSummary.model_validate(user)
 
 
 @router.get("/{user_id}", response_model=UserSummary)

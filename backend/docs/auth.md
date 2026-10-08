@@ -42,14 +42,18 @@ Annotate a route parameter `CurrentUserDep` (`app/routes/dependencies.py`) and
 the user is loaded from the token or the request is rejected. `GET /api/auth/me`
 is the example, and is what the frontend calls to check a stored token.
 
-**This is the only real access check.** The frontend's `RequireAuth` guard just
-avoids rendering a page that would fail anyway.
+A route that only an admin may call takes `AdminUserDep` instead, which is
+`CurrentUserDep` plus a `403 {"detail": "admins only"}` for anyone whose role is
+not admin. See [Roles](#roles).
+
+**This is the only real access check.** The frontend's `RequireAuth` and
+`RequireAdmin` guards just avoid rendering a page that would fail anyway.
 
 ## Registration is closed
 
-`POST /api/users/register` takes `CurrentUserDep`, so only a signed-in user can
-create another one. There are no roles yet, so any account can add any other; if
-that stops being good enough, this is the route that grows an admin check.
+`POST /api/users/register` takes `AdminUserDep`, so only a signed-in admin can
+create another account. A new account is a guest unless the request names another
+`role_id`.
 
 The cost is that an empty database has no way in. Nothing can register because
 nothing can sign in, so the first account of a fresh deployment has to be made
@@ -60,19 +64,61 @@ docker compose run --rm backend python -c "
 import asyncio
 from app.dto.users import UserCreate
 from app.lib.db import session_factory
+from app.models import RoleId
 from app.services import users as user_service
 
 async def main() -> None:
     async with session_factory() as session:
-        await user_service.create(session, UserCreate(username='...', password='...'))
+        await user_service.create(session, UserCreate(username='...', password='...', role_id=RoleId.ADMIN))
 
 asyncio.run(main())
 "
 ```
 
 That reuses the same service the endpoint does, so the password is hashed the one
-way this app hashes passwords. Run it once, then sign in and add the rest through
-the API.
+way this app hashes passwords. The first account has to be an admin, or nobody
+can ever add a second. Run it once, then sign in and add the rest through the API.
+
+## Roles
+
+A user has exactly one role. Roles are rows in the `roles` table (a `smallint`
+identity `id` and a unique `name`), and `users.role_id` points at one. Today there
+are two, `ADMIN` and `GUEST`. An admin reaches everything; a guest reaches
+everything except the admin pages and the endpoints behind them.
+
+| endpoint | who |
+| --- | --- |
+| `GET /api/users`, `POST /api/users/register`, `DELETE /api/users` | admin |
+| `PATCH /api/users/{user_id}/role`, `GET /api/roles` | admin |
+| everything else that needs a token | any signed-in user |
+
+Renaming an account and changing its password stay your own account only, admins
+included. Nobody can change their own role, which is also what guarantees an admin
+always exists: whoever asks is one, and cannot demote themselves.
+
+Code tells roles apart by **id, never by name**: `RoleId` in `app/models/role.py`
+and `ROLE_ID` in `frontend/src/auth/roles.ts` hold the same ids, and names are only
+ever shown. The role is not in the token. `get_current_user` loads the user row on
+every request anyway, so a changed role counts from the caller's next request,
+while a frontend holding a cached `/auth/me` keeps drawing its old nav until that
+token is replaced. That is harmless, because the endpoints are what refuse. Why it
+is shaped this way is
+[ADR 6](../../docs/adr/0006-roles-are-a-lookup-table.md).
+
+**Roles change only through a migration, never by hand.** The ids in the
+constants hold because every branch runs the same inserts in the same order.
+
+- **Adding a role** - `uv run alembic revision -m "<name> role"`, with an upgrade
+  of `op.execute("INSERT INTO roles (name) VALUES ('EDITOR')")` and a downgrade
+  that deletes it. `alembic/versions/*_seed_roles.py` is the example. The role
+  takes the identity's next id. Add that id to `RoleId` and `ROLE_ID` only if code
+  has to check for the role. It shows up in the users table's role menu and the
+  add-user dialog on its own, because both read `GET /api/roles`.
+- **Renaming a role** - one migration,
+  `UPDATE roles SET name = 'NEW' WHERE id = <id>`, and no code change.
+- **Removing a role** - first move its users to another role in the same migration,
+  because the foreign key refuses to delete a role anybody still has. Then delete
+  the row, and drop its id from both constants if they named it.
 
 ## Adding things later
 
