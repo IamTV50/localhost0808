@@ -1,6 +1,7 @@
 import { User } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { isAdmin } from '@/auth/roles';
 import { useAuth } from '@/auth/useAuth';
 import { NAV_ITEMS } from '@/nav';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -46,8 +47,10 @@ function Sidebar({ open, onClose }: SidebarProps) {
 		void navigate('/', { replace: true });
 	}
 
+	const entries = NAV_ITEMS.filter((entry) => !isGroup(entry) || !entry.admin || isAdmin(user));
+
 	// The drawer mounts on opening, so a group holding the page being read is read afresh as open every time.
-	const expanded = NAV_ITEMS
+	const expanded = entries
 		.filter(isGroup)
 		.filter((group) => group.children.some((child) => pathname.startsWith(child.to)))
 		.map((group) => group.label);
@@ -67,7 +70,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 
 				<nav className="mt-1 flex flex-1 flex-col overflow-y-auto">
 					<Accordion className="flex flex-col" type="multiple" defaultValue={expanded}>
-						{NAV_ITEMS.map((entry) => (isGroup(entry)
+						{entries.map((entry) => (isGroup(entry)
 							? (
 								<AccordionItem key={entry.label} value={entry.label}>
 									<AccordionTrigger className={cn(ROW, 'border-transparent px-[22px]')}>

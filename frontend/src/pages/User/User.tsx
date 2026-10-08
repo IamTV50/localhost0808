@@ -167,7 +167,7 @@ function User() {
 
 			{!mine && (
 				<p className="text-ink-muted">
-					this account is not yours. there are no roles yet, so nothing here is yours to change.
+					this account is not yours, so nothing here is yours to change.
 				</p>
 			)}
 

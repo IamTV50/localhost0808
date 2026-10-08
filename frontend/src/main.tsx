@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import './index.css'
 
 import AuthProvider from '@/auth/AuthProvider.tsx'
+import RequireAdmin from '@/auth/RequireAdmin.tsx'
 import RequireAuth from '@/auth/RequireAuth.tsx'
 import AppShell from '@/components/AppShell/AppShell.tsx'
 import Home from './pages/Home/Home.tsx'
@@ -30,8 +31,10 @@ createRoot(document.getElementById('root')!).render(
 						<Route path="/user" element={<Navigate to="/home" replace />} />
 						<Route path="/user/:userId" element={<User />} />
 
-						<Route path="/admin" element={<Navigate to="/home" replace />} />
-						<Route path="/admin/users" element={<AdminUsers />} />
+						<Route element={<RequireAdmin />}>
+							<Route path="/admin" element={<Navigate to="/home" replace />} />
+							<Route path="/admin/users" element={<AdminUsers />} />
+						</Route>
 					</Route>
 				</Route>
 

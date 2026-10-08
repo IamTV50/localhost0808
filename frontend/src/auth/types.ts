@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import type { Role } from '@/types';
 
 export type AuthStatus = 'loading' | 'authed' | 'anon';
 
 export type AuthUser = {
 	id: string;
 	username: string;
+	role: Role;
 };
 
 export type TokenResponse = {
