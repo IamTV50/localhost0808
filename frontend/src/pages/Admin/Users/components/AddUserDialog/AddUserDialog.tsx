@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { ROLE_ID } from '@/auth/roles';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -12,6 +13,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
@@ -22,9 +24,11 @@ import {
 } from '@/validation';
 import type { AddUserDialogProps } from '../../types';
 
-function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDialogProps) {
+function AddUserDialog({ open, saving, error, roles, onOpenChange, onSave }: AddUserDialogProps) {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
+	// A string because radix's select only holds strings; it becomes the id again on the way out.
+	const [roleId, setRoleId] = useState(String(ROLE_ID.GUEST));
 
 	const nameFault = username.length === 0 ? null : usernameFault(username);
 	const wordFault = password.length === 0 ? null : passwordFault(password);
@@ -36,7 +40,7 @@ function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDia
 				<DialogHeader>
 					<DialogTitle>add user</DialogTitle>
 					<DialogDescription>
-						a username and a password. there are no roles, so the new user can do everything you can.
+						a username, a password and a role.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -66,6 +70,20 @@ function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDia
 						onChange={(event) => setPassword(event.target.value)}
 					/>
 
+					<Select value={roleId} onValueChange={setRoleId} disabled={saving}>
+						<SelectTrigger aria-label="role">
+							<SelectValue placeholder="role" />
+						</SelectTrigger>
+
+						<SelectContent>
+							{roles.map((role) => (
+								<SelectItem key={role.id} value={String(role.id)}>
+									{role.name.toLowerCase()}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+
 					{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
 
 					{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
@@ -81,7 +99,7 @@ function AddUserDialog({ open, saving, error, onOpenChange, onSave }: AddUserDia
 					<Button
 						type="button"
 						disabled={!complete || saving}
-						onClick={() => onSave(username, password)}
+						onClick={() => onSave(username, password, Number(roleId))}
 					>
 						{saving
 							? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
