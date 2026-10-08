@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.lib.db import SessionDep
-from app.models import User
+from app.models import RoleId, User
 from app.services import auth as auth_service
 from app.utils.token import TokenError
 
@@ -28,3 +28,14 @@ async def get_current_user(session: SessionDep, credentials: BearerDep) -> User:
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+async def get_admin_user(current_user: CurrentUserDep) -> User:
+    """The role is read off the row `get_current_user` just loaded, not the token, so a changed role counts from the next request."""
+    if current_user.role_id != RoleId.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="admins only")
+
+    return current_user
+
+
+AdminUserDep = Annotated[User, Depends(get_admin_user)]

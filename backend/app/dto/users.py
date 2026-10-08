@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.dto.roles import RoleRead
+
 USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
 PAGE_DEFAULT = 20
 PAGE_MAX = 100
@@ -11,6 +13,12 @@ PAGE_MAX = 100
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=USERNAME_PATTERN)
     password: str = Field(min_length=8, max_length=128)
+    # Left out means guest; the service owns which id that is.
+    role_id: int | None = None
+
+
+class RoleUpdate(BaseModel):
+    role_id: int
 
 
 class UsernameUpdate(BaseModel):
@@ -33,6 +41,7 @@ class UserRead(BaseModel):
 
     id: uuid.UUID
     username: str
+    role: RoleRead
 
 
 class UserSummary(UserRead):
