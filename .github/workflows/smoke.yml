@@ -23,7 +23,7 @@ jobs:
       contents: read
       packages: read
     env:
-      # cloudflared is left out the same way it is on the vps at first boot: no token, nothing to dial.
+      # cloudflared is left out: there is no tunnel token in CI, and nothing for it to dial.
       COMPOSE: docker compose -f docker-compose.yml -f docker-compose.smoke.yml
     steps:
       # The caller's sha, not the default one: a workflow_run job checks out the default branch, and the

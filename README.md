@@ -71,11 +71,14 @@ values still differ, is the table in
 The whole stack, the way it is meant to be deployed: caddy serving the built spa and proxying `/api`
 to the api container, with a cloudflare tunnel in front.
 
-- `cp .env.template .env` and fill it in (neon url, jwt secret)
-- `docker compose up -d --wait backend frontend` -> http://localhost:8080
+- `cp .env.template .env` and fill it in (neon url, jwt secret), with `BEHIND_CLOUDFLARE=false`
+- `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait backend frontend`
+  -> http://localhost:8080
 - migrations are not a step: the backend container runs `alembic upgrade head` before uvicorn
 
-Leave `TUNNEL_TOKEN` empty locally; add it and drop the service names to run the tunnel too. See
+The build override builds both images locally. Without it, compose pulls them from ghcr, which needs
+access to this repo's packages. Leave `TUNNEL_TOKEN` empty locally; add it and drop the service names to
+run the tunnel too. See
 [`docs/deployment.md`](docs/deployment.md) for the deployed shape and everything still owed.
 
 ## The docs

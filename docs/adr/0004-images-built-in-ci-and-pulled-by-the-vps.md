@@ -106,5 +106,6 @@ not worth trusting blindly.
 - **A GitHub Actions secret is now a shell on the server.** A dedicated ed25519 key, whose private half
   exists only as `VPS_SSH_KEY`, and whose host key is pinned into the runner's `known_hosts` from
   `VPS_KNOWN_HOSTS` so the job cannot be steered at another box. The deploy job runs with
-  `permissions: {}`. The residual risk is that a leaked secret is a login, which is why the key is
-  restricted server-side to the deploy script rather than left as a general shell.
+  `permissions: {}`. The residual risk is that a leaked secret is a login. Restricting the key server-side
+  to the deploy script, with a `command="..."` prefix in `authorized_keys`, closes that and has not been
+  done yet.
