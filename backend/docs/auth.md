@@ -75,6 +75,9 @@ asyncio.run(main())
 "
 ```
 
+On a dev machine, without compose, the same script runs from `backend/` as
+`uv run python -c "..."`, against whatever `backend/.env` points at.
+
 That reuses the same service the endpoint does, so the password is hashed the one
 way this app hashes passwords. The first account has to be an admin, or nobody
 can ever add a second. Run it once, then sign in and add the rest through the API.
