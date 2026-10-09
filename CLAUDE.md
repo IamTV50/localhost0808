@@ -16,6 +16,22 @@ a hex value anywhere else — use the token, as a `var(--token)` or as the utili
 
 Copy is lowercase and deadpan. A page states its fact and stops.
 
+## Skills
+
+Beyond the two design skills above, which ship in the repo, the README lists skills to install from
+[skills.sh](https://www.skills.sh/). Load the matching one before working in its area, when it is
+installed:
+
+- **Backend**: `fastapi-templates`, `sqlalchemy-orm`, `backend-patterns`, and
+  `python-performance-optimization` when something is slow.
+- **Frontend**: `shadcn` for anything in `src/components/ui/`, `vercel-react-best-practices` for
+  components and data fetching, and `frontend-design` and `ui-ux-pro-max` for layout and interaction.
+- **Docs**: `documentation-writer`.
+
+Where an installed skill disagrees with this file, the `docs/` structure documents, or the two design
+skills, this repo wins. That covers palettes, rounding, shadows and component choice from the generic UI
+skills, and folder layouts from the backend ones.
+
 ## Frontend structure
 
 Read **`frontend/docs/structure.md`** before adding anything to `frontend/`. It defines the tree,
