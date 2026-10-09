@@ -69,8 +69,8 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
-          # From `ssh-keyscan <host>` on a machine that already trusts it, so the job cannot be steered
-          # at another box by whatever answers on that address.
+          # From `ssh-keyscan` run on the box itself, so the job cannot be steered at another box by
+          # whatever answers on that address.
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
 
