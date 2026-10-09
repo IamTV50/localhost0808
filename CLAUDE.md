@@ -40,8 +40,10 @@ updating that document.
 
 Postgres on Neon, in three branches:
 
-- **`production`** — empty and untouched, held back for a real deployment to a vps and domain later.
-  Nothing points at it today.
+- **`production`** — the live database behind `https://localhost0808.com`; only the `.env` on the vps
+  points at it. Agents do not touch it in any way: no reads, no migrations, no resets, no branching
+  operations, and no connection string for it in any local file. Schema reaches it only through a deploy,
+  when the backend container migrates on start.
 - **`main`** — a child of `production`, and the one the app develops against. `DATABASE_URL` is this.
 - **`claudes-playground`** — another child of `production`, for agents. `DATABASE_URL_FOR_CLAUDE` in
   `backend/.env` is this. It can be reset to its parent whenever, so junk in it costs nothing.
