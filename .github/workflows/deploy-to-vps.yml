@@ -17,9 +17,14 @@ on:
         type: string
 
 jobs:
-  # workflow_run fires on a failed run too, so the guard lives here and everything downstream needs it.
+  # workflow_run fires on a failed run too, and on a fork PR's run of any workflow it names build-and-publish from a branch it names production, so the guard lives here and everything downstream needs it.
   tag:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
