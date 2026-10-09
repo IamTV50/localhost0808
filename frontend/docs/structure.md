@@ -170,7 +170,7 @@ global, so its every rule is scoped under one class.
 - `src/lib/` is for code that reaches outside the app — same meaning the backend gives the name.
   Every network call goes through `lib/api.ts`; no component calls `fetch` itself.
   `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
-  `pages/Notes/cache.ts` subscribe to, so nothing else names `localStorage`. `lib/utils.ts` holds
+  `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key. `lib/utils.ts` holds
   shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
   api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
   folder is for.

@@ -28,17 +28,19 @@ backend/
         config.py                every environment variable, read exactly once
         routes/                  HTTP layer — one module per resource
             __init__.py          the only place routers are mounted
-            dependencies.py      shared FastAPI dependencies (`CurrentUserDep`)
+            dependencies.py      shared FastAPI dependencies (`CurrentUserDep`, `AdminUserDep`)
             health.py
             users.py
+            roles.py
             auth.py
             visitor.py
             note.py
-        dto/                     pydantic models in and out; auth, note, users, visitor
-        services/                business logic; the same four
+        dto/                     pydantic models in and out; auth, note, roles, users, visitor
+        services/                business logic; the same five
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
+            role.py
             note.py
         lib/                     adapters for systems outside this process
             db/
