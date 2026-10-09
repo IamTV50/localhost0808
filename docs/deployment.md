@@ -42,7 +42,8 @@ Both built images are tagged `production`, which moves with the branch, and `sha
 `IMAGE_TAG` chooses between them and defaults to `production`.
 
 The database is not one of them. Postgres lives on Neon and is reached over the network, so there is no
-volume, no backup job, and nothing on the box holding state.
+volume, no backup job, and nothing on the box holding state. The box talks to Neon's `production` branch;
+development uses `main`.
 
 ## Where it runs
 
@@ -414,14 +415,6 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 
 **Still to do**
 
-- **`DATABASE_URL` on the box points at Neon's `main`, not `production`.** That was convenient at launch,
-  because `main` already had accounts and data. It is wrong as a steady state, because the live site writes
-  to the branch development happens on. To switch:
-  1. Point `DATABASE_URL` at `production` and follow [Changing an env value](#changing-an-env-value). The
-     backend migrates the empty branch on start.
-  2. Create the first admin. `/api/users/register` needs an admin's token, so an empty database has no way
-     in except the one-off command in `backend/docs/auth.md`, run with
-     `docker compose run --rm backend python -c "..."`.
 - **The reboot test has not been run.** Everything it depends on is in place: docker is enabled at boot,
   every service has `restart: unless-stopped`, and the swap line is in `/etc/fstab`. But it has not been
   tried.
