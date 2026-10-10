@@ -28,6 +28,14 @@
 	/* it worked */
 	--success: #3d6b35;
 
+	/* the primary control: the filled button, the checked checkbox */
+	--fill: var(--ink);
+	--fill-ink: var(--paper);
+	--fill-line: var(--ink);
+
+	/* behind a dialog or the open nav */
+	--scrim: rgb(26 26 26 / 0.4);
+
 	--mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
 	--radius: 0px;
@@ -56,6 +64,14 @@
 
 	--success: #8fbf78;
 
+	/* A raised graphite step rather than the light ink inverted into a bright chip. */
+	--fill: #4a4943;
+	--fill-ink: var(--ink);
+	--fill-line: var(--line-strong);
+
+	/* Dims the page; ink at 40% would wash a dark page out instead. */
+	--scrim: rgb(16 16 15 / 0.6);
+
 	color-scheme: dark;
 }
 
@@ -81,11 +97,16 @@
 
 	--color-success: var(--success);
 
+	--color-fill: var(--fill);
+	--color-fill-ink: var(--fill-ink);
+	--color-fill-line: var(--fill-line);
+	--color-scrim: var(--scrim);
+
 	/* The names shadcn components are written against, pointed at the same tokens. */
 	--color-background: var(--paper);
 	--color-foreground: var(--ink);
-	--color-primary: var(--ink);
-	--color-primary-foreground: var(--paper);
+	--color-primary: var(--fill);
+	--color-primary-foreground: var(--fill-ink);
 	--color-secondary: var(--paper-raised);
 	--color-secondary-foreground: var(--ink);
 	--color-muted: var(--paper-raised);

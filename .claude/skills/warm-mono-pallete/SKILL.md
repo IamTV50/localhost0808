@@ -37,6 +37,14 @@ The interface is quiet by default; color appears only where it carries meaning.
   /* it worked */
   --success:      #3d6b35;
 
+  /* the primary control: filled button, checked checkbox */
+  --fill:         var(--ink);
+  --fill-ink:     var(--paper);
+  --fill-line:    var(--ink);
+
+  /* behind a dialog or the open nav */
+  --scrim:        rgb(26 26 26 / 0.4);
+
   --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 ```
@@ -66,12 +74,20 @@ paper theme. Accents are the same hues lifted in lightness; the raw light values
   --danger-hover: #ef8478;
 
   --success:      #8fbf78;
+
+  --fill:         #4a4943;
+  --fill-ink:     var(--ink);
+  --fill-line:    var(--line-strong);
+
+  --scrim:        rgb(16 16 15 / 0.6);
 }
 ```
 
 Dark-mode notes: `--ink-muted` is shared across both themes and is the one token that carries over
-unchanged. Primary buttons still fill with `--ink` and label with `--paper`, so they invert to a
-light chip on graphite. Destructive fills need `--paper` as the label in light and `--paper` in dark
+unchanged. Dark is not the light theme inverted: a primary control fills with `--fill`, which in
+light is `--ink` and in dark is a raised graphite step labelled with `--ink`, so nothing on the page
+becomes a bright block. Elevation still comes from lighter surfaces, never from a light fill. The
+scrim dims in both themes; `--ink` at 40% would wash a dark page out. Destructive fills need `--paper` as the label in light and `--paper` in dark
 too — never `--ink` on `--danger`.
 
 ## Type
@@ -102,7 +118,7 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 
 | Meaning | Token |
 |---|---|
-| primary action | `--ink` fill, `--paper` label |
+| primary action | `--fill` fill, `--fill-ink` label, `--fill-line` border |
 | secondary action | `--line-strong` border, `--ink` label, no fill |
 | destructive action | `--danger` |
 | error, failure, own-account warning | `--danger` text |
@@ -110,6 +126,7 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 | info or warning toast | neutral: `--line-strong` border, `--ink` text |
 | dismiss / cancel dialog | the secondary action above — bordered, never a bare label |
 | placeholder | `--ink-muted` |
+| overlay behind a dialog or the nav | `--scrim` |
 | disabled | `--ink-faint` on `--paper-sunken` |
 | link / host | `--accent-blue` |
 | port / count / numeric detail | `--accent-rust` |
