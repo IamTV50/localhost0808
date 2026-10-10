@@ -175,8 +175,8 @@ global, so its every rule is scoped under one class.
   api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
   folder is for. `lib/theme.ts` reads and writes the chosen theme as `data-theme` on `<html>` and
   under one `localStorage` key, which `index.html` also reads in an inline script before the bundle
-  loads, so a dark page never paints light first. With nothing stored, that script follows the
-  system's `prefers-color-scheme`.
+  loads, so a dark page never paints light first. With nothing stored the theme is light, whatever
+  the system prefers.
 - `src/auth/` is the only place that knows a user can be signed in. `AuthProvider` holds the
   signed-in user and is the one writer of that state, and `useAuth` is how a page reads it.
   `RequireAuth` is a route guard for UX only — access is decided by the backend, and a page that
