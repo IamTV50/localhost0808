@@ -30,6 +30,10 @@ class PasswordUpdate(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class PasswordReset(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class UserDelete(BaseModel):
     """One shape for a row and for a selection: the table's row menu is a selection of one."""
 

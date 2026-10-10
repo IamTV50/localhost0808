@@ -17,7 +17,8 @@ function Toaster({ ...props }: ToasterProps) {
 			}}
 			toastOptions={{
 				classNames: {
-					toast: 'rounded-none! border! border-line-strong! bg-paper-raised! font-mono! text-control! text-ink! shadow-none!',
+					// Keyed off sonner's data-type rather than its per-type classNames: a variant is emitted after the base utilities, so it wins over them without a fight between two important colors.
+					toast: 'rounded-none! border! border-line-strong! bg-paper-raised! font-mono! text-control! text-ink! shadow-none! data-[type=success]:border-success! data-[type=success]:text-success! data-[type=error]:border-danger! data-[type=error]:text-danger!',
 					description: 'text-ink-muted!',
 				},
 			}}

@@ -113,6 +113,10 @@ async def change_password(session: AsyncSession, user: User, current_password: s
     if not verify_password(current_password, user.password_hash):
         raise WrongPassword(user.id)
 
+    await reset_password(session, user, new_password)
+
+
+async def reset_password(session: AsyncSession, user: User, new_password: str) -> None:
     user.password_hash = hash_password(new_password)
     await session.commit()
 

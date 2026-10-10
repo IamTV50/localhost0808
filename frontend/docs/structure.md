@@ -108,7 +108,7 @@ moves up to `src/`. That one rule decides components, stylesheets and types alik
   lowercase name: `pages/Notes/cache.ts` holds that list's client-side cache. It promotes like
   everything else — the moment something outside the branch reads it, it is `src/lib/` or `src/`.
 - `src/validation.ts` mirrors the field constraints `backend/app/dto/users.py` states, so the
-  account page and the add-user dialog check one copy rather than two. It is not `lib/`: it reaches
+  account page and the add-user and edit-user dialogs check one copy rather than three. It is not `lib/`: it reaches
   nothing outside the app, it only knows what the api will refuse.
 - One `types.ts` per scope until it outgrows itself; then it becomes a `types/` folder with an
   `index.ts` that re-exports — the same escalation as `PageName/styles/`, and the same one the
@@ -189,7 +189,7 @@ global, so its every rule is scoped under one class.
 
 Every signed-in route renders inside `components/AppShell/AppShell.tsx`, a layout route sitting
 under `RequireAuth`. The shell owns the top bar (`components/Header/`), the left nav
-(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast()`, the
+(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast.success()`, `toast.error()` or a plain `toast()` for info, the
 `TooltipProvider` every tooltip needs above it, and the open flag the header and the nav both read.
 A page inside the shell renders its own content and no `<main>` of its own.
 
@@ -208,7 +208,8 @@ hand-written rather than shadcn's `sidebar` for the reasons in
 An entry in `nav.ts` with `children` instead of a `to` is a group: the drawer draws it as a shadcn
 accordion whose label is not itself a link, and its pages sit indented underneath. A group holding
 the page being read starts open, because the drawer mounts when it opens and reads the path afresh
-each time. The shape of it is in the ui skill.
+each time. Any other group starts closed, unless its entry says `open: true`, as admin does. The
+shape of it is in the ui skill.
 
 The drawer's foot is two buttons of equal width, the account page on the left of logging out. The
 account button is the signed-in user's own `/user/:userId`, which is the only place the app turns a
@@ -229,9 +230,13 @@ pages.
 `Admin/Users` is the first nested folder. Its routes sit under `RequireAdmin` and the nav draws the
 admin group only for an admin (`admin: true` in `nav.ts`), but what keeps a guest out is that every
 endpoint the page calls answers a guest with a 403. Its table adds a user with a role, deletes a
-selection, changes another user's role from the role column, and links each row to that account. `User` renames and repasswords
-your own account and renders anybody else read only, because the api answers a patch to somebody
-else with a 403.
+selection, and changes a row's username, role and password from a dialog behind the row's `edit`
+item. Every change there passes a confirmation, which warns in red when the row is your own; your
+own role is shown and not offered, because the api refuses it. The password is a reset and asks for
+no current one, because the admin does not know it. `User` renames and repasswords
+your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
+answers an id that does not exist, and the page answers both, and an id that is not a uuid at all,
+with a 404 of its own inside the shell, set like `NotFound`.
 
 ## Talking to the backend
 

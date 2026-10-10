@@ -43,26 +43,28 @@ function DialogContent({
 }) {
 	return (
 		<DialogPortal data-slot="dialog-portal">
-			<DialogOverlay />
-			<DialogPrimitive.Content
-				data-slot="dialog-content"
-				className={cn(
-					'fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none',
-					className,
-				)}
-				{...props}
-			>
-				{children}
-				{showCloseButton && (
-					<DialogPrimitive.Close
-						data-slot="dialog-close"
-						aria-label="close"
-						className="absolute top-3 right-3 flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-none border border-transparent text-ink-muted transition-[color] hover:text-ink disabled:cursor-not-allowed"
-					>
-						<X size={20} strokeWidth={1.5} />
-					</DialogPrimitive.Close>
-				)}
-			</DialogPrimitive.Content>
+			{/* The content sits inside its overlay rather than beside it: as two portals their order on the page could come out reversed, leaving the overlay over the dialog and swallowing every click. */}
+			<DialogOverlay>
+				<DialogPrimitive.Content
+					data-slot="dialog-content"
+					className={cn(
+						'fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none',
+						className,
+					)}
+					{...props}
+				>
+					{children}
+					{showCloseButton && (
+						<DialogPrimitive.Close
+							data-slot="dialog-close"
+							aria-label="close"
+							className="absolute top-3 right-3 flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-none border border-transparent text-ink-muted transition-[color] hover:text-ink disabled:cursor-not-allowed"
+						>
+							<X size={20} strokeWidth={1.5} />
+						</DialogPrimitive.Close>
+					)}
+				</DialogPrimitive.Content>
+			</DialogOverlay>
 		</DialogPortal>
 	);
 }

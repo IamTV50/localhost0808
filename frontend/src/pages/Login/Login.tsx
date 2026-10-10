@@ -40,6 +40,8 @@ function Login() {
 		} catch (cause) {
 			// The backend's message is already the one to show; anything else never reached it.
 			setError(cause instanceof ApiError ? cause.message : 'server error');
+			// Only a 401 says the credentials were wrong; anything else keeps what was typed for another try.
+			if (cause instanceof ApiError && cause.status === 401) setPassword('');
 			setSubmitting(false);
 		}
 	}

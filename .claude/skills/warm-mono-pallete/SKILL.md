@@ -34,6 +34,9 @@ The interface is quiet by default; color appears only where it carries meaning.
   --danger:       #b3271e;
   --danger-hover: #8f1e17;
 
+  /* it worked */
+  --success:      #3d6b35;
+
   --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 ```
@@ -61,6 +64,8 @@ paper theme. Accents are the same hues lifted in lightness; the raw light values
 
   --danger:       #e0685c;
   --danger-hover: #ef8478;
+
+  --success:      #8fbf78;
 }
 ```
 
@@ -80,16 +85,18 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 
 1. **Mono greys carry the app.** A screen built only from `--paper`, `--line`, `--ink`, and `--ink-muted` is correct and finished. Adding color is the exception you justify.
 2. **Blue and rust are punctuation, not palette.** Use them on a fragment inside a string — a hostname, a port, a count, a filename extension, a link. Never as a button fill, a banner, a background, or a whole line of text.
-3. **Red means loss.** `--danger` is reserved for delete, remove, revoke, discard, close-without-saving, cancel-a-running-job. It never appears on a merely negative-sounding word.
+3. **Red means loss, failure, or a warning that must not be missed.** `--danger` is reserved for delete, remove, revoke, discard, close-without-saving, cancel-a-running-job; for something that went wrong (a field's error, a failed request, an error toast); and for the one line in a confirmation that warns the change lands on your own account. It never appears on a merely negative-sounding word.
    - Confirmed destructive action: `--danger` fill, `--paper` label.
    - Low-profile destructive action: `--danger` border and label, transparent fill. Still a box —
      see the ui skill's button rule; red never buys a button its way out of a border.
    - A "cancel" that only dismisses a dialog is not destructive — that one is the ordinary bordered
      secondary button.
-4. **Focus is blue.** `outline: 2px solid var(--accent-blue); outline-offset: 3px;` on `:focus-visible`, always visible, never removed.
-5. **Corners are sharp.** `border-radius: 0`. Borders are 1px.
-6. **Hover is opacity, not a new color.** `opacity: 0.85` on filled controls; `--line-strong` → `--ink` on bordered ones.
-7. **No shadows, no gradients, no pure #fff or #000.**
+4. **Green means it worked, and only that.** `--success` colors a success toast: its border, icon and text. It is never a button fill, a banner, a background, or a positive-sounding word in a sentence.
+5. **Toasts take their color from the outcome.** Success is green, error or failure is red, and info and warnings stay neutral (`--line-strong` border, `--ink` text) unless the build instructions say otherwise for a particular one.
+6. **Focus is blue.** `outline: 2px solid var(--accent-blue); outline-offset: 3px;` on `:focus-visible`, always visible, never removed.
+7. **Corners are sharp.** `border-radius: 0`. Borders are 1px.
+8. **Hover is opacity, not a new color.** `opacity: 0.85` on filled controls; `--line-strong` → `--ink` on bordered ones.
+9. **No shadows, no gradients, no pure #fff or #000.**
 
 ## Semantic map
 
@@ -98,6 +105,9 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 | primary action | `--ink` fill, `--paper` label |
 | secondary action | `--line-strong` border, `--ink` label, no fill |
 | destructive action | `--danger` |
+| error, failure, own-account warning | `--danger` text |
+| success toast | `--success` border, icon and text |
+| info or warning toast | neutral: `--line-strong` border, `--ink` text |
 | dismiss / cancel dialog | the secondary action above — bordered, never a bare label |
 | placeholder | `--ink-muted` |
 | disabled | `--ink-faint` on `--paper-sunken` |
