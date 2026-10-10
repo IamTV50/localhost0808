@@ -470,7 +470,7 @@ function Users() {
 			</AlertDialog>
 
 			<AddUserDialog
-				key={addSession}
+				key={`add-${addSession}`}
 				open={adding}
 				saving={addSaving}
 				error={addError}
@@ -480,7 +480,7 @@ function Users() {
 			/>
 
 			<EditUserDialog
-				key={editSession}
+				key={`edit-${editSession}`}
 				user={editing}
 				mine={editing !== null && editing.id === me?.id}
 				open={editOpen}
