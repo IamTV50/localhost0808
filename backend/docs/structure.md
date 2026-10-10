@@ -90,7 +90,7 @@ routes  →  services  →  lib, models
 | --- | --- |
 | `health` | `GET /api/health`, `GET /api/health/db` |
 | `auth` | `POST /api/auth/login`, `GET /api/auth/me` |
-| `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password`, `PATCH /api/users/{user_id}/role` |
+| `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password`, `PATCH /api/users/{user_id}/password/reset`, `PATCH /api/users/{user_id}/role` |
 | `roles` | `GET /api/roles` |
 | `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
 | `visitor` | `GET /api/visitor` |

@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from app.dto.users import (
     PAGE_DEFAULT,
     PAGE_MAX,
+    PasswordReset,
     PasswordUpdate,
     RoleUpdate,
     UserCreate,
@@ -16,6 +17,7 @@ from app.dto.users import (
     UserSummary,
 )
 from app.lib.db import SessionDep
+from app.models import RoleId
 from app.routes.dependencies import AdminUserDep, CurrentUserDep
 from app.services import users as user_service
 from app.utils.cursor import CursorError
@@ -24,7 +26,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 def not_yours() -> HTTPException:
-    """Names and passwords are only ever your own, admins included: the role decides who manages accounts, not who can sign in as them."""
+    """Refused before any lookup, so it says nothing about whether the id exists."""
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="you can only change your own account",
@@ -134,11 +136,21 @@ async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep) -> UserSum
 async def rename_user(
     user_id: uuid.UUID, payload: UsernameUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> UserRead:
-    if user_id != current_user.id:
+    """Your own account, or anybody's for an admin."""
+    if user_id == current_user.id:
+        user = current_user
+    elif current_user.role_id == RoleId.ADMIN:
+        found = await user_service.get_by_id(session, user_id)
+
+        if found is None:
+            raise not_found()
+
+        user = found
+    else:
         raise not_yours()
 
     try:
-        user = await user_service.rename(session, current_user, payload.username)
+        user = await user_service.rename(session, user, payload.username)
     except user_service.UsernameTaken as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -165,5 +177,20 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="current password is wrong",
         ) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch("/{user_id}/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(
+    user_id: uuid.UUID, payload: PasswordReset, current_user: AdminUserDep, session: SessionDep
+) -> Response:
+    """No current password: the admin does not know it, and hands the new one over. Tokens issued before it keep working until they expire - see docs/auth.md."""
+    user = await user_service.get_by_id(session, user_id)
+
+    if user is None:
+        raise not_found()
+
+    await user_service.reset_password(session, user, payload.new_password)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

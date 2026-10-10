@@ -93,12 +93,21 @@ everything except the admin pages and the endpoints behind them.
 | --- | --- |
 | `GET /api/users`, `POST /api/users/register`, `DELETE /api/users` | admin |
 | `PATCH /api/users/{user_id}/role`, `GET /api/roles` | admin |
+| `PATCH /api/users/{user_id}/password/reset` | admin |
+| `PATCH /api/users/{user_id}` | yourself, or anybody for an admin |
 | everything else that needs a token | any signed-in user |
 
 `GET /api/users/{user_id}` is your own account only, admins included. Anybody else's
 id answers `404 user not found`, exactly as a missing one does, so an id cannot be
-probed; an admin reads other accounts from the list. Renaming an account and changing
-its password stay your own account only, admins included. Nobody can change their own role, which is also what guarantees an admin
+probed; an admin reads other accounts from the list.
+
+Renaming is your own account, or anybody's for an admin. Changing a password through
+`PATCH /api/users/{user_id}/password` is your own account only and always asks for the
+current one, because the token proves the session, not the person holding it. An admin
+resets anybody's password instead, own account included, through
+`PATCH /api/users/{user_id}/password/reset`, which asks for no current password: the
+admin does not know it, and hands the new one to the user, who changes it afterwards.
+A guest calling either admin path for somebody else gets a `403`. Nobody can change their own role, which is also what guarantees an admin
 always exists: whoever asks is one, and cannot demote themselves.
 
 Code tells roles apart by **id, never by name**: `RoleId` in `app/models/role.py`
@@ -136,9 +145,9 @@ None of this is built.
   the claims, and compare it on validate. `UPDATE users SET token_version =
   token_version + 1` then kills every outstanding token for that user within the
   hour. One migration, a few lines, still nothing per-token in the database.
-  `PATCH /api/users/{user_id}/password` is what wants this: today a password
-  change leaves tokens issued under the old one working until they expire, and
-  the confirmation on the account page says so.
+  `PATCH /api/users/{user_id}/password` and `.../password/reset` are what want
+  this: today a password change or an admin's reset leaves tokens issued under
+  the old one working until they expire, and both confirmations say so.
 - **Revoke one token** — a denylist of `jti` values with a TTL matching the
   token's, in something like Redis. The claim is already there.
 
