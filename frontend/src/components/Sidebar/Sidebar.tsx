@@ -52,7 +52,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 	// The drawer mounts on opening, so a group holding the page being read is read afresh as open every time.
 	const expanded = entries
 		.filter(isGroup)
-		.filter((group) => group.children.some((child) => pathname.startsWith(child.to)))
+		.filter((group) => group.open === true || group.children.some((child) => pathname.startsWith(child.to)))
 		.map((group) => group.label);
 
 	return (

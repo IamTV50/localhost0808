@@ -98,7 +98,8 @@ not a second drawer and not a flyout:
   panel, no height animation, no second icon.
 - The pages inside indent by one step — 22px becomes 38px — and are ordinary nav entries in every
   other way, left border and active state included.
-- A group holding the page currently open starts open.
+- A group holding the page currently open starts open. Any other group starts closed, unless the
+  build instructions name it as one that always starts open.
 
 The foot of the drawer is where the session lives: the account page and logging out, side by side,
 equal width, the account one an icon-only `user` button on the left. Neither is centered — a pair

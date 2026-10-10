@@ -4,5 +4,5 @@ import type { NavEntry } from './types';
 export const NAV_ITEMS: NavEntry[] = [
 	{ to: '/home', label: 'home' },
 	{ to: '/notes', label: 'notes' },
-	{ label: 'admin', admin: true, children: [{ to: '/admin/users', label: 'users' }] },
+	{ label: 'admin', admin: true, open: true, children: [{ to: '/admin/users', label: 'users' }] },
 ];

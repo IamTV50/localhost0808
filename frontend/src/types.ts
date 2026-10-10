@@ -15,6 +15,8 @@ export type NavGroup = {
 	children: NavItem[];
 	/** Drawn only for an admin. The api is what refuses everyone else; this only spares them links that lead nowhere. */
 	admin?: true;
+	/** Starts open every time the drawer does. Without it a group starts closed unless it holds the page being read. */
+	open?: true;
 };
 
 export type NavEntry = NavItem | NavGroup;

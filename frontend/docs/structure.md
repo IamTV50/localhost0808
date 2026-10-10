@@ -208,7 +208,8 @@ hand-written rather than shadcn's `sidebar` for the reasons in
 An entry in `nav.ts` with `children` instead of a `to` is a group: the drawer draws it as a shadcn
 accordion whose label is not itself a link, and its pages sit indented underneath. A group holding
 the page being read starts open, because the drawer mounts when it opens and reads the path afresh
-each time. The shape of it is in the ui skill.
+each time. Any other group starts closed, unless its entry says `open: true`, as admin does. The
+shape of it is in the ui skill.
 
 The drawer's foot is two buttons of equal width, the account page on the left of logging out. The
 account button is the signed-in user's own `/user/:userId`, which is the only place the app turns a
