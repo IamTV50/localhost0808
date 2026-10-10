@@ -234,7 +234,8 @@ item. Every change there passes a confirmation, which warns in red when the row 
 own role is shown and not offered, because the api refuses it. The password is a reset and asks for
 no current one, because the admin does not know it. `User` renames and repasswords
 your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
-answers an id that does not exist, so the page shows "user not found" for both.
+answers an id that does not exist, and the page answers both, and an id that is not a uuid at all,
+with a 404 of its own inside the shell, set like `NotFound`.
 
 ## Talking to the backend
 

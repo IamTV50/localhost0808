@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { NavLink, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import type { AuthUser } from '@/auth/types';
@@ -61,13 +61,16 @@ function User() {
 			.then((found) => {
 				if (cancelled) return;
 
-				setLoaded({ userId, user: found, error: null });
+				setLoaded({ userId, user: found, error: null, missing: false });
 				setUsername(found.username);
 			})
 			.catch((cause: unknown) => {
 				if (cancelled) return;
 
-				setLoaded({ userId, user: null, error: message(cause) });
+				// A 422 is an id that is not a uuid at all, which is as missing as any other.
+				const missing = cause instanceof ApiError && (cause.status === 404 || cause.status === 422);
+
+				setLoaded({ userId, user: null, error: message(cause), missing });
 			});
 
 		return () => {
@@ -85,10 +88,27 @@ function User() {
 
 	const user = loaded.user;
 
+	// The api answers somebody else's account exactly as it answers a missing one, so this page cannot tell them apart either.
+	if (user === null && loaded.missing) {
+		return (
+			<div className="flex h-full flex-col items-center justify-center p-6 text-center">
+				<h1 className="mb-5 text-[clamp(2.75rem,12vw,4rem)] leading-none font-medium">404</h1>
+
+				<p className="mb-[0.4rem] text-[clamp(1.125rem,5vw,1.375rem)] leading-[1.45]">there is no such user.</p>
+
+				<p className="mb-10 text-body text-ink-muted">or there is, and it is not yours.</p>
+
+				<Button asChild size="wide">
+					<NavLink to="/home">cd /</NavLink>
+				</Button>
+			</div>
+		);
+	}
+
 	if (user === null) {
 		return (
 			<div className="mx-auto max-w-80 px-6 pt-10 pb-6">
-				<p className="text-danger">{loaded.error ?? 'user not found'}</p>
+				<p className="text-danger">{loaded.error ?? 'something went wrong'}</p>
 			</div>
 		);
 	}
@@ -122,7 +142,7 @@ function User() {
 				auth: true,
 			});
 
-			setLoaded({ userId, user: { ...account, username: saved.username }, error: null });
+			setLoaded({ userId, user: { ...account, username: saved.username }, error: null, missing: false });
 			setUsername(saved.username);
 			// The api only ever answers with your own account, so the identity behind the session is always the one that just changed.
 			updateUser(saved);
