@@ -95,8 +95,10 @@ everything except the admin pages and the endpoints behind them.
 | `PATCH /api/users/{user_id}/role`, `GET /api/roles` | admin |
 | everything else that needs a token | any signed-in user |
 
-Renaming an account and changing its password stay your own account only, admins
-included. Nobody can change their own role, which is also what guarantees an admin
+`GET /api/users/{user_id}` is your own account only, admins included. Anybody else's
+id answers `404 user not found`, exactly as a missing one does, so an id cannot be
+probed; an admin reads other accounts from the list. Renaming an account and changing
+its password stay your own account only, admins included. Nobody can change their own role, which is also what guarantees an admin
 always exists: whoever asks is one, and cannot demote themselves.
 
 Code tells roles apart by **id, never by name**: `RoleId` in `app/models/role.py`

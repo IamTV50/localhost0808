@@ -31,6 +31,11 @@ def not_yours() -> HTTPException:
     )
 
 
+def not_found() -> HTTPException:
+    """Someone else's account answers exactly as a missing one does, so an id cannot be probed."""
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="user not found")
+
+
 def unknown_role() -> HTTPException:
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unknown role")
 
@@ -117,13 +122,12 @@ async def change_role(
 
 
 @router.get("/{user_id}", response_model=UserSummary)
-async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep, session: SessionDep) -> UserSummary:
-    user = await user_service.get_by_id(session, user_id)
+async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep) -> UserSummary:
+    """Your own account only, admins included: the users list already hands an admin every row it needs."""
+    if user_id != current_user.id:
+        raise not_found()
 
-    if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="user not found")
-
-    return UserSummary.model_validate(user)
+    return UserSummary.model_validate(current_user)
 
 
 @router.patch("/{user_id}", response_model=UserRead)
