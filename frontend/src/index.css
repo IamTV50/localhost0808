@@ -25,6 +25,9 @@
 	--danger: #b3271e;
 	--danger-hover: #8f1e17;
 
+	/* it worked */
+	--success: #3d6b35;
+
 	--mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
 	--radius: 0px;
@@ -48,6 +51,8 @@
 
 	--danger: #e0685c;
 	--danger-hover: #ef8478;
+
+	--success: #8fbf78;
 }
 
 /* Tokens become utilities here. `inline` keeps them pointing at the variables above rather than
@@ -69,6 +74,8 @@
 
 	--color-danger: var(--danger);
 	--color-danger-hover: var(--danger-hover);
+
+	--color-success: var(--success);
 
 	/* The names shadcn components are written against, pointed at the same tokens. */
 	--color-background: var(--paper);
