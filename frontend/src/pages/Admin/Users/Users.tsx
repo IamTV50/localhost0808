@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import type { AuthUser } from '@/auth/types';
@@ -29,6 +28,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
 import type { Role, UserSummary } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
+import EditUserDialog from './components/EditUserDialog/EditUserDialog';
 import RoleMenu from './components/RoleMenu/RoleMenu';
 import type { UserPage } from './types';
 
@@ -39,7 +39,7 @@ function message(error: unknown): string {
 }
 
 function Users() {
-	const { user: me } = useAuth();
+	const { user: me, updateUser } = useAuth();
 
 	// Every cursor walked so far, the first page included as null: a keyset list only knows how to go forward, so going back is remembering.
 	const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -65,6 +65,13 @@ function Users() {
 	const [addError, setAddError] = useState<string | null>(null);
 	// The dialog keeps what was typed in it; remounting on each opening is what empties the fields.
 	const [addSession, setAddSession] = useState(0);
+
+	// The row stays set after the dialog closes, so its content does not empty while it animates out.
+	const [editing, setEditing] = useState<UserSummary | null>(null);
+	const [editOpen, setEditOpen] = useState(false);
+	const [editSaving, setEditSaving] = useState(false);
+	const [editError, setEditError] = useState<string | null>(null);
+	const [editSession, setEditSession] = useState(0);
 
 	const cursor = cursors[index];
 
@@ -188,6 +195,43 @@ function Users() {
 			toast(message(cause));
 		} finally {
 			setChanging(null);
+		}
+	}
+
+	// The rename and the reset are two requests; a rename that lands before a failed reset is already in the row, and in what the dialog compares against.
+	async function editUser(user: UserSummary, username: string | null, password: string | null) {
+		setEditSaving(true);
+		setEditError(null);
+
+		try {
+			if (username !== null) {
+				const saved = await apiFetch<AuthUser>(`/users/${user.id}`, {
+					method: 'PATCH',
+					body: { username },
+					auth: true,
+				});
+
+				const renamed = { ...user, username: saved.username };
+
+				setUsers((current) => current.map((one) => (one.id === saved.id ? renamed : one)));
+				setEditing(renamed);
+				if (saved.id === me?.id) updateUser(saved);
+			}
+
+			if (password !== null) {
+				await apiFetch<void>(`/users/${user.id}/password/reset`, {
+					method: 'PATCH',
+					body: { new_password: password },
+					auth: true,
+				});
+			}
+
+			setEditOpen(false);
+			toast('user saved.');
+		} catch (cause: unknown) {
+			setEditError(message(cause));
+		} finally {
+			setEditSaving(false);
 		}
 	}
 
@@ -335,9 +379,15 @@ function Users() {
 											</DropdownMenuTrigger>
 
 											<DropdownMenuContent align="end">
-												{/* The account page already shows everything the api answers for one user, so details is a link rather than a feature of its own. */}
-												<DropdownMenuItem asChild>
-													<Link to={`/user/${user.id}`}>details</Link>
+												<DropdownMenuItem
+													onSelect={() => {
+														setEditing(user);
+														setEditError(null);
+														setEditSession((count) => count + 1);
+														setEditOpen(true);
+													}}
+												>
+													edit
 												</DropdownMenuItem>
 
 												<DropdownMenuItem
@@ -427,6 +477,19 @@ function Users() {
 				roles={roles}
 				onOpenChange={setAdding}
 				onSave={(username, password, roleId) => void addUser(username, password, roleId)}
+			/>
+
+			<EditUserDialog
+				key={editSession}
+				user={editing}
+				mine={editing !== null && editing.id === me?.id}
+				open={editOpen}
+				saving={editSaving}
+				error={editError}
+				onOpenChange={setEditOpen}
+				onSave={(username, password) => {
+					if (editing !== null) void editUser(editing, username, password);
+				}}
 			/>
 		</div>
 	);

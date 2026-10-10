@@ -108,7 +108,7 @@ moves up to `src/`. That one rule decides components, stylesheets and types alik
   lowercase name: `pages/Notes/cache.ts` holds that list's client-side cache. It promotes like
   everything else — the moment something outside the branch reads it, it is `src/lib/` or `src/`.
 - `src/validation.ts` mirrors the field constraints `backend/app/dto/users.py` states, so the
-  account page and the add-user dialog check one copy rather than two. It is not `lib/`: it reaches
+  account page and the add-user and edit-user dialogs check one copy rather than three. It is not `lib/`: it reaches
   nothing outside the app, it only knows what the api will refuse.
 - One `types.ts` per scope until it outgrows itself; then it becomes a `types/` folder with an
   `index.ts` that re-exports — the same escalation as `PageName/styles/`, and the same one the
@@ -229,7 +229,9 @@ pages.
 `Admin/Users` is the first nested folder. Its routes sit under `RequireAdmin` and the nav draws the
 admin group only for an admin (`admin: true` in `nav.ts`), but what keeps a guest out is that every
 endpoint the page calls answers a guest with a 403. Its table adds a user with a role, deletes a
-selection, changes another user's role from the role column, and links each row to that account. `User` renames and repasswords
+selection, changes another user's role from the role column, and edits a row's username and resets
+its password from a dialog behind the row's `edit` item, with a confirmation that warns when the row
+is your own. The reset asks for no current password, because the admin does not know it. `User` renames and repasswords
 your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
 answers an id that does not exist, so the page shows "user not found" for both.
 

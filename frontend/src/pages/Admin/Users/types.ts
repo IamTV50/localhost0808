@@ -15,6 +15,18 @@ export type AddUserDialogProps = {
 	onSave: (username: string, password: string, roleId: number) => void;
 };
 
+export type EditUserDialogProps = {
+	user: UserSummary | null;
+	/** Your own row: the confirmation warns that the change lands on your own account. */
+	mine: boolean;
+	open: boolean;
+	saving: boolean;
+	error: string | null;
+	onOpenChange: (open: boolean) => void;
+	/** null leaves that field as it is. */
+	onSave: (username: string | null, password: string | null) => void;
+};
+
 export type RoleMenuProps = {
 	user: UserSummary;
 	roles: Role[];
