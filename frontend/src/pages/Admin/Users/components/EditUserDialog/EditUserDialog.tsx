@@ -44,70 +44,67 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 	const resetting = password.length > 0;
 	const complete = (renaming || resetting) && nameFault === null && wordFault === null;
 
-	// The confirmation replaces the dialog rather than stacking on it: two modal layers at once left the page unclickable. The fields live here, so cancelling brings them back as typed.
 	return (
-		<>
-			<Dialog open={open && !confirming} onOpenChange={onOpenChange}>
-				<DialogContent className="sm:max-w-sm">
-					<DialogHeader>
-						<DialogTitle>edit user</DialogTitle>
-						<DialogDescription>
-							a new username, a new password, or both. the password is a reset: no current one is
-							asked for, so hand the new one over and changing it is on them.
-						</DialogDescription>
-					</DialogHeader>
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="sm:max-w-sm">
+				<DialogHeader>
+					<DialogTitle>edit user</DialogTitle>
+					<DialogDescription>
+						a new username, a new password, or both. the password is a reset: no current one is
+						asked for, so hand the new one over and changing it is on them.
+					</DialogDescription>
+				</DialogHeader>
 
-					<div className="flex flex-col gap-3">
-						<Input
-							type="text"
-							name="username"
-							placeholder="username"
-							autoComplete="off"
-							minLength={USERNAME_MIN}
-							maxLength={USERNAME_MAX}
-							value={username}
-							disabled={saving}
-							onChange={(event) => setUsername(event.target.value)}
-						/>
+				<div className="flex flex-col gap-3">
+					<Input
+						type="text"
+						name="username"
+						placeholder="username"
+						autoComplete="off"
+						minLength={USERNAME_MIN}
+						maxLength={USERNAME_MAX}
+						value={username}
+						disabled={saving}
+						onChange={(event) => setUsername(event.target.value)}
+					/>
 
-						<Input
-							type="password"
-							name="new-password"
-							placeholder="new password, or leave it empty"
-							autoComplete="new-password"
-							minLength={PASSWORD_MIN}
-							maxLength={PASSWORD_MAX}
-							value={password}
-							disabled={saving}
-							onChange={(event) => setPassword(event.target.value)}
-						/>
+					<Input
+						type="password"
+						name="new-password"
+						placeholder="new password, or leave it empty"
+						autoComplete="new-password"
+						minLength={PASSWORD_MIN}
+						maxLength={PASSWORD_MAX}
+						value={password}
+						disabled={saving}
+						onChange={(event) => setPassword(event.target.value)}
+					/>
 
-						{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
+					{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
 
-						{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
-					</div>
+					{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
+				</div>
 
-					<DialogFooter>
-						{error !== null && <p className="mr-auto self-center text-meta text-danger">{error}</p>}
+				<DialogFooter>
+					{error !== null && <p className="mr-auto self-center text-meta text-danger">{error}</p>}
 
-						<DialogClose asChild>
-							<Button variant="outline" type="button" disabled={saving}>cancel</Button>
-						</DialogClose>
+					<DialogClose asChild>
+						<Button variant="outline" type="button" disabled={saving}>cancel</Button>
+					</DialogClose>
 
-						<Button
-							type="button"
-							disabled={!complete || saving}
-							onClick={() => setConfirming(true)}
-						>
-							{saving
-								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
-								: 'save'}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+					<Button
+						type="button"
+						disabled={!complete || saving}
+						onClick={() => setConfirming(true)}
+					>
+						{saving
+							? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+							: 'save'}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
 
-			<AlertDialog open={open && confirming} onOpenChange={setConfirming}>
+			<AlertDialog open={confirming} onOpenChange={setConfirming}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>save changes</AlertDialogTitle>
@@ -142,7 +139,7 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-		</>
+		</Dialog>
 	);
 }
 
