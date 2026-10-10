@@ -189,7 +189,7 @@ global, so its every rule is scoped under one class.
 
 Every signed-in route renders inside `components/AppShell/AppShell.tsx`, a layout route sitting
 under `RequireAuth`. The shell owns the top bar (`components/Header/`), the left nav
-(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast()`, the
+(`components/Sidebar/`), the page's `<main>`, the toaster every page reaches with `toast.success()`, `toast.error()` or a plain `toast()` for info, the
 `TooltipProvider` every tooltip needs above it, and the open flag the header and the nav both read.
 A page inside the shell renders its own content and no `<main>` of its own.
 

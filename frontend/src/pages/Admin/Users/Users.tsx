@@ -110,7 +110,7 @@ function Users() {
 				if (!cancelled) setRoles(found);
 			})
 			.catch((cause: unknown) => {
-				if (!cancelled) toast(message(cause));
+				if (!cancelled) toast.error(message(cause));
 			});
 
 		return () => {
@@ -168,7 +168,7 @@ function Users() {
 			});
 
 			setAdding(false);
-			toast('user added.');
+			toast.success('user added.');
 			restart();
 		} catch (cause: unknown) {
 			// A taken username belongs beside the field that holds it, not in a toast that outlives the dialog.
@@ -190,9 +190,9 @@ function Users() {
 			});
 
 			setUsers((current) => current.map((user) => (user.id === changed.id ? changed : user)));
-			toast('role changed.');
+			toast.success('role changed.');
 		} catch (cause: unknown) {
-			toast(message(cause));
+			toast.error(message(cause));
 		} finally {
 			setChanging(null);
 		}
@@ -227,7 +227,7 @@ function Users() {
 			}
 
 			setEditOpen(false);
-			toast('user saved.');
+			toast.success('user saved.');
 		} catch (cause: unknown) {
 			setEditError(message(cause));
 		} finally {
@@ -243,10 +243,10 @@ function Users() {
 			await apiFetch<void>('/users', { method: 'DELETE', body: { ids }, auth: true });
 
 			setSelected((current) => current.filter((id) => !ids.includes(id)));
-			toast(ids.length === 1 ? 'user deleted.' : `${ids.length} users deleted.`);
+			toast.success(ids.length === 1 ? 'user deleted.' : `${ids.length} users deleted.`);
 			restart();
 		} catch (cause: unknown) {
-			toast(message(cause));
+			toast.error(message(cause));
 		} finally {
 			setDeleting(false);
 		}

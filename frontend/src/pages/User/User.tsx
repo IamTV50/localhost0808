@@ -126,7 +126,7 @@ function User() {
 			setUsername(saved.username);
 			// The api only ever answers with your own account, so the identity behind the session is always the one that just changed.
 			updateUser(saved);
-			toast('username saved.');
+			toast.success('username saved.');
 		} catch (error: unknown) {
 			setUsernameError(message(error));
 		} finally {
@@ -149,7 +149,7 @@ function User() {
 			setCurrent('');
 			setPassword('');
 			setRepeated('');
-			toast('password changed.');
+			toast.success('password changed.');
 		} catch (error: unknown) {
 			setPasswordError(message(error));
 		} finally {
