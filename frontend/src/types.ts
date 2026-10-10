@@ -44,3 +44,9 @@ export type SidebarProps = {
 	open: boolean;
 	onClose: () => void;
 };
+
+export type Theme = 'light' | 'dark';
+
+export type ThemeToggleProps = {
+	className?: string;
+};

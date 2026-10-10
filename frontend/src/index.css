@@ -31,6 +31,8 @@
 	--mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
 	--radius: 0px;
+
+	color-scheme: light;
 }
 
 .dark,
@@ -53,6 +55,8 @@
 	--danger-hover: #ef8478;
 
 	--success: #8fbf78;
+
+	color-scheme: dark;
 }
 
 /* Tokens become utilities here. `inline` keeps them pointing at the variables above rather than
