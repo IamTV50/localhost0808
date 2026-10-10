@@ -126,8 +126,8 @@ constants hold because every branch runs the same inserts in the same order.
   of `op.execute("INSERT INTO roles (name) VALUES ('EDITOR')")` and a downgrade
   that deletes it. `alembic/versions/*_seed_roles.py` is the example. The role
   takes the identity's next id. Add that id to `RoleId` and `ROLE_ID` only if code
-  has to check for the role. It shows up in the users table's role menu and the
-  add-user dialog on its own, because both read `GET /api/roles`.
+  has to check for the role. It shows up in the users table's add-user and
+  edit-user dialogs on its own, because both read `GET /api/roles`.
 - **Renaming a role** - one migration,
   `UPDATE roles SET name = 'NEW' WHERE id = <id>`, and no code change.
 - **Removing a role** - first move its users to another role in the same migration,

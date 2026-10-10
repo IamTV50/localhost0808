@@ -29,8 +29,7 @@ import { formatStamp } from '@/lib/utils';
 import type { Role, UserSummary } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
 import EditUserDialog from './components/EditUserDialog/EditUserDialog';
-import RoleMenu from './components/RoleMenu/RoleMenu';
-import type { UserPage } from './types';
+import type { UserEdit, UserPage } from './types';
 
 const PAGE_SIZE = 20;
 
@@ -53,8 +52,6 @@ function Users() {
 	const [error, setError] = useState<string | null>(null);
 
 	const [roles, setRoles] = useState<Role[]>([]);
-	// The user whose role is being changed, so only that row's menu spins.
-	const [changing, setChanging] = useState<string | null>(null);
 
 	const [selected, setSelected] = useState<string[]>([]);
 	const [pending, setPending] = useState<string[] | null>(null);
@@ -178,30 +175,18 @@ function Users() {
 		}
 	}
 
-	// Swapped in place rather than restarted: the row keeps its spot in the list, so every remembered cursor still holds.
-	async function changeRole(userId: string, roleId: number) {
-		setChanging(userId);
-
-		try {
-			const changed = await apiFetch<UserSummary>(`/users/${userId}/role`, {
-				method: 'PATCH',
-				body: { role_id: roleId },
-				auth: true,
-			});
-
-			setUsers((current) => current.map((user) => (user.id === changed.id ? changed : user)));
-			toast.success('role changed.');
-		} catch (cause: unknown) {
-			toast.error(message(cause));
-		} finally {
-			setChanging(null);
-		}
-	}
-
-	// The rename and the reset are two requests; a rename that lands before a failed reset is already in the row, and in what the dialog compares against.
-	async function editUser(user: UserSummary, username: string | null, password: string | null) {
+	// One request per field; each that lands is swapped into the row and into what the dialog compares against before the next is sent, so a later failure leaves only itself to retry. Swapped in place rather than restarted: the row keeps its spot in the list, so every remembered cursor still holds.
+	async function editUser(user: UserSummary, { username, password, roleId }: UserEdit) {
 		setEditSaving(true);
 		setEditError(null);
+
+		let row = user;
+
+		function keep(next: UserSummary) {
+			row = next;
+			setUsers((current) => current.map((one) => (one.id === next.id ? next : one)));
+			setEditing(next);
+		}
 
 		try {
 			if (username !== null) {
@@ -211,11 +196,16 @@ function Users() {
 					auth: true,
 				});
 
-				const renamed = { ...user, username: saved.username };
-
-				setUsers((current) => current.map((one) => (one.id === saved.id ? renamed : one)));
-				setEditing(renamed);
+				keep({ ...row, username: saved.username });
 				if (saved.id === me?.id) updateUser(saved);
+			}
+
+			if (roleId !== null) {
+				keep(await apiFetch<UserSummary>(`/users/${user.id}/role`, {
+					method: 'PATCH',
+					body: { role_id: roleId },
+					auth: true,
+				}));
 			}
 
 			if (password !== null) {
@@ -353,15 +343,7 @@ function Users() {
 
 									<TableCell className="text-ink">{user.username}</TableCell>
 
-									<TableCell>
-										<RoleMenu
-											user={user}
-											roles={roles}
-											mine={user.id === me?.id}
-											changing={changing === user.id}
-											onChange={(roleId) => void changeRole(user.id, roleId)}
-										/>
-									</TableCell>
+									<TableCell className="text-ink-muted">{user.role.name.toLowerCase()}</TableCell>
 
 									<TableCell className="text-ink-muted">{formatStamp(user.date_created)}</TableCell>
 
@@ -483,12 +465,13 @@ function Users() {
 				key={`edit-${editSession}`}
 				user={editing}
 				mine={editing !== null && editing.id === me?.id}
+				roles={roles}
 				open={editOpen}
 				saving={editSaving}
 				error={editError}
 				onOpenChange={setEditOpen}
-				onSave={(username, password) => {
-					if (editing !== null) void editUser(editing, username, password);
+				onSave={(edit) => {
+					if (editing !== null) void editUser(editing, edit);
 				}}
 			/>
 		</div>

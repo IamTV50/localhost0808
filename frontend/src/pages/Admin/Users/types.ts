@@ -15,23 +15,21 @@ export type AddUserDialogProps = {
 	onSave: (username: string, password: string, roleId: number) => void;
 };
 
+/** What the edit dialog asks for; null leaves that field as it is. */
+export type UserEdit = {
+	username: string | null;
+	password: string | null;
+	roleId: number | null;
+};
+
 export type EditUserDialogProps = {
 	user: UserSummary | null;
-	/** Your own row: the confirmation warns that the change lands on your own account. */
+	/** Your own row: the role is shown and not offered, and the confirmation warns that the change lands on your own account. */
 	mine: boolean;
+	roles: Role[];
 	open: boolean;
 	saving: boolean;
 	error: string | null;
 	onOpenChange: (open: boolean) => void;
-	/** null leaves that field as it is. */
-	onSave: (username: string | null, password: string | null) => void;
-};
-
-export type RoleMenuProps = {
-	user: UserSummary;
-	roles: Role[];
-	/** Your own row: the api refuses changing your own role, so it is shown and not offered. */
-	mine: boolean;
-	changing: boolean;
-	onChange: (roleId: number) => void;
+	onSave: (edit: UserEdit) => void;
 };

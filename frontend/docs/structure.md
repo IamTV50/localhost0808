@@ -229,9 +229,10 @@ pages.
 `Admin/Users` is the first nested folder. Its routes sit under `RequireAdmin` and the nav draws the
 admin group only for an admin (`admin: true` in `nav.ts`), but what keeps a guest out is that every
 endpoint the page calls answers a guest with a 403. Its table adds a user with a role, deletes a
-selection, changes another user's role from the role column, and edits a row's username and resets
-its password from a dialog behind the row's `edit` item, with a confirmation that warns when the row
-is your own. The reset asks for no current password, because the admin does not know it. `User` renames and repasswords
+selection, and changes a row's username, role and password from a dialog behind the row's `edit`
+item. Every change there passes a confirmation, which warns in red when the row is your own; your
+own role is shown and not offered, because the api refuses it. The password is a reset and asks for
+no current one, because the admin does not know it. `User` renames and repasswords
 your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
 answers an id that does not exist, so the page shows "user not found" for both.
 

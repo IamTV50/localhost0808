@@ -22,6 +22,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
@@ -32,9 +33,11 @@ import {
 } from '@/validation';
 import type { EditUserDialogProps } from '../../types';
 
-function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave }: EditUserDialogProps) {
+function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, onSave }: EditUserDialogProps) {
 	const [username, setUsername] = useState(user?.username ?? '');
 	const [password, setPassword] = useState('');
+	// A string because radix's select only holds strings; it becomes the id again on the way out.
+	const [roleId, setRoleId] = useState(user === null ? '' : String(user.role.id));
 	const [confirming, setConfirming] = useState(false);
 
 	const trimmed = username.trim();
@@ -42,7 +45,10 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 	const wordFault = password.length === 0 ? null : passwordFault(password);
 	const renaming = trimmed.length > 0 && trimmed !== user?.username;
 	const resetting = password.length > 0;
-	const complete = (renaming || resetting) && nameFault === null && wordFault === null;
+	// Your own role is never offered: the api refuses it, which is also what keeps an admin alive.
+	const reroling = !mine && roleId !== '' && Number(roleId) !== user?.role.id;
+	const newRole = roles.find((role) => role.id === Number(roleId))?.name.toLowerCase();
+	const complete = (renaming || resetting || reroling) && nameFault === null && wordFault === null;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -50,8 +56,8 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 				<DialogHeader>
 					<DialogTitle>edit user</DialogTitle>
 					<DialogDescription>
-						a new username, a new password, or both. the password is a reset: no current one is
-						asked for, so hand the new one over and changing it is on them.
+						a new username, role or password. the password is a reset: no current one is asked
+						for, so hand the new one over and changing it is on them.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -67,6 +73,22 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 						disabled={saving}
 						onChange={(event) => setUsername(event.target.value)}
 					/>
+
+					<Select value={roleId} onValueChange={setRoleId} disabled={saving || mine}>
+						<SelectTrigger aria-label="role">
+							<SelectValue placeholder="role" />
+						</SelectTrigger>
+
+						<SelectContent>
+							{roles.map((role) => (
+								<SelectItem key={role.id} value={String(role.id)}>
+									{role.name.toLowerCase()}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+
+					{mine && <p className="text-meta text-ink-muted">your own role is not yours to change.</p>}
 
 					<Input
 						type="password"
@@ -116,6 +138,14 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 									<span className="text-ink underline underline-offset-2">{trimmed}</span>.{' '}
 								</>
 							)}
+							{reroling && (
+								<>
+									the role{' '}
+									<span className="text-ink underline underline-offset-2">{user?.role.name.toLowerCase()}</span>
+									{' '}becomes{' '}
+									<span className="text-ink underline underline-offset-2">{newRole}</span>.{' '}
+								</>
+							)}
 							{resetting && (
 								'the old password stops working the moment this one takes. a session already signed in keeps running until its token expires. '
 							)}
@@ -132,7 +162,11 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 						<AlertDialogCancel>cancel</AlertDialogCancel>
 
 						<AlertDialogAction
-							onClick={() => onSave(renaming ? trimmed : null, resetting ? password : null)}
+							onClick={() => onSave({
+								username: renaming ? trimmed : null,
+								password: resetting ? password : null,
+								roleId: reroling ? Number(roleId) : null,
+							})}
 						>
 							save
 						</AlertDialogAction>
