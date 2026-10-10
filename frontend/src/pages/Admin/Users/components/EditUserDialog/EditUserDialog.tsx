@@ -120,7 +120,7 @@ function EditUserDialog({ user, mine, open, saving, error, onOpenChange, onSave 
 								'the old password stops working the moment this one takes. a session already signed in keeps running until its token expires. '
 							)}
 							{mine && (
-								<span className="text-ink">
+								<span className="text-danger">
 									this is your own account: you are changing your own
 									{renaming && resetting ? ' username and password' : renaming ? ' username' : ' password'}.
 								</span>
