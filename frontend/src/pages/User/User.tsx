@@ -37,7 +37,7 @@ function message(error: unknown): string {
 function User() {
 	// The route cannot match without it; the default is only what the types need.
 	const { userId = '' } = useParams();
-	const { user: me, updateUser } = useAuth();
+	const { updateUser } = useAuth();
 
 	// One state rather than three: it carries which id it answers for, so a different id in the url reads as loading again.
 	const [loaded, setLoaded] = useState<LoadedUser | null>(null);
@@ -93,7 +93,6 @@ function User() {
 		);
 	}
 
-	const mine = me?.id === user.id;
 	const trimmed = username.trim();
 	const nameFault = trimmed.length === 0 ? null : usernameFault(trimmed);
 	const newFault = password.length === 0 ? null : passwordFault(password);
@@ -125,7 +124,7 @@ function User() {
 
 			setLoaded({ userId, user: { ...account, username: saved.username }, error: null });
 			setUsername(saved.username);
-			// Only your own account can be renamed, so the identity behind the session is always the one that just changed.
+			// The api only ever answers with your own account, so the identity behind the session is always the one that just changed.
 			updateUser(saved);
 			toast('username saved.');
 		} catch (error: unknown) {
@@ -165,99 +164,89 @@ function User() {
 				<p className="text-meta text-ink-faint">created {formatStamp(user.date_created)}</p>
 			</div>
 
-			{!mine && (
-				<p className="text-ink-muted">
-					this account is not yours, so nothing here is yours to change.
-				</p>
-			)}
+			<div className="flex flex-col gap-3">
+				<Input
+					type="text"
+					name="username"
+					placeholder="username"
+					autoComplete="username"
+					minLength={USERNAME_MIN}
+					maxLength={USERNAME_MAX}
+					value={username}
+					disabled={saving !== null}
+					onChange={(event) => setUsername(event.target.value)}
+				/>
 
-			{mine && (
-				<>
-					<div className="flex flex-col gap-3">
-						<Input
-							type="text"
-							name="username"
-							placeholder="username"
-							autoComplete="username"
-							minLength={USERNAME_MIN}
-							maxLength={USERNAME_MAX}
-							value={username}
-							disabled={saving !== null}
-							onChange={(event) => setUsername(event.target.value)}
-						/>
+				{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
 
-						{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
+				{usernameError !== null && <p className="text-meta text-danger">{usernameError}</p>}
 
-						{usernameError !== null && <p className="text-meta text-danger">{usernameError}</p>}
+				<Button
+					className="mt-3 w-full"
+					type="button"
+					disabled={!renameable}
+					onClick={() => setConfirmUsername(true)}
+				>
+					{saving === 'username'
+						? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+						: 'save new username'}
+				</Button>
+			</div>
 
-						<Button
-							className="mt-3 w-full"
-							type="button"
-							disabled={!renameable}
-							onClick={() => setConfirmUsername(true)}
-						>
-							{saving === 'username'
-								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
-								: 'save new username'}
-						</Button>
-					</div>
+			<div className="flex flex-col gap-3">
+				<Input
+					type="password"
+					name="current-password"
+					placeholder="current password"
+					autoComplete="current-password"
+					minLength={PASSWORD_MIN}
+					maxLength={PASSWORD_MAX}
+					value={current}
+					disabled={saving !== null}
+					onChange={(event) => setCurrent(event.target.value)}
+				/>
 
-					<div className="flex flex-col gap-3">
-						<Input
-							type="password"
-							name="current-password"
-							placeholder="current password"
-							autoComplete="current-password"
-							minLength={PASSWORD_MIN}
-							maxLength={PASSWORD_MAX}
-							value={current}
-							disabled={saving !== null}
-							onChange={(event) => setCurrent(event.target.value)}
-						/>
+				<Input
+					type="password"
+					name="new-password"
+					placeholder="new password"
+					autoComplete="new-password"
+					minLength={PASSWORD_MIN}
+					maxLength={PASSWORD_MAX}
+					value={password}
+					disabled={saving !== null}
+					onChange={(event) => setPassword(event.target.value)}
+				/>
 
-						<Input
-							type="password"
-							name="new-password"
-							placeholder="new password"
-							autoComplete="new-password"
-							minLength={PASSWORD_MIN}
-							maxLength={PASSWORD_MAX}
-							value={password}
-							disabled={saving !== null}
-							onChange={(event) => setPassword(event.target.value)}
-						/>
+				<Input
+					type="password"
+					name="repeat-password"
+					placeholder="repeat new password"
+					autoComplete="new-password"
+					minLength={PASSWORD_MIN}
+					maxLength={PASSWORD_MAX}
+					value={repeated}
+					disabled={saving !== null}
+					onChange={(event) => setRepeated(event.target.value)}
+				/>
 
-						<Input
-							type="password"
-							name="repeat-password"
-							placeholder="repeat new password"
-							autoComplete="new-password"
-							minLength={PASSWORD_MIN}
-							maxLength={PASSWORD_MAX}
-							value={repeated}
-							disabled={saving !== null}
-							onChange={(event) => setRepeated(event.target.value)}
-						/>
+				{newFault !== null && <p className="text-meta text-danger">{newFault}</p>}
 
-						{newFault !== null && <p className="text-meta text-danger">{newFault}</p>}
+				{mismatched && <p className="text-meta text-danger">the two passwords are not the same.</p>}
 
-						{mismatched && <p className="text-meta text-danger">the two passwords are not the same.</p>}
+				{passwordError !== null && <p className="text-meta text-danger">{passwordError}</p>}
 
-						{passwordError !== null && <p className="text-meta text-danger">{passwordError}</p>}
-
-						<Button
-							className="mt-3 w-full"
-							type="button"
-							disabled={!changeable}
-							onClick={() => setConfirmPassword(true)}
-						>
-							{saving === 'password'
-								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
-								: 'change password'}
-						</Button>
-					</div>
-				</>
-			)}
+				<Button
+					className="mt-3 w-full"
+					type="button"
+					disabled={!changeable}
+					onClick={() => setConfirmPassword(true)}
+				>
+					{saving === 'password'
+						? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+						: 'change password'}
+				</Button>
+			</div>
 
 			<AlertDialog open={confirmUsername} onOpenChange={setConfirmUsername}>
 				<AlertDialogContent>

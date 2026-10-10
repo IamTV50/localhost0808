@@ -230,8 +230,8 @@ pages.
 admin group only for an admin (`admin: true` in `nav.ts`), but what keeps a guest out is that every
 endpoint the page calls answers a guest with a 403. Its table adds a user with a role, deletes a
 selection, changes another user's role from the role column, and links each row to that account. `User` renames and repasswords
-your own account and renders anybody else read only, because the api answers a patch to somebody
-else with a 403.
+your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
+answers an id that does not exist, so the page shows "user not found" for both.
 
 ## Talking to the backend
 
