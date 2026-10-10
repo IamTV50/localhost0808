@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/useAuth';
+import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
@@ -49,6 +50,7 @@ function Login() {
 	return (
 		<main className="relative flex h-full items-center justify-center p-6">
 			<BackButton to="/" />
+			<ThemeToggle className="absolute top-6 right-6" />
 
 			<form className="flex w-full max-w-80 flex-col gap-3" onSubmit={handleSubmit}>
 				<Input

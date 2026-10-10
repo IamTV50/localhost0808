@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import LocalhostLink from '@/components/LocalhostLink/LocalhostLink';
+import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
 import type { VisitorAddress } from './types';
@@ -25,7 +26,9 @@ function Index() {
 	}, []);
 
 	return (
-		<main className="flex h-full flex-col items-center justify-center p-6 text-center [&>*]:max-w-[34rem]">
+		<main className="relative flex h-full flex-col items-center justify-center p-6 text-center [&>*]:max-w-[34rem]">
+			<ThemeToggle className="absolute top-6 right-6" />
+
 			<h1 className="mb-[0.4rem] text-[clamp(1.25rem,6vw,1.875rem)] leading-[1.45] font-normal break-words">
 				Did you mean <span className="text-accent-blue">localhost</span><span className="text-accent-rust">:8080</span>?
 			</h1>
