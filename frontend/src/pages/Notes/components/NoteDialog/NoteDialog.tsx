@@ -194,9 +194,9 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					<AlertDialogFooter>
 						<AlertDialogCancel>keep editing</AlertDialogCancel>
 
-						{/* Discarding is a loss, so it carries --danger; bordered rather than filled because saving is the likelier answer and stays the only filled button here. */}
+						{/* Discarding is a loss, so hover turns it --danger; at rest it is the ordinary bordered button, because saving is the likelier answer and stays the only filled button here. */}
 						<AlertDialogAction
-							className="border-danger text-danger transition-[border-color,color] hover:border-danger-hover hover:text-danger-hover"
+							className="transition-[border-color,color] hover:border-danger-hover hover:text-danger-hover"
 							variant="outline"
 							onClick={() => {
 								setConfirmClose(false);

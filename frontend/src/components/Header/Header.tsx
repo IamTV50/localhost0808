@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { TextAlignJustify, X, ChevronDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import type { HeaderProps } from '@/types';
 import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { useLocation } from 'react-router';
@@ -75,6 +76,8 @@ function Header({ navOpen, onToggleNav }: HeaderProps) {
 					})}
 				</BreadcrumbList>
 			</Breadcrumb>
+
+			<ThemeToggle className="ml-auto" />
 		</header>
 	);
 }

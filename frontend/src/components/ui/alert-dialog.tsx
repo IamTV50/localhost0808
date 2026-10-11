@@ -24,7 +24,7 @@ function AlertDialogOverlay({ className, ...props }: ComponentProps<typeof Alert
 	return (
 		<AlertDialogPrimitive.Overlay
 			data-slot="alert-dialog-overlay"
-			className={cn('fixed inset-0 z-50 bg-ink/40', className)}
+			className={cn('fixed inset-0 z-50 bg-scrim', className)}
 			{...props}
 		/>
 	);
@@ -96,8 +96,8 @@ function AlertDialogAction({
 	...props
 }: ComponentProps<typeof AlertDialogPrimitive.Action> & Pick<ComponentProps<typeof Button>, 'variant' | 'size'>) {
 	return (
-		<Button variant={variant} size={size} asChild>
-			<AlertDialogPrimitive.Action data-slot="alert-dialog-action" className={cn(className)} {...props} />
+		<Button className={className} variant={variant} size={size} asChild>
+			<AlertDialogPrimitive.Action data-slot="alert-dialog-action" {...props} />
 		</Button>
 	);
 }
@@ -110,8 +110,8 @@ function AlertDialogCancel({
 }: ComponentProps<typeof AlertDialogPrimitive.Cancel> & Pick<ComponentProps<typeof Button>, 'variant' | 'size'>) {
 	// Bordered, not borderless: a dismiss is a low-profile button, and a button keeps its box.
 	return (
-		<Button variant={variant} size={size} asChild>
-			<AlertDialogPrimitive.Cancel data-slot="alert-dialog-cancel" className={cn(className)} {...props} />
+		<Button className={className} variant={variant} size={size} asChild>
+			<AlertDialogPrimitive.Cancel data-slot="alert-dialog-cancel" {...props} />
 		</Button>
 	);
 }

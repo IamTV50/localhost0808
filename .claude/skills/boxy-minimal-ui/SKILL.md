@@ -45,7 +45,7 @@ input, a loading spinner. Those stay round.
   interactive or containing input.
 - **No `box-shadow`.** Strip shadcn's `shadow-sm` / `shadow-md` from card, dialog, popover, dropdown,
   and select. Floating surfaces sit on `--paper-raised` with a `--line-strong` border instead.
-- No gradients, no blur, no glass. An overlay is `--ink` at 40% opacity, flat.
+- No gradients, no blur, no glass. An overlay is `--scrim`, flat.
 - Adjacent items in a list share one border rather than each carrying their own — collapse it, or
   use a single divider between rows.
 
@@ -65,7 +65,7 @@ input, a loading spinner. Those stay round.
 **A button keeps its box.** There are three shapes and the choice between them is not a matter of
 taste:
 
-- **Filled — the default.** `--ink` fill, `--paper` label, 1px border. This is what a button looks
+- **Filled — the default.** `--fill` fill, `--fill-ink` label, 1px `--fill-line` border. This is what a button looks
   like unless something says otherwise: the submit, the confirming action of a dialog, the primary
   control of a page.
 - **Bordered — the low-profile one.** Transparent fill, 1px `--line-strong` border, `--ink` label.

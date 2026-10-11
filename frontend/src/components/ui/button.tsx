@@ -14,7 +14,7 @@ const buttonVariants = cva(
 		variants: {
 			variant: {
 				default:
-					'border-ink bg-ink text-paper hover:opacity-85 disabled:border-line-strong disabled:bg-paper-sunken disabled:text-ink-faint disabled:hover:opacity-100',
+					'border-fill-line bg-fill text-fill-ink hover:opacity-85 disabled:border-line-strong disabled:bg-paper-sunken disabled:text-ink-faint disabled:hover:opacity-100',
 				outline:
 					'border-line-strong bg-transparent text-ink transition-[border-color] hover:border-ink disabled:border-line-strong disabled:bg-paper-sunken disabled:text-ink-faint disabled:hover:border-line-strong',
 				ghost:

@@ -58,7 +58,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 	return (
 		<>
 			<button
-				className="absolute inset-0 z-10 bg-ink/40"
+				className="absolute inset-0 z-10 bg-scrim"
 				type="button"
 				onClick={onClose}
 				aria-label="close navigation"
@@ -115,7 +115,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 
 					{/* The palette hovers filled controls with opacity, not a new fill; logging out is worth the exception. */}
 					<Button
-						className="col-start-2 transition-[background-color,border-color] hover:border-danger hover:bg-danger hover:opacity-100"
+						className="col-start-2 transition-[background-color,border-color] hover:border-danger hover:bg-danger hover:text-paper hover:opacity-100"
 						type="button"
 						onClick={handleLogout}
 					>
