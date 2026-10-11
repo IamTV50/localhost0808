@@ -45,32 +45,32 @@
 
 .dark,
 [data-theme="dark"] {
-	--paper: #1f1f1d;
-	--paper-raised: #2a2a27;
-	--paper-sunken: #3d3c37;
+	--paper: #212428;
+	--paper-raised: #282b31;
+	--paper-sunken: #32363e;
 
-	--line: #35342f;
-	--line-strong: #4d4c46;
+	--line: #2f3239;
+	--line-strong: #3f434c;
 
-	--ink: #e6e4df;
-	--ink-muted: #8f8d88;
-	--ink-faint: #6b6963;
+	--ink: #d6dce2;
+	--ink-muted: #88919c;
+	--ink-faint: #5e636f;
 
-	--accent-blue: #8f86e8;
-	--accent-rust: #d1743f;
+	--accent-blue: #53aae6;
+	--accent-rust: #de7d2e;
 
-	--danger: #e0685c;
-	--danger-hover: #ef8478;
+	--danger: #e95f50;
+	--danger-hover: #f07c6f;
 
-	--success: #8fbf78;
+	--success: #43c390;
 
-	/* A raised graphite step rather than the light ink inverted into a bright chip. */
-	--fill: #4a4943;
+	/* A raised slate step rather than the light ink inverted into a bright chip. */
+	--fill: #3c414a;
 	--fill-ink: var(--ink);
-	--fill-line: var(--line-strong);
+	--fill-line: #4c515c;
 
 	/* Dims the page; ink at 40% would wash a dark page out instead. */
-	--scrim: rgb(16 16 15 / 0.6);
+	--scrim: rgb(11 12 14 / 0.7);
 
 	color-scheme: dark;
 }

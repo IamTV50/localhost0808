@@ -51,44 +51,48 @@ The interface is quiet by default; color appears only where it carries meaning.
 
 ## Dark tokens
 
-Graphite, not charcoal — the background keeps a warm cast so it reads as the same product as the
-paper theme. Accents are the same hues lifted in lightness; the raw light values go muddy on dark.
+Cool slate, halfway between Discord's chat grey and Bearded Theme's Black & Diamond: darker than
+the one, softer than the other, with a slight blue cast. The light theme stays warm paper; dark is a
+deliberate second room, not the same paper turned over. Every surface, line and text step is that
+midpoint, and so is each accent — blue is Discord's blurple mixed with Diamond's cyan, which lands on
+a sky blue, and rust, danger and success are each theme's own hue averaged. The raw light accents go
+muddy on dark, so none of them carry over.
 
 ```css
 .dark, [data-theme="dark"] {
-  --paper:        #1f1f1d;
-  --paper-raised: #2a2a27;
-  --paper-sunken: #3d3c37;
+  --paper:        #212428;
+  --paper-raised: #282b31;
+  --paper-sunken: #32363e;
 
-  --line:         #35342f;
-  --line-strong:  #4d4c46;
+  --line:         #2f3239;
+  --line-strong:  #3f434c;
 
-  --ink:          #e6e4df;
-  --ink-muted:    #8f8d88;
-  --ink-faint:    #6b6963;
+  --ink:          #d6dce2;
+  --ink-muted:    #88919c;
+  --ink-faint:    #5e636f;
 
-  --accent-blue:  #8f86e8;
-  --accent-rust:  #d1743f;
+  --accent-blue:  #53aae6;
+  --accent-rust:  #de7d2e;
 
-  --danger:       #e0685c;
-  --danger-hover: #ef8478;
+  --danger:       #e95f50;
+  --danger-hover: #f07c6f;
 
-  --success:      #8fbf78;
+  --success:      #43c390;
 
-  --fill:         #4a4943;
+  --fill:         #3c414a;
   --fill-ink:     var(--ink);
-  --fill-line:    var(--line-strong);
+  --fill-line:    #4c515c;
 
-  --scrim:        rgb(16 16 15 / 0.6);
+  --scrim:        rgb(11 12 14 / 0.7);
 }
 ```
 
-Dark-mode notes: `--ink-muted` is shared across both themes and is the one token that carries over
-unchanged. Dark is not the light theme inverted: a primary control fills with `--fill`, which in
-light is `--ink` and in dark is a raised graphite step labelled with `--ink`, so nothing on the page
-becomes a bright block. Elevation still comes from lighter surfaces, never from a light fill. The
-scrim dims in both themes; `--ink` at 40% would wash a dark page out. Destructive fills need `--paper` as the label in light and `--paper` in dark
-too — never `--ink` on `--danger`.
+Dark-mode notes: no token carries over unchanged. Dark is not the light theme inverted: a primary
+control fills with `--fill`, which in light is `--ink` and in dark is a raised slate step labelled
+with `--ink` and edged a step lighter, so nothing on the page becomes a bright block. Elevation still
+comes from lighter surfaces, never from a light fill. The scrim dims in both themes; `--ink` at 40%
+would wash a dark page out. Destructive fills need `--paper` as the label in light and `--paper` in
+dark too — never `--ink` on `--danger`.
 
 ## Type
 
