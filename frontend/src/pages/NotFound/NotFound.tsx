@@ -24,7 +24,7 @@ function NotFound() {
 			<p className="mb-10 text-body text-ink-muted">the domain is a typo. the path is on you.</p>
 
 			<Button asChild size="wide">
-				<NavLink to="/home">cd /</NavLink>
+				<NavLink to="/">cd /</NavLink>
 			</Button>
 
 			<LocalhostLink className="mt-14" path={pathname} />
