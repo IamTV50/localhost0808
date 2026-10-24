@@ -65,7 +65,8 @@ The box was hardened before anything ran on it:
 - **2 GB of swap**, persisted in `/etc/fstab`, with `vm.swappiness=10`. Nothing depends on it now that images
   build in CI.
 - **Docker comes from Docker's own apt repo**, for the compose plugin, and is enabled at boot. All three
-  services are `restart: unless-stopped`.
+  services are `restart: unless-stopped`. The box has come back from a host outage at netcup on its own,
+  with nothing started by hand.
 
 The box keeps its IPv4 address, though an IPv6-only box would have cost slightly less. Neither `github.com`
 nor `ghcr.io` publishes an AAAA record, so an IPv6-only server cannot clone the repo or pull an image without
@@ -346,8 +347,8 @@ docker image prune -f                 # reclaim disk after a few deploys
 
 Logs are json-file, capped at 10 MB x 3 per service, so they cannot fill the disk. The box authenticates to
 ghcr through `docker login`, which is stored in `~/.docker/config.json`, using a classic PAT scoped to
-`read:packages` only. Classic rather than fine-grained, because ghcr's fine-grained support fails as a
-confusing 403.
+`read:packages` only, with no expiry. Classic rather than fine-grained, because ghcr's fine-grained support
+fails as a confusing 403.
 
 ## Rebuilding the box
 
@@ -630,13 +631,13 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 
 **Still to do**
 
-- **The reboot test has not been run.** Everything it depends on is in place: docker is enabled at boot,
-  every service has `restart: unless-stopped`, and the swap line is in `/etc/fstab`. But it has not been
-  tried.
-- **The checkout on the box authenticates with a classic `repo` token**, which can also write to the repo.
-  A read-only deploy key on the repo is the tighter option. Once the repo is public, neither is needed.
-  The ghcr packages have their own visibility setting, so the `read:packages` login stays until they are made
-  public too.
+- **The checkout on the box pulls with an ssh key on the GitHub account**, which can push to every repo
+  the account can. A rebuilt box gets a read-only deploy key instead (step 7 of the
+  [initial VPS setup](#initial-vps-setup)). To move this box over, delete its key from the account's
+  *SSH and GPG keys*, add the same `.pub` under the repo's *Deploy keys* with write access off, and check
+  that `ssh -T git@github.com` now names the repo. Once the repo is public, an https remote needs no
+  credential at all. The ghcr packages have their own visibility setting, so the `read:packages` login stays
+  until they are made public too.
 
 **Known weak spots**
 
@@ -650,8 +651,8 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
   run one script and nothing more.
 - A private repo gets 500 MB of ghcr storage and 1 GB/month of pull bandwidth on the free plan. Layer reuse
   keeps both small, and `build-and-publish.yml` prunes untagged versions, but nothing watches the quota.
-- The PATs expire, and nothing warns you. The symptom is a `docker compose pull` or `git pull` that suddenly
-  401s, which turns the deploy red.
+- Neither the ghcr PAT nor the checkout's ssh key expires. Nothing breaks on a date, and a leaked copy of
+  either keeps working until it is revoked on GitHub.
 - `cloudflare/cloudflared:latest` is unpinned, so a `docker compose pull` can change it underneath you.
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a digest, but it is not `latest`.
