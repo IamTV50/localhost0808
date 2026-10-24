@@ -82,7 +82,7 @@ not worth trusting blindly.
   first, or the tag moved and the local image did not. That is now a property of the command rather than
   of a deploy, which does both from the runner.
 - A deploy now needs the vps to be logged in to ghcr. That is one `docker login` whose credentials live in
-  `~/.docker/config.json`, and a PAT that expires and will one day need replacing.
+  `~/.docker/config.json`, and a classic PAT with no expiry, which needs replacing only if it leaks.
 - Merging to `production` is now the publish trigger, so that branch stops being a bookmark and starts
   being a release. `checks.yml` gates it - lint, typecheck, build, and the migration-head check run before
   any image is pushed.

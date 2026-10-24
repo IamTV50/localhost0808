@@ -4,9 +4,10 @@ The site is live at `https://localhost0808.com`: a single VPS behind a Cloudflar
 GitHub Actions, Postgres on Neon. A merge to `production` builds, smoke-tests and ships with no person in the
 loop. Changing the environment is the one deliberate exception, and it takes an ssh session.
 
-This file covers how the deployment is built and why. The box's address and its deploy user are not in this
-repo, which is public. They live in the four repo secrets and in an unversioned setup log, which records every
-command that was run with its real values. Where a command below needs them, it says `<deploy-user>@<vps>`.
+This file covers how the deployment is built and why, and every command that set the box up. The box's
+address and its deploy user are not in this repo. They live in the `VPS_HOST` and `VPS_USER` repo secrets.
+Where a command below needs them, it says `<deploy-user>@<vps-ip>`, and `<github-user>` is the account that owns
+the repo.
 
 ## Contents
 
@@ -24,6 +25,8 @@ command that was run with its real values. Where a command below needs them, it 
 - [Rolling back](#rolling-back)
 - [Day-to-day on the box](#day-to-day-on-the-box)
 - [Rebuilding the box](#rebuilding-the-box)
+- [Initial VPS setup](#initial-vps-setup)
+  - [Another machine](#another-machine)
 - [The visitor IP on the index page](#the-visitor-ip-on-the-index-page)
 - [Open items and debt](#open-items-and-debt)
 
@@ -62,7 +65,8 @@ The box was hardened before anything ran on it:
 - **2 GB of swap**, persisted in `/etc/fstab`, with `vm.swappiness=10`. Nothing depends on it now that images
   build in CI.
 - **Docker comes from Docker's own apt repo**, for the compose plugin, and is enabled at boot. All three
-  services are `restart: unless-stopped`.
+  services are `restart: unless-stopped`. The box has come back from a host outage at netcup on its own,
+  with nothing started by hand.
 
 The box keeps its IPv4 address, though an IPv6-only box would have cost slightly less. Neither `github.com`
 nor `ghcr.io` publishes an AAAA record, so an IPv6-only server cannot clone the repo or pull an image without
@@ -84,7 +88,7 @@ browser
 
 There is nothing to firewall beyond ssh. cloudflared dials out to Cloudflare and the tunnel runs over that
 connection, so no port is open to the internet. The only published port in compose is `127.0.0.1:8080:80`.
-It is bound to loopback and exists for local testing and for `ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps>`
+It is bound to loopback and exists for local testing and for `ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps-ip>`
 when something needs looking at on the server. The backend publishes nothing at all and is reachable only
 through caddy.
 
@@ -170,7 +174,7 @@ Four repo secrets, all set:
 | --- | --- |
 | `VPS_HOST` | the address the runner dials |
 | `VPS_USER` | the deploy user |
-| `VPS_SSH_KEY` | the private half of a key used only by the deploy, and nothing that is also on a laptop |
+| `VPS_SSH_KEY` | the private half of a key used only by the deploy, and nothing that is also on your machine |
 | `VPS_KNOWN_HOSTS` | the box's host keys, so the job cannot be steered at whatever else answers on that address |
 
 The key was generated on the box, its public half was appended to `authorized_keys`, and the private file was
@@ -182,13 +186,13 @@ ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/gha_deploy -N ""
 cat ~/.ssh/gha_deploy.pub >> ~/.ssh/authorized_keys
 cat ~/.ssh/gha_deploy            # into VPS_SSH_KEY, then rm ~/.ssh/gha_deploy
 
-ssh-keyscan <vps> 2>/dev/null    # into VPS_KNOWN_HOSTS
+ssh-keyscan <vps-ip> 2>/dev/null    # into VPS_KNOWN_HOSTS
 ```
 
-Run `ssh-keyscan` on the box itself, not from a laptop. Nothing else can answer that way, and Git Bash's
+Run `ssh-keyscan` on the box itself, not from your machine. Nothing else can answer that way, and Git Bash's
 `ssh-keyscan` is too old to negotiate with an OpenSSH 10 server. It fails with
 `choose_kex: unsupported KEX method` and prints no keys. Compare
-`ssh-keyscan <vps> 2>/dev/null | ssh-keygen -lf -` against
+`ssh-keyscan <vps-ip> 2>/dev/null | ssh-keygen -lf -` against
 `for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done` before pasting.
 
 The host key is pinned rather than accepted blindly, and the deploy job runs with `permissions: {}`: secrets
@@ -208,7 +212,7 @@ changes are rare, so the price is an ssh session when one happens.
 ### Changing an env value
 
 ```sh
-ssh <deploy-user>@<vps>
+ssh <deploy-user>@<vps-ip>
 cd ~/localhost0808
 nano .env
 docker compose pull
@@ -343,45 +347,257 @@ docker image prune -f                 # reclaim disk after a few deploys
 
 Logs are json-file, capped at 10 MB x 3 per service, so they cannot fill the disk. The box authenticates to
 ghcr through `docker login`, which is stored in `~/.docker/config.json`, using a classic PAT scoped to
-`read:packages` only. Classic rather than fine-grained, because ghcr's fine-grained support fails as a
-confusing 403.
+`read:packages` only, with no expiry. Classic rather than fine-grained, because ghcr's fine-grained support
+fails as a confusing 403.
 
 ## Rebuilding the box
 
 Moving to another provider, upgrading to a bigger box, or recovering from a factory reset all mean
 rebuilding the server. Almost nothing about it is specific to the server. The domain, the Cloudflare zone,
-the tunnel and its route, the registry, the images, the database and the PATs all live elsewhere and come
+the tunnel and its route, the registry, the images, the database and the ghcr PAT all live elsewhere and come
 back unchanged. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
 `TUNNEL_TOKEN` into the new box's `.env`, and the old connector drops off as the new one registers. Nothing
 in DNS changes, so there is no propagation to wait for.
 
-What has to be redone:
+What has to be redone is the [initial VPS setup](#initial-vps-setup), from the top. Two of its steps change
+something on GitHub: step 7 adds a deploy key to the repo, and step 10 replaces the runner's secrets. Remove
+the old box's key from GitHub once the new one pulls.
 
-1. **ssh key first, on the laptop.** netcup authenticates the first root login with a password. Check
-   `ls ~/.ssh/id_*.pub` before assuming a key exists. Skipping this check caused the one lockout.
-2. **First login as root**, change the emailed password, and
-   `apt install -y sudo git ufw unattended-upgrades ca-certificates curl`, because Debian minimal ships none
-   of them. Install `sudo` before disabling root.
-3. **Create the deploy user** in `sudo`, and paste the public key into its `authorized_keys`. `.ssh` must be
-   `700` and the file `600`, because sshd silently ignores a key file others can read. `ssh-copy-id` will
-   not work, because it needs the password auth that is about to go. Prove the new login and `sudo whoami`
-   in a second terminal.
-4. **Harden ssh** with the drop-in above, run `sshd -t`, then `systemctl restart ssh`. Keep the root session
-   open until a third terminal has logged in as the new user.
-5. **ufw**: `allow OpenSSH` *before* `enable`. **unattended-upgrades**, **swap**.
-6. **Docker** from `download.docker.com/linux/debian`, `usermod -aG docker`, `systemctl enable --now docker`.
-   Then log out of ssh entirely, because group membership is only read at login.
-7. **Clone, log in to ghcr, configure**: clone the repo, `git checkout production`, run `docker login ghcr.io`
-   with the `read:packages` PAT, then
-   `cp .env.template .env && chmod 600 .env`. Fill it in with `openssl rand -hex 32` for `JWT_SECRET_TOKEN`,
-   which must be at least 32 characters.
-8. **Generate a new deploy key and new host keys**, then update `VPS_HOST`, `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS`
-   (and `VPS_USER` if it changed), as in [What the runner needs](#what-the-runner-needs).
-9. Run **`docker compose pull && docker compose up -d --wait`**. Then do the checks in
-   [Checking it worked](#checking-it-worked), and `sudo reboot` to prove it comes back on its own.
+## Initial VPS setup
 
-The full record, with every command, its real values and the two places it went wrong, is in the
-unversioned setup log.
+Every command run on the box, in order, from the first root login to the site answering through the tunnel.
+It assumes the domain, the Cloudflare zone and the tunnel already exist. They are one-time, they live off the
+box, and a rebuild does not touch them. Starting from no domain means doing those first, as described in
+[How traffic arrives](#how-traffic-arrives): a Cloudflare zone on the Free plan, Porkbun's nameservers pointed
+at it, and the tunnel's one published application. Two steps differ from what the first setup ran, and say
+so.
+
+**1. An ssh key, on your machine, first.** netcup authenticates the first root login with a password, so
+there is no key to log in with until you make one. Check before assuming one exists. Skipping that check
+caused the one lockout.
+
+```sh
+ls ~/.ssh/id_*.pub                    # nothing listed means nothing exists
+ssh-keygen -t ed25519 -C "<deploy-user>@<machine>"
+cat ~/.ssh/id_ed25519.pub             # the public half, for step 3
+```
+
+Use the default path, with a passphrase. The fingerprints in netcup's welcome email are the box's host keys,
+for checking it on first connect. They are not your key.
+
+**2. First login, as root.**
+
+```sh
+ssh root@<vps-ip>
+passwd
+apt update && apt upgrade -y
+apt install -y sudo git ufw unattended-upgrades ca-certificates curl
+```
+
+The emailed password arrived in plaintext, so replace it with a generated one. ssh never uses it again, but
+it is the way into netcup's serial/VNC console after a lockout, so keep it somewhere. Debian minimal ships
+without `sudo`, `git`, `ufw` and `unattended-upgrades`, and `sudo` has to be in before root login goes.
+
+**3. The deploy user, and your key.** Still as root, pasting the line from step 1:
+
+```sh
+adduser <deploy-user>                 # the name fields can be blank
+usermod -aG sudo <deploy-user>
+mkdir -p /home/<deploy-user>/.ssh
+cat > /home/<deploy-user>/.ssh/authorized_keys <<'EOF'
+ssh-ed25519 AAAA... <deploy-user>@<machine>
+EOF
+chown -R <deploy-user>:<deploy-user> /home/<deploy-user>/.ssh
+chmod 700 /home/<deploy-user>/.ssh
+chmod 600 /home/<deploy-user>/.ssh/authorized_keys
+```
+
+`.ssh` must be `700` and the file `600`, because sshd silently ignores a key file others can read.
+`ssh-copy-id` does not work here, because it logs in with the password auth that step 4 turns off. Prove the
+login in a second terminal before going on:
+
+```sh
+ssh <deploy-user>@<vps-ip>
+whoami                                # <deploy-user>
+sudo whoami                           # root
+```
+
+**4. Close off root and password login**, with the drop-in from [Where it runs](#where-it-runs). Back in the
+root session:
+
+```sh
+cat > /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+EOF
+sshd -t                               # syntax check
+systemctl restart ssh
+```
+
+Keep the root session open until a third terminal has logged in as `<deploy-user>`. If that login fails, the
+open session is the only way to fix it short of netcup's console.
+
+**5. Firewall, updates, swap.** From here on, everything runs as `<deploy-user>` with `sudo`.
+
+```sh
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ufw status verbose
+
+sudo dpkg-reconfigure -plow unattended-upgrades      # a dialog; answer yes
+
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf
+sudo sysctl -p /etc/sysctl.d/99-swap.conf
+free -h                                              # a 2.0Gi swap row
+```
+
+`allow OpenSSH` comes *before* `enable`. The other way round, "deny incoming" applies to the session you are
+typing into. Use `tee`, not `>>`: your own shell performs the redirect before `sudo` starts, so
+`sudo echo ... >> /etc/fstab` fails with permission denied. The `/etc/fstab` line is what brings swap back
+after a reboot.
+
+**6. Docker**, from Docker's own repo for the compose plugin. The repo is `debian`, not `ubuntu`.
+
+```sh
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker <deploy-user>
+sudo systemctl enable --now docker
+cat /etc/apt/sources.list.d/docker.list      # ...linux/debian trixie stable
+```
+
+Then log out of ssh entirely and reconnect. Group membership is read at login, and a new shell inside the
+same session does not reread it.
+
+```sh
+docker compose version
+docker run --rm hello-world           # works without sudo
+systemctl is-enabled docker           # enabled, or nothing comes back after a reboot
+```
+
+**7. Clone, log in to ghcr, configure.** *Changed from the first setup:* that box cloned over https with a
+classic `repo` token, and it pulls today with an ssh key on the GitHub account. A rebuilt box gets a
+read-only deploy key on the repo instead. The key has no passphrase, because the deploy runs `git pull` with
+nobody there to type one. It goes at the default path, so git's ssh finds it without a config file.
+
+```sh
+ssh-keygen -t ed25519 -C "localhost0808-vps" -N ""
+cat ~/.ssh/id_ed25519.pub
+```
+
+Paste that line into the repo's *Settings -> Deploy keys -> Add deploy key*, with *Allow write access* off.
+Then:
+
+```sh
+ssh -T git@github.com                 # "Hi <github-user>/localhost0808!" - the repo, not the account
+git clone git@github.com:<github-user>/localhost0808.git
+cd localhost0808
+git checkout production
+```
+
+The first connection asks you to trust github.com's host key. Compare it against the fingerprints GitHub
+publishes in its docs before answering yes.
+
+```sh
+read -s GHCR_PAT                      # paste, enter: not echoed, not in history
+echo "$GHCR_PAT" | docker login ghcr.io -u <github-user> --password-stdin
+unset GHCR_PAT
+```
+
+This uses the `read:packages` PAT from [Day-to-day on the box](#day-to-day-on-the-box). The login lands in
+`~/.docker/config.json` and survives reboots.
+
+```sh
+cp .env.template .env && chmod 600 .env
+openssl rand -hex 32                  # for JWT_SECRET_TOKEN; the box has no node
+nano .env
+```
+
+`.env.template` explains each key. `DATABASE_URL` is Neon's `production` branch, `JWT_SECRET_TOKEN` is
+rejected if it is under 32 characters, `BEHIND_CLOUDFLARE` is `true`, and `TUNNEL_TOKEN` stays empty until
+step 9.
+
+A rebuild against the existing `production` branch already has its accounts. A fresh Neon branch has none, and
+`POST /api/users/register` needs a signed-in admin. So once step 8 has the backend up, make the first account
+with the script in [backend/docs/auth.md](../backend/docs/auth.md#registration-is-closed).
+
+**8. Start it without the tunnel, and look.** *Changed from the first setup:* there is no `alembic upgrade`
+step, because the backend migrates on start (see [Migrations](#migrations)).
+
+```sh
+docker compose pull backend frontend
+docker compose up -d backend frontend
+docker compose ps                     # both healthy within ~30s
+```
+
+A 401 on the pull means the `docker login` did not take, or the PAT lacks `read:packages`. cloudflared stays
+out, because it crash-loops on an empty `TUNNEL_TOKEN`. Then, from your machine:
+
+```sh
+ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps-ip>
+curl localhost:8080/api/health        # {"status":"ok"}
+curl localhost:8080/api/health/db     # {"status":"ok"}, or 503 if DATABASE_URL is wrong
+```
+
+Leave that session open and load `http://localhost:8080` on your machine. That is the real stack: caddy, the
+SPA, `/api` through to uvicorn, and uvicorn on Neon. The visitor IP on the index page means nothing here,
+because no Cloudflare edge is in the path.
+
+**9. Connect the tunnel.** The tunnel's install screen in the Zero Trust dashboard shows a command with
+`--token eyJ...`. Copy the token only, and do not run the command: compose already runs cloudflared.
+
+```sh
+nano .env                             # TUNNEL_TOKEN=eyJ...
+docker compose up -d
+docker compose logs -f cloudflared    # "Registered tunnel connection", four times
+```
+
+**10. Let the runner in.** Make the runner's key and read the host keys on the box, then update the secrets
+as in [What the runner needs](#what-the-runner-needs). `VPS_HOST`, `VPS_SSH_KEY` and `VPS_KNOWN_HOSTS` change
+with the box, and `VPS_USER` changes only if `<deploy-user>` did. Then
+*Actions -> deploy-to-vps -> Run workflow* proves that the runner gets in and that the checkout pulls with
+nobody there.
+
+**11. Check it.** Go through [Checking it worked](#checking-it-worked), then `sudo reboot`. When the box is
+back:
+
+```sh
+ssh <deploy-user>@<vps-ip> 'cd localhost0808 && docker compose ps'    # all three up, started by nobody
+```
+
+### Another machine
+
+To log in from a second machine as the same `<deploy-user>`, add a second line to `authorized_keys`. Do not
+copy the first key.
+
+1. On the new machine, make its own key: `ssh-keygen -t ed25519 -C "<deploy-user>@<machine>"`. Never copy a
+   private key between machines.
+2. Get the `.pub` line to a machine that already logs in. Run `ssh-keygen -lf` on it at both ends, and check
+   that the fingerprints match before pasting.
+3. From that machine, ssh in and append the line as a new line:
+
+   ```sh
+   echo 'ssh-ed25519 AAAA... <deploy-user>@<machine>' >> ~/.ssh/authorized_keys
+   ```
+
+   Append, never overwrite: `>>`, not `>`. The `github-actions-deploy` line has to stay, or the next deploy
+   fails.
+4. Keep that session open, and log in from the new machine in another terminal.
+
+The `-C` comment is what makes each line identifiable. A lost machine is one deleted line, and the others keep
+working. `ssh-copy-id` still does not apply, because it needs password auth.
 
 ## The visitor IP on the index page
 
@@ -415,13 +631,13 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 
 **Still to do**
 
-- **The reboot test has not been run.** Everything it depends on is in place: docker is enabled at boot,
-  every service has `restart: unless-stopped`, and the swap line is in `/etc/fstab`. But it has not been
-  tried.
-- **The checkout on the box authenticates with a classic `repo` token**, which can also write to the repo.
-  A read-only deploy key on the repo is the tighter option. Once the repo is public, neither is needed.
-  The ghcr packages have their own visibility setting, so the `read:packages` login stays until they are made
-  public too.
+- **The checkout on the box pulls with an ssh key on the GitHub account**, which can push to every repo
+  the account can. A rebuilt box gets a read-only deploy key instead (step 7 of the
+  [initial VPS setup](#initial-vps-setup)). To move this box over, delete its key from the account's
+  *SSH and GPG keys*, add the same `.pub` under the repo's *Deploy keys* with write access off, and check
+  that `ssh -T git@github.com` now names the repo. Once the repo is public, an https remote needs no
+  credential at all. The ghcr packages have their own visibility setting, so the `read:packages` login stays
+  until they are made public too.
 
 **Known weak spots**
 
@@ -435,8 +651,8 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
   run one script and nothing more.
 - A private repo gets 500 MB of ghcr storage and 1 GB/month of pull bandwidth on the free plan. Layer reuse
   keeps both small, and `build-and-publish.yml` prunes untagged versions, but nothing watches the quota.
-- The PATs expire, and nothing warns you. The symptom is a `docker compose pull` or `git pull` that suddenly
-  401s, which turns the deploy red.
+- Neither the ghcr PAT nor the checkout's ssh key expires. Nothing breaks on a date, and a leaked copy of
+  either keeps working until it is revoked on GitHub.
 - `cloudflare/cloudflared:latest` is unpinned, so a `docker compose pull` can change it underneath you.
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a digest, but it is not `latest`.
