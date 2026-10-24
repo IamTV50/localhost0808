@@ -31,7 +31,7 @@ function groupDigits(value: number): string {
 function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave, onDelete }: NoteDialogProps) {
 	const [title, setTitle] = useState(note?.title ?? '');
 	const [length, setLength] = useState(note?.content.length ?? 0);
-	const [dirty, setDirty] = useState(note === null);
+	const [edited, setEdited] = useState(false);
 	const [tab, setTab] = useState('write');
 	const [preview, setPreview] = useState(note?.content ?? '');
 	const [confirmClose, setConfirmClose] = useState(false);
@@ -43,6 +43,8 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 	// Matches the backend, which asks for one alphanumeric character rather than merely a non-blank string.
 	const titleUnusable = !/[\p{L}\p{N}]/u.test(title);
 	const busy = saving || deleting;
+	// A new note emptied back to nothing has nothing to lose, so only an existing one remembers that it was touched.
+	const dirty = note === null ? title !== '' || length > 0 : edited;
 
 	function read(): string {
 		return contentRef.current?.value ?? '';
@@ -97,7 +99,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							aria-label="note title"
 							onChange={(event) => {
 								setTitle(event.target.value);
-								setDirty(true);
+								setEdited(true);
 							}}
 						/>
 
@@ -159,7 +161,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 								onChange={(event) => {
 									// textLength rather than value.length: reading .value would copy the whole note on every keystroke.
 									setLength(event.currentTarget.textLength);
-									setDirty(true);
+									setEdited(true);
 								}}
 							/>
 						</TabsContent>
