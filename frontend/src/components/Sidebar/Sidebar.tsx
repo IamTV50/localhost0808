@@ -66,9 +66,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 			/>
 
 			<aside className="absolute inset-y-0 left-0 z-20 flex w-full flex-col bg-paper md:w-64 md:border-r md:border-line">
-				<p className="px-6 pt-3 text-meta text-ink-muted">pages</p>
-
-				<nav className="mt-1 flex flex-1 flex-col overflow-y-auto">
+				<nav className="flex flex-1 flex-col overflow-y-auto pt-3">
 					<Accordion className="flex flex-col" type="multiple" defaultValue={expanded}>
 						{entries.map((entry) => (isGroup(entry)
 							? (
