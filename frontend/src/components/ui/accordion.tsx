@@ -22,7 +22,7 @@ function AccordionTrigger({ className, children, ...props }: ComponentProps<type
 			<AccordionPrimitive.Trigger
 				data-slot="accordion-trigger"
 				className={cn(
-					'flex flex-1 cursor-pointer items-center justify-between gap-4 rounded-none text-left text-control text-ink-muted transition-[color] outline-none hover:text-ink disabled:cursor-not-allowed [&[data-state=open]]:text-ink [&[data-state=open]>svg]:rotate-0',
+					'flex flex-1 cursor-pointer items-center justify-between gap-4 rounded-none text-left text-control text-ink-muted transition-[color] outline-none hover:text-ink disabled:cursor-not-allowed [&[data-state=open]>svg]:rotate-0',
 					className,
 				)}
 				{...props}
