@@ -30,7 +30,7 @@ function Index() {
 			<ThemeToggle className="absolute top-6 right-6" />
 
 			<h1 className="mb-[0.4rem] text-[clamp(1.25rem,6vw,1.875rem)] leading-[1.45] font-normal break-words">
-				Did you mean <span className="text-accent-blue">localhost</span><span className="text-accent-rust">:8080</span>?
+				did you mean <span className="text-accent-blue">localhost</span><span className="text-accent-rust">:8080</span>?
 			</h1>
 
 			<p className="mb-10 text-body text-ink-muted">you're not local anymore</p>
