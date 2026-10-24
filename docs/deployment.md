@@ -6,7 +6,7 @@ loop. Changing the environment is the one deliberate exception, and it takes an 
 
 This file covers how the deployment is built and why, and every command that set the box up. The box's
 address and its deploy user are not in this repo. They live in the `VPS_HOST` and `VPS_USER` repo secrets.
-Where a command below needs them, it says `<deploy-user>@<vps>`, and `<github-user>` is the account that owns
+Where a command below needs them, it says `<deploy-user>@<vps-ip>`, and `<github-user>` is the account that owns
 the repo.
 
 ## Contents
@@ -88,7 +88,7 @@ browser
 
 There is nothing to firewall beyond ssh. cloudflared dials out to Cloudflare and the tunnel runs over that
 connection, so no port is open to the internet. The only published port in compose is `127.0.0.1:8080:80`.
-It is bound to loopback and exists for local testing and for `ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps>`
+It is bound to loopback and exists for local testing and for `ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps-ip>`
 when something needs looking at on the server. The backend publishes nothing at all and is reachable only
 through caddy.
 
@@ -186,13 +186,13 @@ ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/gha_deploy -N ""
 cat ~/.ssh/gha_deploy.pub >> ~/.ssh/authorized_keys
 cat ~/.ssh/gha_deploy            # into VPS_SSH_KEY, then rm ~/.ssh/gha_deploy
 
-ssh-keyscan <vps> 2>/dev/null    # into VPS_KNOWN_HOSTS
+ssh-keyscan <vps-ip> 2>/dev/null    # into VPS_KNOWN_HOSTS
 ```
 
 Run `ssh-keyscan` on the box itself, not from your machine. Nothing else can answer that way, and Git Bash's
 `ssh-keyscan` is too old to negotiate with an OpenSSH 10 server. It fails with
 `choose_kex: unsupported KEX method` and prints no keys. Compare
-`ssh-keyscan <vps> 2>/dev/null | ssh-keygen -lf -` against
+`ssh-keyscan <vps-ip> 2>/dev/null | ssh-keygen -lf -` against
 `for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$f"; done` before pasting.
 
 The host key is pinned rather than accepted blindly, and the deploy job runs with `permissions: {}`: secrets
@@ -212,7 +212,7 @@ changes are rare, so the price is an ssh session when one happens.
 ### Changing an env value
 
 ```sh
-ssh <deploy-user>@<vps>
+ssh <deploy-user>@<vps-ip>
 cd ~/localhost0808
 nano .env
 docker compose pull
@@ -388,7 +388,7 @@ for checking it on first connect. They are not your key.
 **2. First login, as root.**
 
 ```sh
-ssh root@<vps>
+ssh root@<vps-ip>
 passwd
 apt update && apt upgrade -y
 apt install -y sudo git ufw unattended-upgrades ca-certificates curl
@@ -417,7 +417,7 @@ chmod 600 /home/<deploy-user>/.ssh/authorized_keys
 login in a second terminal before going on:
 
 ```sh
-ssh <deploy-user>@<vps>
+ssh <deploy-user>@<vps-ip>
 whoami                                # <deploy-user>
 sudo whoami                           # root
 ```
@@ -493,7 +493,7 @@ read-only deploy key on the repo instead. The key has no passphrase, because the
 nobody there to type one. It goes at the default path, so git's ssh finds it without a config file.
 
 ```sh
-ssh-keygen -t ed25519 -C "<deploy-user>@<vps>" -N ""
+ssh-keygen -t ed25519 -C "localhost0808-vps" -N ""
 cat ~/.ssh/id_ed25519.pub
 ```
 
@@ -546,7 +546,7 @@ A 401 on the pull means the `docker login` did not take, or the PAT lacks `read:
 out, because it crash-loops on an empty `TUNNEL_TOKEN`. Then, from your machine:
 
 ```sh
-ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps>
+ssh -L 8080:127.0.0.1:8080 <deploy-user>@<vps-ip>
 curl localhost:8080/api/health        # {"status":"ok"}
 curl localhost:8080/api/health/db     # {"status":"ok"}, or 503 if DATABASE_URL is wrong
 ```
@@ -574,7 +574,7 @@ nobody there.
 back:
 
 ```sh
-ssh <deploy-user>@<vps> 'cd localhost0808 && docker compose ps'    # all three up, started by nobody
+ssh <deploy-user>@<vps-ip> 'cd localhost0808 && docker compose ps'    # all three up, started by nobody
 ```
 
 ### Another machine
