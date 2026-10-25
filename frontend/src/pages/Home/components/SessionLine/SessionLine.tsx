@@ -15,15 +15,15 @@ function SessionLine({ exp }: SessionLineProps) {
 		return () => window.clearTimeout(timer);
 	}, [left]);
 
-	if (left <= 0) return <p>session has ended.</p>;
+	if (left <= 0) return <p>session has ended</p>;
 
 	const minutes = Math.floor(left / 60_000);
 
-	if (minutes === 0) return <p>session ends in under a minute.</p>;
+	if (minutes === 0) return <p>session ends in under a minute</p>;
 
 	return (
 		<p>
-			session ends in <span className="text-accent-rust">{minutes}</span> min.
+			session ends in <span className="text-accent-rust">{minutes}</span> min
 		</p>
 	);
 }

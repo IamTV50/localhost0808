@@ -44,20 +44,20 @@ function Home() {
 	return (
 		<div className="mx-auto flex max-w-2xl flex-col gap-8 px-6 pt-10 pb-6">
 			<div className="flex flex-col text-body text-ink-muted">
-				<h1 className="text-ink">welcome, {user.username}.</h1>
+				<h1 className="text-ink">welcome, {user.username}</h1>
 
 				<p>role: {user.role.name}</p>
 
 				<p>
-					connected from <span className="text-accent-blue">{ip}</span>. still not 127.0.0.1.
+					connected from <span className="font-medium text-ink">{ip}</span>, still not 127.0.0.1
 				</p>
 
 				{claims !== null && <SessionLine exp={claims.exp} />}
 
 				<p>
 					db: {db === 'checking' && '...'}
-					{db === 'up' && 'up.'}
-					{db === 'down' && <span className="text-danger">down.</span>}
+					{db === 'up' && <span className="text-success">up</span>}
+					{db === 'down' && <span className="text-danger">down</span>}
 				</p>
 			</div>
 

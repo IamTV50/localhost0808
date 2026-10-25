@@ -1,10 +1,9 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
-import type { NotePage, NoteSummary } from '@/types';
+import type { NotePage, NotesLocationState, NoteSummary } from '@/types';
 
 const SHOWN = 5;
 
@@ -38,7 +37,7 @@ function RecentNotes() {
 
 			{error !== null && <p className="text-body text-danger">{error}</p>}
 
-			{notes !== null && notes.length === 0 && <p className="text-body text-ink-muted">no notes. yet.</p>}
+			{notes !== null && notes.length === 0 && <p className="text-body text-ink-muted">no notes yet</p>}
 
 			{notes !== null && notes.length > 0 && (
 				<ul className="flex flex-col divide-y divide-line border-y border-line">
@@ -47,6 +46,7 @@ function RecentNotes() {
 							<Link
 								className="flex h-[38px] items-center justify-between gap-4 text-body text-ink-muted transition-colors hover:text-ink"
 								to="/notes"
+								state={{ open: note } satisfies NotesLocationState}
 							>
 								<span className="truncate">{note.title}</span>
 
@@ -57,12 +57,6 @@ function RecentNotes() {
 						</li>
 					))}
 				</ul>
-			)}
-
-			{error === null && notes !== null && (
-				<Button className="mt-3 self-start" variant="outline" asChild>
-					<Link to="/notes">cd /notes</Link>
-				</Button>
 			)}
 		</section>
 	);
