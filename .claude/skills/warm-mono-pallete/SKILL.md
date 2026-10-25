@@ -111,7 +111,7 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
      see the ui skill's button rule; red never buys a button its way out of a border.
    - A "cancel" that only dismisses a dialog is not destructive — that one is the ordinary bordered
      secondary button.
-4. **Green means it worked, and only that.** `--success` colors a success toast: its border, icon and text. It is never a button fill, a banner, a background, or a positive-sounding word in a sentence.
+4. **Green means it worked, and only that.** `--success` colors a success toast: its border, icon and text. It also colors the word of a live status that reports something is up (`db: up`), whose down state is the same word in `--danger`; the color sits on that one word, never the line. It is never a button fill, a banner, a background, or a positive-sounding word in a sentence.
 5. **Toasts take their color from the outcome.** Success is green, error or failure is red, and info and warnings stay neutral (`--line-strong` border, `--ink` text) unless the build instructions say otherwise for a particular one.
 6. **Focus is blue.** `outline: 2px solid var(--accent-blue); outline-offset: 3px;` on `:focus-visible`, always visible, never removed.
 7. **Corners are sharp.** `border-radius: 0`. Borders are 1px.
@@ -127,6 +127,7 @@ Never uppercase-with-letterspacing for labels; monospace already reads as a labe
 | destructive action | `--danger` |
 | error, failure, own-account warning | `--danger` text |
 | success toast | `--success` border, icon and text |
+| status up / down | `--success` / `--danger` on the status word only |
 | info or warning toast | neutral: `--line-strong` border, `--ink` text |
 | dismiss / cancel dialog | the secondary action above — bordered, never a bare label |
 | placeholder | `--ink-muted` |
