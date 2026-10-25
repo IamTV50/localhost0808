@@ -4,7 +4,7 @@ import LocalhostLink from '@/components/LocalhostLink/LocalhostLink';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
-import type { VisitorAddress } from './types';
+import type { VisitorAddress } from '@/types';
 
 function Index() {
 	const [ip, setIp] = useState('...');

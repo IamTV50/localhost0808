@@ -1,5 +1,6 @@
 import { onTokenCleared } from '@/lib/tokenStore';
-import type { Note, NoteSummary } from './types';
+import type { NoteSummary } from '@/types';
+import type { Note } from './types';
 
 // Notes is a leaf route, so it unmounts on every trip to another page and its list, cursor and scroll go with it.
 // This outlives the component so coming back is free. Memory only, never storage: notes are editable, so a reload

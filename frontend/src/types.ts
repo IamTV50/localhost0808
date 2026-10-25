@@ -35,6 +35,24 @@ export type UserSummary = {
 	date_created: string;
 };
 
+export type NoteSummary = {
+	id: string;
+	title: string;
+	date_created: string;
+	date_last_updated: string;
+	favorite: boolean;
+};
+
+export type NotePage = {
+	items: NoteSummary[];
+	/** null means this page was the last one. */
+	next_cursor: string | null;
+};
+
+export type VisitorAddress = {
+	ip: string;
+};
+
 export type HeaderProps = {
 	navOpen: boolean;
 	onToggleNav: () => void;

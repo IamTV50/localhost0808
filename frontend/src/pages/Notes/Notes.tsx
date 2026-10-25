@@ -7,7 +7,8 @@ import { forgetContent, readContent, readList, writeContent, writeList } from '.
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';
 import './Notes.css';
-import type { Note, NotePage, NoteSummary } from './types';
+import type { NotePage, NoteSummary } from '@/types';
+import type { Note } from './types';
 
 function summarise(note: Note): NoteSummary {
 	return {
