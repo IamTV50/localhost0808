@@ -49,6 +49,11 @@ export type NotePage = {
 	next_cursor: string | null;
 };
 
+/** Router state a link to /notes may carry: the note to open on arrival. */
+export type NotesLocationState = {
+	open: NoteSummary;
+};
+
 export type VisitorAddress = {
 	ip: string;
 };
