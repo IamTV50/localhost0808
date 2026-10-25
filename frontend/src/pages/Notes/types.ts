@@ -1,20 +1,7 @@
-/* Field names are the wire's, as everywhere else the api is read straight into state. */
-export type NoteSummary = {
-	id: string;
-	title: string;
-	date_created: string;
-	date_last_updated: string;
-	favorite: boolean;
-};
+import type { NoteSummary } from '@/types';
 
 export type Note = NoteSummary & {
 	content: string;
-};
-
-export type NotePage = {
-	items: NoteSummary[];
-	/** null means this page was the last one. */
-	next_cursor: string | null;
 };
 
 export type NoteCardProps = {

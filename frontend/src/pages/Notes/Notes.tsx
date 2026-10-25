@@ -1,5 +1,6 @@
 import { Loader2, Plus } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -7,7 +8,8 @@ import { forgetContent, readContent, readList, writeContent, writeList } from '.
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';
 import './Notes.css';
-import type { Note, NotePage, NoteSummary } from './types';
+import type { NotePage, NotesLocationState, NoteSummary } from '@/types';
+import type { Note } from './types';
 
 function summarise(note: Note): NoteSummary {
 	return {
@@ -40,6 +42,9 @@ function message(error: unknown): string {
 
 function Notes() {
 	const cached = readList();
+	const location = useLocation();
+	const navigate = useNavigate();
+	const requested = (location.state as NotesLocationState | null)?.open ?? null;
 
 	const [notes, setNotes] = useState<NoteSummary[]>(() => cached?.notes ?? []);
 	const [listing, setListing] = useState(cached === null);
@@ -125,6 +130,16 @@ function Notes() {
 
 		return () => observer.disconnect();
 	}, [cursor, moreError, loadMore]);
+
+	const openRequested = useEffectEvent((note: NoteSummary) => void openNote(note));
+
+	// Dropping the state at once keeps a refresh, or a trip back to this entry, from opening the note a second time.
+	useEffect(() => {
+		if (requested === null) return;
+
+		void navigate(location.pathname, { replace: true, state: null });
+		openRequested(requested);
+	}, [requested, navigate, location.pathname]);
 
 	function start(note: Note | null) {
 		setEditing(note);
