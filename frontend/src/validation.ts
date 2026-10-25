@@ -5,6 +5,8 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
+const PASSWORD_DIGITS = '0123456789';
+const PASSWORD_SPECIALS = '`,.!-#@><?:;*&$%_+=~^/\\|()[]{}\'"';
 
 /** What is wrong with this username, or null when nothing is. */
 export function usernameFault(username: string): string | null {
@@ -15,10 +17,22 @@ export function usernameFault(username: string): string | null {
 	return null;
 }
 
-/** What is wrong with this password, or null when nothing is. */
-export function passwordFault(password: string): string | null {
+/** What is wrong with a password already in use, which may predate the number and special character rule. */
+export function passwordLengthFault(password: string): string | null {
 	if (password.length < PASSWORD_MIN) return `a password is at least ${PASSWORD_MIN} characters.`;
 	if (password.length > PASSWORD_MAX) return `a password is at most ${PASSWORD_MAX} characters.`;
+
+	return null;
+}
+
+/** What is wrong with this new password, or null when nothing is. */
+export function passwordFault(password: string): string | null {
+	const lengthFault = passwordLengthFault(password);
+	if (lengthFault !== null) return lengthFault;
+	if (![...password].some((character) => PASSWORD_DIGITS.includes(character))) return 'a password needs a number.';
+	if (![...password].some((character) => PASSWORD_SPECIALS.includes(character))) {
+		return `a password needs one of ${[...PASSWORD_SPECIALS].join(' ')}`;
+	}
 
 	return null;
 }

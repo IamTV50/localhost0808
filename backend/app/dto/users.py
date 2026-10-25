@@ -1,18 +1,34 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.dto.roles import RoleRead
 
 USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
+PASSWORD_DIGITS = "0123456789"
+PASSWORD_SPECIALS = "`,.!-#@><?:;*&$%_+=~^/\\|()[]{}'\""
 PAGE_DEFAULT = 20
 PAGE_MAX = 100
 
 
+def _is_composed(value: str) -> str:
+    if not any(character in PASSWORD_DIGITS for character in value):
+        raise ValueError("password needs at least one number")
+    if not any(character in PASSWORD_SPECIALS for character in value):
+        raise ValueError("password needs at least one special character")
+
+    return value
+
+
+# Only a password being set has to be composed; one already in use predates the rule and is held to its length alone.
+NewPassword = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(_is_composed)]
+
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=USERNAME_PATTERN)
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     # Left out means guest; the service owns which id that is.
     role_id: int | None = None
 
@@ -27,11 +43,11 @@ class UsernameUpdate(BaseModel):
 
 class PasswordUpdate(BaseModel):
     current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: NewPassword
 
 
 class PasswordReset(BaseModel):
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: NewPassword
 
 
 class UserDelete(BaseModel):

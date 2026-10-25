@@ -26,6 +26,7 @@ import {
 	USERNAME_MAX,
 	USERNAME_MIN,
 	passwordFault,
+	passwordLengthFault,
 	usernameFault,
 } from '@/validation';
 import type { LoadedUser } from './types';
@@ -124,7 +125,7 @@ function User() {
 		&& trimmed !== user.username;
 
 	const changeable = saving === null
-		&& passwordFault(current) === null
+		&& passwordLengthFault(current) === null
 		&& newFault === null
 		&& password.length > 0
 		&& password === repeated;
