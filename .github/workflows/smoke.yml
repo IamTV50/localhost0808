@@ -48,7 +48,6 @@ jobs:
           IMAGE_TAG=${TAG}
           DATABASE_URL=postgresql://ci:ci@postgres:5432/ci
           JWT_SECRET_TOKEN=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-          ACCESS_TOKEN_TTL_MINUTES=60
           BEHIND_CLOUDFLARE=false
           TUNNEL_TOKEN=
           EOF

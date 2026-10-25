@@ -16,7 +16,6 @@ class Settings(BaseSettings):
     database_url: PostgresDsn
     jwt_secret_token: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
-    access_token_ttl_minutes: int = Field(default=60, gt=0)
     # Whether Cloudflare's edge fronts this deployment, and so whether CF-Connecting-IP can be believed.
     behind_cloudflare: bool = False
 

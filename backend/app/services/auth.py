@@ -13,6 +13,8 @@ from app.utils.password import verify_password
 from app.utils.token import TokenError, decode, encode
 
 ACCESS_TOKEN_TYPE = "access"
+# Also how long a token outlives a password change or an admin reset; see docs/auth.md.
+ACCESS_TOKEN_TTL = timedelta(hours=1)
 
 
 async def authenticate(session: AsyncSession, username: str, password: str) -> User | None:
@@ -25,7 +27,6 @@ async def authenticate(session: AsyncSession, username: str, password: str) -> U
 
 
 def build_claims(user: User) -> dict[str, Any]:
-    settings = get_settings()
     now = datetime.now(UTC)
 
     return {
@@ -34,7 +35,7 @@ def build_claims(user: User) -> dict[str, Any]:
         "typ": ACCESS_TOKEN_TYPE,
         "jti": str(uuid.uuid4()),
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=settings.access_token_ttl_minutes)).timestamp()),
+        "exp": int((now + ACCESS_TOKEN_TTL).timestamp()),
     }
 
 
@@ -42,7 +43,7 @@ def create_access_token(user: User) -> tuple[str, int]:
     settings = get_settings()
     token = encode(build_claims(user), settings.jwt_secret_token, settings.jwt_algorithm)
 
-    return token, settings.access_token_ttl_minutes * 60
+    return token, int(ACCESS_TOKEN_TTL.total_seconds())
 
 
 async def user_from_token(session: AsyncSession, token: str) -> User:
