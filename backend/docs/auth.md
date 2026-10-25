@@ -8,7 +8,7 @@ devices or issued tokens. Validity is decided entirely by the signature and the
 ## The token
 
 `POST /api/auth/login` returns an HS256 JWT, valid one hour
-(`ACCESS_TOKEN_TTL_MINUTES`), signed with `JWT_SECRET_TOKEN`.
+(`ACCESS_TOKEN_TTL` in `app/services/auth.py`), signed with `JWT_SECRET_TOKEN`.
 
 ```json
 { "sub": "<user uuid>", "typ": "access", "jti": "<uuid>", "iat": 0, "exp": 0 }
