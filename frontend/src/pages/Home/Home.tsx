@@ -3,6 +3,7 @@ import { readClaims } from '@/auth/session';
 import { useAuth } from '@/auth/useAuth';
 import { apiFetch } from '@/lib/api';
 import type { VisitorAddress } from '@/types';
+import RecentNotes from './components/RecentNotes/RecentNotes';
 import SessionLine from './components/SessionLine/SessionLine';
 import type { DbState } from './types';
 
@@ -41,7 +42,7 @@ function Home() {
 	if (user === null) return null;
 
 	return (
-		<div className="mx-auto max-w-2xl px-6 pt-10 pb-6">
+		<div className="mx-auto flex max-w-2xl flex-col gap-8 px-6 pt-10 pb-6">
 			<div className="flex flex-col text-body text-ink-muted">
 				<h1 className="text-ink">welcome, {user.username}.</h1>
 
@@ -59,6 +60,8 @@ function Home() {
 					{db === 'down' && <span className="text-danger">down.</span>}
 				</p>
 			</div>
+
+			<RecentNotes />
 		</div>
 	);
 }
