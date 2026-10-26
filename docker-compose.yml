@@ -45,7 +45,7 @@ services:
         max-file: "3"
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.10.3
     command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
     depends_on:
       frontend:
