@@ -227,9 +227,10 @@ mirroring the back button on `Login`.
 
 ## Current pages
 
-`Index` (index route), `Login`, `Home`, `Notes`, `User` (`/user/:userId`) and `Admin/Users`
-(`/admin/users`) — everything but `Index` and `Login` behind `RequireAuth` and inside the shell —
-plus `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and
+`Index` (index route), `Login`, `Home`, `Notes`, `User` (`/user/:userId`), `Admin/Users`
+(`/admin/users`), `MoviesSeriesTracker` (`/movies-series-tracker`) and `MoviesSeriesTracker/Series`
+(`/movies-series-tracker/series`) — everything but `Index` and `Login` behind `RequireAuth` and
+inside the shell — plus `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and
 so does the 404 page's way out, and so do `/user` and `/admin`, which are redirects rather than
 pages.
 
@@ -243,6 +244,13 @@ no current one, because the admin does not know it. `User` renames and repasswor
 your own account and nobody else's: the api answers anybody else's id with a 404, exactly as it
 answers an id that does not exist, and the page answers both, and an id that is not a uuid at all,
 with a 404 of its own inside the shell, set like `NotFound`.
+
+`MoviesSeriesTracker` is a real page under its own url, unlike `/admin`: two buttons, `series` and
+`movies`, the second only a toast until movies exist. The nav reaches `Series` through a group of
+the same name. `Series` is a table of the signed-in user's series, searched by title on the server
+and paged by cursor as it scrolls, bookmarked rows first. Its edit dialog saves season and episode
+as they change, debounced and one request at a time; a new title, the completed mark and deleting
+each pass a confirmation first. The bookmark toggles from the row without opening anything.
 
 ## Talking to the backend
 

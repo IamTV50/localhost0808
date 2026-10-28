@@ -1,25 +1,14 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-TITLE_MAX = 200
+from app.dto.fields import Title
+
 CONTENT_MAX_CHARS = 5_000_000
 CONTENT_MAX_BYTES = 10 * 1024 * 1024
 PAGE_DEFAULT = 25
 PAGE_MAX = 100
-
-
-def _has_alphanumeric(value: str) -> str:
-    if not any(character.isalnum() for character in value):
-        raise ValueError("title needs at least one alphanumeric character")
-
-    return value
-
-
-# Annotated rather than a shared validator, so `Title | None` applies the rules to the string and skips the None.
-Title = Annotated[str, Field(min_length=1, max_length=TITLE_MAX), AfterValidator(_has_alphanumeric)]
 
 
 class NoteCreate(BaseModel):
