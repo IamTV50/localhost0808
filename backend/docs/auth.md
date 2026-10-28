@@ -29,12 +29,36 @@ returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
 likewise one message, `"invalid username or password"`, whether the username
 exists or not. An empty username or password is a `400` before any query runs.
 
-The timings still differ: a missing username returns in microseconds while a
-wrong password spends ~50ms in argon2, which is enough to enumerate accounts.
-That was knowingly left alone while `/users/register` was open, because a `409` on
-a taken username is a far louder oracle than a 50ms gap. **That endpoint is now
-closed, so this is the remaining one and is worth fixing** - verify against a
-decoy hash when the user is missing, so both paths cost the same.
+The timings match too. A wrong password spends ~50ms in argon2. A missing
+username spends the same ~50ms verifying against `DECOY_HASH`
+(`app/utils/password.py`), a hash made at startup with the same parameters as
+every real one. Without it, a missing username returned in microseconds, which
+was enough to enumerate accounts. The flip side is that every login attempt now
+costs a full hash, real username or not, which is half of why login is
+rate limited.
+
+Hashing and verifying run in a worker thread, so a login does not hold up other
+requests. At most two run at once, because each one holds 64 MiB on a 2 GB box,
+and the rest wait their turn.
+
+## Rate limits
+
+Login is limited per address, in two layers:
+
+| where | limit | answer |
+| --- | --- | --- |
+| Cloudflare's edge | 5 per 10 seconds, blocked for 10 | `429`, Cloudflare's HTML page |
+| the app (`app/services/rate_limit.py`) | 5 per minute and 30 per hour | `429 {"detail": "too many attempts, try again later"}` and `Retry-After` |
+
+The edge rule exists only in the dashboard. How to create and check it is in
+[deployment.md](../../docs/deployment.md#the-login-rate-limit-rule). The app's limits are a moving
+window keyed on `client_ip()`, so behind Cloudflare a client cannot pick its bucket. Every attempt counts,
+successful ones included, because each one costs a hash. A refused attempt does not count, so hammering
+does not push the window further out. Two typos and a correct password never get near it.
+
+The counters live in process memory and are only right with one uvicorn worker. They reset on every
+restart. There is deliberately no per-username limit, because it would let anyone lock the admin out. See
+[ADR 7](../../docs/adr/0007-login-is-rate-limited-in-process.md).
 
 ## Enforcing it
 

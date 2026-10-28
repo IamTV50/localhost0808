@@ -26,6 +26,8 @@ async function readDetail(response: Response): Promise<string> {
 		// not json
 	}
 
+	if (response.status === 429) return 'too many attempts, try again later';
+
 	return response.statusText || `request failed (${response.status})`;
 }
 

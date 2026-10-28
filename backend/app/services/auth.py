@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models import User
 from app.services import users as user_service
-from app.utils.password import verify_password
+from app.utils.password import DECOY_HASH, verify_password
 from app.utils.token import TokenError, decode, encode
 
 ACCESS_TOKEN_TYPE = "access"
@@ -19,8 +19,10 @@ ACCESS_TOKEN_TTL = timedelta(hours=1)
 
 async def authenticate(session: AsyncSession, username: str, password: str) -> User | None:
     user = await user_service.get_by_username(session, username)
+    # A missing user still pays for a verify, so the response time does not say whether the name exists.
+    matches = await verify_password(password, DECOY_HASH if user is None else user.password_hash)
 
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None or not matches:
         return None
 
     return user
