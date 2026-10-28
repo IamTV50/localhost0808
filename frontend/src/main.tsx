@@ -9,6 +9,8 @@ import AppShell from '@/components/AppShell/AppShell.tsx'
 import Home from './pages/Home/Home.tsx'
 import Index from './pages/Index/Index.tsx'
 import Login from './pages/Login/Login.tsx'
+import MoviesSeriesTracker from './pages/MoviesSeriesTracker/MoviesSeriesTracker.tsx'
+import Series from './pages/MoviesSeriesTracker/Series/Series.tsx'
 import NotFound from './pages/NotFound/NotFound.tsx'
 import Notes from './pages/Notes/Notes.tsx'
 import User from './pages/User/User.tsx'
@@ -26,6 +28,11 @@ createRoot(document.getElementById('root')!).render(
 					<Route element={<AppShell />}>
 						<Route path="/home" element={<Home />} />
 						<Route path="/notes" element={<Notes />} />
+
+						<Route path="/movies-series-tracker">
+							<Route index element={<MoviesSeriesTracker />} />
+							<Route path="series" element={<Series />} />
+						</Route>
 
 						{/* Neither parent is a page: /user needs an id to mean anything, and /admin is only the group the nav draws. */}
 						<Route path="/user" element={<Navigate to="/home" replace />} />
