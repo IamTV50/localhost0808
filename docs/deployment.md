@@ -128,8 +128,8 @@ spends about 50ms in argon2.
 | action | block, for 10 seconds |
 
 A blocked request gets a `429` with Cloudflare's own HTML page and never reaches the box. The Free plan can
-match only on the path, count only by IP, and only over 10-second windows, so nothing longer can be said
-here. Like the tunnel's route, the rule exists only in the dashboard, and this table is its only record in git.
+match only on the path, count only by IP, and only over 10-second windows. The longer limits are in the
+app, in `backend/docs/auth.md`. Like the tunnel's route, the rule exists only in the dashboard, and this table is its only record in git.
 
 ## Why there is one origin and no CORS
 
@@ -673,9 +673,6 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a digest, but it is not `latest`.
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
-- The only rate limit is Cloudflare's rule on `/api/auth/login` (see
-  [How traffic arrives](#how-traffic-arrives)). It caps one address at 5 attempts per 10 seconds and nothing
-  longer, and the app limits nothing itself.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
 - There are no automated tests. `checks.yml` gates a publish on lint, typecheck, a build, an import of the

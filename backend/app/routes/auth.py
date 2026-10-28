@@ -1,15 +1,28 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.dto.auth import LoginRequest, TokenResponse
 from app.dto.users import UserRead
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
 from app.services import auth as auth_service
+from app.services import rate_limit as rate_limit_service
+from app.services import visitor as visitor_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+async def limit_login(request: Request) -> None:
+    try:
+        await rate_limit_service.hit(rate_limit_service.LOGIN, "login", visitor_service.client_ip(request))
+    except rate_limit_service.RateLimited as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="too many attempts, try again later",
+            headers={"Retry-After": str(exc.retry_after)},
+        ) from exc
+
+
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(limit_login)])
 async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
     if not payload.username or not payload.password:
         raise HTTPException(

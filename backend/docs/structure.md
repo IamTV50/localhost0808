@@ -36,7 +36,7 @@ backend/
             visitor.py
             note.py
         dto/                     pydantic models in and out; auth, note, roles, users, visitor
-        services/                business logic; the same five
+        services/                business logic; the same five, plus `rate_limit.py`, which has no dto
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
@@ -189,7 +189,9 @@ longer influences.
 The image runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` — no reload and one worker, which
 is exactly the combination that would fail on Windows and is fine here, because Linux has no quarrel
 with the default loop. The dev commands stay dev-only regardless: they bind `127.0.0.1`, which
-nothing outside the container could reach, and they turn on the reloader.
+nothing outside the container could reach, and they turn on the reloader. One worker is also what
+the login rate limit counts on: its counters live in process memory, so a second worker would
+double it without a word. See `docs/auth.md`.
 
 It reaches uvicorn through `docker-entrypoint.sh`, which runs `alembic upgrade head` first, so a
 schema change ships with the code that needs it. `set -e` there means a failed migration kills the

@@ -41,6 +41,24 @@ Hashing and verifying run in a worker thread, so a login does not hold up other
 requests. At most two run at once, because each one holds 64 MiB on a 2 GB box,
 and the rest wait their turn.
 
+## Rate limits
+
+Login is limited per address, in two layers:
+
+| where | limit | answer |
+| --- | --- | --- |
+| Cloudflare's edge | 5 per 10 seconds, blocked for 10 | `429`, Cloudflare's HTML page |
+| the app (`app/services/rate_limit.py`) | 5 per minute and 30 per hour | `429 {"detail": "too many attempts, try again later"}` and `Retry-After` |
+
+The edge rule is dashboard state and is recorded in `docs/deployment.md`. The app's limits are a moving
+window keyed on `client_ip()`, so behind Cloudflare a client cannot pick its bucket. Every attempt counts,
+successful ones included, because each one costs a hash. A refused attempt does not count, so hammering
+does not push the window further out. Two typos and a correct password never get near it.
+
+The counters live in process memory and are only right with one uvicorn worker. They reset on every
+restart. There is deliberately no per-username limit, because it would let anyone lock the admin out. See
+[ADR 7](../../docs/adr/0007-login-is-rate-limited-in-process.md).
+
 ## Enforcing it
 
 Annotate a route parameter `CurrentUserDep` (`app/routes/dependencies.py`) and
