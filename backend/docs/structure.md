@@ -35,13 +35,16 @@ backend/
             auth.py
             visitor.py
             note.py
-        dto/                     pydantic models in and out; auth, note, roles, users, visitor
-        services/                business logic; the same five, plus `rate_limit.py`, which has no dto
+            series.py
+        dto/                     pydantic models in and out; auth, note, roles, series, users, visitor, plus
+                                 `fields.py`, the field rules more than one of them states
+        services/                business logic; the same six, plus `rate_limit.py`, which has no dto
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
             role.py
             note.py
+            series.py
         lib/                     adapters for systems outside this process
             db/
                 __init__.py      re-exports `Base`, `engine`, `session_factory` and `SessionDep`
@@ -93,6 +96,7 @@ routes  →  services  →  lib, models
 | `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password`, `PATCH /api/users/{user_id}/password/reset`, `PATCH /api/users/{user_id}/role` |
 | `roles` | `GET /api/roles` |
 | `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
+| `series` | `GET` and `POST /api/series`, `GET`, `PATCH` and `DELETE /api/series/{series_id}` |
 | `visitor` | `GET /api/visitor` |
 
 Everything except `health`, `visitor` and `POST /api/auth/login` needs a bearer token — registration
@@ -149,6 +153,8 @@ A list endpoint pages by **keyset cursor**, not by offset. `GET /api/notes` is t
 `?limit=&cursor=`, answering `{ items, next_cursor }`, with `next_cursor` null exactly when the page
 is the last one. `GET /api/users` is the same shape over `date_created`, and the table that reads it
 walks back by remembering the cursors it has already used rather than by asking for a page number.
+`GET /api/series` adds `?q=`, a case-insensitive substring of the title, and its key leads with
+`bookmarked` so the bookmarked ones pin to the top.
 
 Offset would be simpler and is wrong here. The list is ordered by `date_last_updated`, which changes
 whenever a row is written, so a save between two page requests shifts every row below it - the
@@ -158,11 +164,13 @@ so the boundary survives the reshuffle.
 Three things make it work, and a new list endpoint needs all three:
 
 - the sort is **total** - the sort key then `id DESC`, because a cursor cannot name a position in
-  an order that ties. Notes sort on `date_last_updated`, users on `date_created`.
+  an order that ties. Notes sort on `date_last_updated`, users on `date_created`, series on
+  `bookmarked` then `date_last_updated` - every key descending, so one tuple comparison still says
+  "after this row".
 - the query asks for `limit + 1` rows and returns `limit` of them, so whether a next page exists is
   known without a second `COUNT`.
 - an index matches the sort, or every page sorts the whole table to return a screenful. See
-  `ix_notes_user_id_recency`, and `ix_users_recency` for the users list.
+  `ix_notes_user_id_recency`, `ix_users_recency` for the users list, and `ix_series_user_id_order`.
 
 The cursor is opaque - base64 of the sort key, encoded by `utils/cursor.py` - so a client cannot
 build one and the key can change without breaking the API. A cursor that does not decode is a `400`.
