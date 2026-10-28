@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
-import { TITLE_MAX, readCount, titleFault } from '../../rules';
+import { TITLE_MAX, TITLE_TAKEN, readCount, titleFault, titleKey } from '../../rules';
 import type { EditSeriesDialogProps, Series } from '../../types';
 import CountStepper from '../CountStepper/CountStepper';
 
@@ -39,7 +39,7 @@ function message(error: unknown): string {
 	return error instanceof ApiError ? error.message : 'something went wrong';
 }
 
-function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: EditSeriesDialogProps) {
+function EditSeriesDialog({ series, tracked, open, onOpenChange, onPatch, onDelete }: EditSeriesDialogProps) {
 	// What the api last answered: the fields are compared against it, and fall back to it.
 	const [saved, setSaved] = useState(series);
 	const savedRef = useRef(series);
@@ -60,7 +60,10 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 	const completedId = useId();
 
 	const trimmed = title.trim();
-	const fault = saved !== null && title !== saved.title ? titleFault(title) : null;
+	const owner = tracked.get(titleKey(title));
+	const fault = saved !== null && title !== saved.title
+		? titleFault(title) ?? (owner !== undefined && owner !== saved.id ? TITLE_TAKEN : null)
+		: null;
 	const titleError = fault ?? (refused !== null && refused.title === trimmed ? refused.message : null);
 	const renaming = saved !== null && trimmed !== saved.title && fault === null;
 

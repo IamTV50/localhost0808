@@ -12,18 +12,20 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { TITLE_MAX, readCount, titleFault } from '../../rules';
+import { TITLE_MAX, TITLE_TAKEN, readCount, titleFault, titleKey } from '../../rules';
 import type { AddSeriesDialogProps } from '../../types';
 import CountStepper from '../CountStepper/CountStepper';
 
-function AddSeriesDialog({ open, saving, error, onOpenChange, onSave }: AddSeriesDialogProps) {
+function AddSeriesDialog({ tracked, open, saving, error, onOpenChange, onSave }: AddSeriesDialogProps) {
 	const [title, setTitle] = useState('');
 	const [season, setSeason] = useState('1');
 	const [episode, setEpisode] = useState('1');
 	const [sent, setSent] = useState<string | null>(null);
 
 	const trimmed = title.trim();
-	const fault = title.length === 0 ? null : titleFault(title);
+	const fault = title.length === 0
+		? null
+		: titleFault(title) ?? (tracked.has(titleKey(title)) ? TITLE_TAKEN : null);
 	const refused = trimmed === sent ? error : null;
 	const seasonCount = readCount(season);
 	const episodeCount = readCount(episode);

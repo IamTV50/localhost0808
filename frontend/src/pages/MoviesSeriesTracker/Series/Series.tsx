@@ -11,8 +11,8 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import AddSeriesDialog from './components/AddSeriesDialog/AddSeriesDialog';
 import EditSeriesDialog from './components/EditSeriesDialog/EditSeriesDialog';
-import { TITLE_MAX } from './rules';
-import type { Series as SeriesRow, SeriesChanges, SeriesPage } from './types';
+import { TITLE_MAX, titleKey } from './rules';
+import type { Series as SeriesRow, SeriesChanges, SeriesPage, TrackedTitles } from './types';
 
 const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 250;
@@ -202,6 +202,9 @@ function Series() {
 		toast.success('series deleted.');
 	}
 
+	// Asked of the dialogs before they send, so a duplicate already on screen never becomes a 409 in the console.
+	const tracked: TrackedTitles = new Map(rows.map((row) => [titleKey(row.title), row.id]));
+
 	function open(row: SeriesRow) {
 		setEditing(row);
 		setEditSession((count) => count + 1);
@@ -365,6 +368,7 @@ function Series() {
 
 			<AddSeriesDialog
 				key={`add-${addSession}`}
+				tracked={tracked}
 				open={adding}
 				saving={addSaving}
 				error={addError}
@@ -375,6 +379,7 @@ function Series() {
 			<EditSeriesDialog
 				key={`edit-${editSession}`}
 				series={editing}
+				tracked={tracked}
 				open={editOpen}
 				onOpenChange={setEditOpen}
 				onPatch={(changes) => (editing === null ? Promise.reject(new Error('no series')) : patch(editing.id, changes))}

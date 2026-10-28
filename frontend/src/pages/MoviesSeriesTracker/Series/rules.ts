@@ -3,6 +3,13 @@ export const TITLE_MAX = 200;
 export const COUNT_MIN = 1;
 export const COUNT_MAX = 32767;
 
+export const TITLE_TAKEN = 'already tracking that title';
+
+/** Lowercased, as the api's unique index compares titles. */
+export function titleKey(title: string): string {
+	return title.trim().toLowerCase();
+}
+
 export function titleFault(title: string): string | null {
 	if (title.trim().length === 0) return 'a title is needed';
 	if (!/[\p{L}\p{N}]/u.test(title)) return 'title needs at least one letter or number';

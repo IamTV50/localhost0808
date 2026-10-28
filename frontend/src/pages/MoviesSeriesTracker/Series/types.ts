@@ -27,7 +27,11 @@ export type CountStepperProps = {
 	onBlur?: () => void;
 };
 
+/** Every loaded row's id by `titleKey`. Only what is loaded, so the api's 409 still catches the rest. */
+export type TrackedTitles = Map<string, string>;
+
 export type AddSeriesDialogProps = {
+	tracked: TrackedTitles;
 	open: boolean;
 	saving: boolean;
 	error: string | null;
@@ -37,6 +41,7 @@ export type AddSeriesDialogProps = {
 
 export type EditSeriesDialogProps = {
 	series: Series | null;
+	tracked: TrackedTitles;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** Sends the change and resolves with the row the api saved; rejects with its error. */
