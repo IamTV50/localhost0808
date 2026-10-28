@@ -75,12 +75,15 @@ async def get_for_user(session: AsyncSession, user: User, series_id: uuid.UUID) 
 
 
 async def _commit(session: AsyncSession, series: Series) -> Series:
+    # Read before the commit: a rollback expires the row, and reloading it after would be a lazy load, which async cannot do.
+    title = series.title
+
     # Caught rather than pre-checked: two saves of one title both pass a SELECT, only the unique index settles it.
     try:
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise SeriesTitleTaken(series.title) from exc
+        raise SeriesTitleTaken(title) from exc
 
     await session.refresh(series)
 
