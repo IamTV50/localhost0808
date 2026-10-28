@@ -313,7 +313,8 @@ function Series() {
 									</div>
 								</TableCell>
 
-								<TableCell className="text-ink-muted tabular-nums">
+								{/* 500 is the only weight above body the font loads; where you are in a series is what the page is for, so it reads at full ink. */}
+								<TableCell className="font-medium text-ink tabular-nums">
 									S{row.season}E{row.episode}
 								</TableCell>
 

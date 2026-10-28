@@ -176,7 +176,14 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 	return (
 		<>
 			<Dialog open={open} onOpenChange={handleOpenChange}>
-				<DialogContent className="sm:max-w-sm">
+				<DialogContent
+					className="sm:max-w-sm"
+					onOpenAutoFocus={(event) => {
+						// Radix focuses the first tabbable element and selects its text, which here means offering to overwrite the season nobody came here to type over.
+						event.preventDefault();
+						(event.currentTarget as HTMLElement | null)?.focus();
+					}}
+				>
 					<DialogHeader>
 						<DialogTitle className="truncate">{saved?.title}</DialogTitle>
 						<DialogDescription>
