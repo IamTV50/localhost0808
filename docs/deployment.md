@@ -115,6 +115,22 @@ cloudflared to caddy, is plain HTTP on the docker bridge and never leaves the ma
 name `frontend` is not something any CA issues, hence `auto_https off` in the Caddyfile. The zone's SSL mode
 is **Full**, never Flexible, and **Always Use HTTPS** is on.
 
+The zone has one rate limiting rule, under **Security → Security rules**. It is the only one the Free plan
+allows, and it guards login. Login is the one endpoint that needs no token and costs real CPU: every attempt
+spends about 50ms in argon2.
+
+| field | value |
+| --- | --- |
+| name | `login` |
+| expression | `http.request.uri.path eq "/api/auth/login"` |
+| counted by | IP |
+| rate | 5 requests per 10 seconds |
+| action | block, for 10 seconds |
+
+A blocked request gets a `429` with Cloudflare's own HTML page and never reaches the box. The Free plan can
+match only on the path, count only by IP, and only over 10-second windows, so nothing longer can be said
+here. Like the tunnel's route, the rule exists only in the dashboard, and this table is its only record in git.
+
 ## Why there is one origin and no CORS
 
 The SPA calls the API at a relative `/api` path, and the backend has no CORS middleware. Caddy makes that
@@ -657,9 +673,10 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
   The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
   `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a digest, but it is not `latest`.
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
-- There is no rate limiting anywhere, on an API that is publicly reachable. `/api/auth/login` is the one
-  that matters. With registration closed, it is the only remaining account oracle, so the argon2 timing gap
-  described in `backend/docs/auth.md` is worth closing too.
+- The only rate limit is Cloudflare's rule on `/api/auth/login` (see
+  [How traffic arrives](#how-traffic-arrives)). It caps one address at 5 attempts per 10 seconds and nothing
+  longer, and the app limits nothing itself. With registration closed, login is the only remaining account
+  oracle, so the argon2 timing gap described in `backend/docs/auth.md` is worth closing too.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
 - There are no automated tests. `checks.yml` gates a publish on lint, typecheck, a build, an import of the
