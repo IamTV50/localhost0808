@@ -9,7 +9,7 @@ accepted
 `POST /api/auth/login` needs no token and spends ~50ms in argon2 on every attempt, real username or not
 (see `backend/docs/auth.md`). Unlimited, it is both a guessing endpoint and a cheap way to keep a 2 vCPU box
 busy. Cloudflare's Free plan gives the zone one rate limiting rule, and it is on login (see
-`docs/deployment.md`), but it can only count per IP over 10 seconds. Nothing at the edge can say "30 an
+[deployment.md](../deployment.md#the-login-rate-limit-rule)), but it can only count per IP over 10 seconds. Nothing at the edge can say "30 an
 hour", and the edge does not exist in dev.
 
 ## Considered options

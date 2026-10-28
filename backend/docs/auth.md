@@ -50,7 +50,8 @@ Login is limited per address, in two layers:
 | Cloudflare's edge | 5 per 10 seconds, blocked for 10 | `429`, Cloudflare's HTML page |
 | the app (`app/services/rate_limit.py`) | 5 per minute and 30 per hour | `429 {"detail": "too many attempts, try again later"}` and `Retry-After` |
 
-The edge rule is dashboard state and is recorded in `docs/deployment.md`. The app's limits are a moving
+The edge rule exists only in the dashboard. How to create and check it is in
+[deployment.md](../../docs/deployment.md#the-login-rate-limit-rule). The app's limits are a moving
 window keyed on `client_ip()`, so behind Cloudflare a client cannot pick its bucket. Every attempt counts,
 successful ones included, because each one costs a hash. A refused attempt does not count, so hammering
 does not push the window further out. Two typos and a correct password never get near it.

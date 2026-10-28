@@ -26,6 +26,7 @@ the repo.
 - [Day-to-day on the box](#day-to-day-on-the-box)
 - [Rebuilding the box](#rebuilding-the-box)
 - [Initial VPS setup](#initial-vps-setup)
+  - [The login rate limit rule](#the-login-rate-limit-rule)
   - [Another machine](#another-machine)
 - [The visitor IP on the index page](#the-visitor-ip-on-the-index-page)
 - [Open items and debt](#open-items-and-debt)
@@ -115,21 +116,11 @@ cloudflared to caddy, is plain HTTP on the docker bridge and never leaves the ma
 name `frontend` is not something any CA issues, hence `auto_https off` in the Caddyfile. The zone's SSL mode
 is **Full**, never Flexible, and **Always Use HTTPS** is on.
 
-The zone has one rate limiting rule, under **Security → Security rules**. It is the only one the Free plan
-allows, and it guards login. Login is the one endpoint that needs no token and costs real CPU: every attempt
-spends about 50ms in argon2.
-
-| field | value |
-| --- | --- |
-| name | `login` |
-| expression | `http.request.uri.path eq "/api/auth/login"` |
-| counted by | IP |
-| rate | 5 requests per 10 seconds |
-| action | block, for 10 seconds |
-
-A blocked request gets a `429` with Cloudflare's own HTML page and never reaches the box. The Free plan can
-match only on the path, count only by IP, and only over 10-second windows. The longer limits are in the
-app, in `backend/docs/auth.md`. Like the tunnel's route, the rule exists only in the dashboard, and this table is its only record in git.
+The zone also has one rate limiting rule, on `/api/auth/login`: 5 attempts per 10 seconds from one address,
+then a 10-second block. A blocked request gets a `429` with Cloudflare's own HTML page and never reaches the
+box. Its exact settings, and how to create and check it, are in
+[The login rate limit rule](#the-login-rate-limit-rule). The longer limits are in the app, in
+`backend/docs/auth.md`.
 
 ## Why there is one origin and no CORS
 
@@ -369,8 +360,8 @@ fails as a confusing 403.
 ## Rebuilding the box
 
 Moving to another provider, upgrading to a bigger box, or recovering from a factory reset all mean
-rebuilding the server. Almost nothing about it is specific to the server. The domain, the Cloudflare zone,
-the tunnel and its route, the registry, the images, the database and the ghcr PAT all live elsewhere and come
+rebuilding the server. Almost nothing about it is specific to the server. The domain, the Cloudflare zone
+and its rate limit rule, the tunnel and its route, the registry, the images, the database and the ghcr PAT all live elsewhere and come
 back unchanged. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
 `TUNNEL_TOKEN` into the new box's `.env`, and the old connector drops off as the new one registers. Nothing
 in DNS changes, so there is no propagation to wait for.
@@ -385,8 +376,9 @@ Every command run on the box, in order, from the first root login to the site an
 It assumes the domain, the Cloudflare zone and the tunnel already exist. They are one-time, they live off the
 box, and a rebuild does not touch them. Starting from no domain means doing those first, as described in
 [How traffic arrives](#how-traffic-arrives): a Cloudflare zone on the Free plan, Porkbun's nameservers pointed
-at it, and the tunnel's one published application. Two steps differ from what the first setup ran, and say
-so.
+at it, and the tunnel's one published application. Then add
+[the login rate limit rule](#the-login-rate-limit-rule) to the zone. Two steps differ from what the first
+setup ran, and say so.
 
 **1. An ssh key, on your machine, first.** netcup authenticates the first root login with a password, so
 there is no key to log in with until you make one. Check before assuming one exists. Skipping that check
@@ -592,6 +584,45 @@ back:
 ```sh
 ssh <deploy-user>@<vps-ip> 'cd localhost0808 && docker compose ps'    # all three up, started by nobody
 ```
+
+### The login rate limit rule
+
+Dashboard only, once per zone. Like the tunnel's route, it lives in Cloudflare and not on the box, so a
+rebuild does not touch it, and this section is its only record in git. It is the only rate limiting rule the
+Free plan allows, and login gets it because login is the one endpoint that needs no token and costs real
+CPU: every attempt spends about 50ms in argon2.
+
+1. In the Cloudflare dashboard, open the `localhost0808.com` zone, then **Security → Security rules →
+   Create rule → Rate limiting rules**. Older dashboards have it under **Security → WAF → Rate limiting
+   rules**.
+2. Fill it in as below. On the expression, use **Edit expression** and paste it in whole.
+3. **Deploy**.
+
+| field | value |
+| --- | --- |
+| name | `login` |
+| expression | `http.request.uri.path eq "/api/auth/login"` |
+| counted by | IP |
+| rate | 5 requests per 10 seconds |
+| action | block, for 10 seconds |
+
+The Free plan can match only on the path, count only by IP, and only over 10-second windows and timeouts.
+Method is not available, so the rule counts any request to that path, but nothing except the login `POST`
+goes there. The longer limits are in the app, in `backend/docs/auth.md`.
+
+To check it, from your own machine, send seven wrong logins in a row:
+
+```sh
+for i in 1 2 3 4 5 6 7; do
+	curl -s -o /dev/null -w '%{http_code} %{content_type}\n' -X POST https://localhost0808.com/api/auth/login \
+		-H 'Content-Type: application/json' -d '{"username":"nobody","password":"wrong-password"}'
+done
+```
+
+Five `401 application/json`, then `429 text/html`. The HTML is the edge's block page, which is how you know
+the rule answered and not the app. Run it again after ten seconds and the edge lets the request through. Now
+the app answers instead, with `429 application/json`, because its own 5-a-minute window is still full. That
+window empties within a minute.
 
 ### Another machine
 
