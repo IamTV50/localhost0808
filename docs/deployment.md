@@ -619,6 +619,12 @@ for i in 1 2 3 4 5 6 7; do
 done
 ```
 
+The same in one line, for Windows `cmd`:
+
+```bat
+for /L %i in (1,1,7) do @curl -s -o NUL -w "%{http_code} %{content_type}\n" -X POST "https://localhost0808.com/api/auth/login" -H "Content-Type: application/json" -d "{\"username\":\"nobody\",\"password\":\"wrong-password\"}"
+```
+
 Five `401 application/json`, then `429 text/html`. The HTML is the edge's block page, which is how you know
 the rule answered and not the app. Run it again after ten seconds and the edge lets the request through. Now
 the app answers instead, with `429 application/json`, because its own 5-a-minute window is still full. That
