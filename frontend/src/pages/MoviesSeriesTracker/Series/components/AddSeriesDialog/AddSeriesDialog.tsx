@@ -20,9 +20,11 @@ function AddSeriesDialog({ open, saving, error, onOpenChange, onSave }: AddSerie
 	const [title, setTitle] = useState('');
 	const [season, setSeason] = useState('1');
 	const [episode, setEpisode] = useState('1');
+	const [sent, setSent] = useState<string | null>(null);
 
 	const trimmed = title.trim();
 	const fault = title.length === 0 ? null : titleFault(title);
+	const refused = trimmed === sent ? error : null;
 	const seasonCount = readCount(season);
 	const episodeCount = readCount(episode);
 	const complete = trimmed.length > 0 && fault === null && seasonCount !== null && episodeCount !== null;
@@ -30,6 +32,7 @@ function AddSeriesDialog({ open, saving, error, onOpenChange, onSave }: AddSerie
 	function save() {
 		if (!complete) return;
 
+		setSent(trimmed);
 		onSave(trimmed, seasonCount, episodeCount);
 	}
 
@@ -57,17 +60,15 @@ function AddSeriesDialog({ open, saving, error, onOpenChange, onSave }: AddSerie
 						autoFocus
 					/>
 
+					{(fault ?? refused) !== null && <p className="text-meta text-danger">{fault ?? refused}</p>}
+
 					<div className="grid grid-cols-2 gap-3">
 						<CountStepper label="season" value={season} disabled={saving} onChange={setSeason} />
 						<CountStepper label="episode" value={episode} disabled={saving} onChange={setEpisode} />
 					</div>
-
-					{fault !== null && <p className="text-meta text-danger">{fault}</p>}
 				</div>
 
 				<DialogFooter>
-					{error !== null && <p className="mr-auto self-center text-meta text-danger">{error}</p>}
-
 					<DialogClose asChild>
 						<Button variant="outline" type="button" disabled={saving}>cancel</Button>
 					</DialogClose>

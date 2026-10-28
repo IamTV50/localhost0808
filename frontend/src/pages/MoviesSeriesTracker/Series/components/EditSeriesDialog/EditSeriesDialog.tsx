@@ -49,6 +49,7 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 	const [confirm, setConfirm] = useState<'rename' | 'completed' | 'delete' | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [refused, setRefused] = useState<{ title: string; message: string } | null>(null);
 
 	const timer = useRef<number | undefined>(undefined);
 	const pending = useRef<Counts | null>(null);
@@ -60,6 +61,7 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 
 	const trimmed = title.trim();
 	const fault = saved !== null && title !== saved.title ? titleFault(title) : null;
+	const titleError = fault ?? (refused !== null && refused.title === trimmed ? refused.message : null);
 	const renaming = saved !== null && trimmed !== saved.title && fault === null;
 
 	function keep(next: Series) {
@@ -134,27 +136,30 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 		onOpenChange(next);
 	}
 
-	async function run(work: () => Promise<void>) {
+	async function run(work: () => Promise<void>, onError: (message: string) => void = setError) {
 		setConfirm(null);
 		setBusy(true);
 		setError(null);
+		setRefused(null);
 
 		try {
 			await enqueue(work);
 		} catch (cause: unknown) {
-			setError(message(cause));
+			onError(message(cause));
 		} finally {
 			setBusy(false);
 		}
 	}
 
 	function rename() {
+		const asked = trimmed;
+
 		void run(async () => {
-			const next = await onPatch({ title: trimmed });
+			const next = await onPatch({ title: asked });
 
 			keep(next);
 			setTitle(next.title);
-		});
+		}, (text) => setRefused({ title: asked, message: text }));
 	}
 
 	function toggleCompleted() {
@@ -235,7 +240,7 @@ function EditSeriesDialog({ series, open, onOpenChange, onPatch, onDelete }: Edi
 							</div>
 						</div>
 
-						{fault !== null && <p className="text-meta text-danger">{fault}</p>}
+						{titleError !== null && <p className="text-meta text-danger">{titleError}</p>}
 
 						<div className="flex items-center gap-2">
 							<Checkbox
