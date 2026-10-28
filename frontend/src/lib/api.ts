@@ -26,7 +26,6 @@ async function readDetail(response: Response): Promise<string> {
 		// not json
 	}
 
-	// The app's own 429 carries a detail; Cloudflare's edge answers with an html page, which still means the same thing.
 	if (response.status === 429) return 'too many attempts, try again later';
 
 	return response.statusText || `request failed (${response.status})`;
