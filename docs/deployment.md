@@ -675,8 +675,7 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
 - The only rate limit is Cloudflare's rule on `/api/auth/login` (see
   [How traffic arrives](#how-traffic-arrives)). It caps one address at 5 attempts per 10 seconds and nothing
-  longer, and the app limits nothing itself. With registration closed, login is the only remaining account
-  oracle, so the argon2 timing gap described in `backend/docs/auth.md` is worth closing too.
+  longer, and the app limits nothing itself.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
 - There are no automated tests. `checks.yml` gates a publish on lint, typecheck, a build, an import of the

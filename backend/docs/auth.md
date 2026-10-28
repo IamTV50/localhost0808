@@ -29,12 +29,17 @@ returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
 likewise one message, `"invalid username or password"`, whether the username
 exists or not. An empty username or password is a `400` before any query runs.
 
-The timings still differ: a missing username returns in microseconds while a
-wrong password spends ~50ms in argon2, which is enough to enumerate accounts.
-That was knowingly left alone while `/users/register` was open, because a `409` on
-a taken username is a far louder oracle than a 50ms gap. **That endpoint is now
-closed, so this is the remaining one and is worth fixing** - verify against a
-decoy hash when the user is missing, so both paths cost the same.
+The timings match too. A wrong password spends ~50ms in argon2. A missing
+username spends the same ~50ms verifying against `DECOY_HASH`
+(`app/utils/password.py`), a hash made at startup with the same parameters as
+every real one. Without it, a missing username returned in microseconds, which
+was enough to enumerate accounts. The flip side is that every login attempt now
+costs a full hash, real username or not, which is half of why login is
+rate limited.
+
+Hashing and verifying run in a worker thread, so a login does not hold up other
+requests. At most two run at once, because each one holds 64 MiB on a 2 GB box,
+and the rest wait their turn.
 
 ## Enforcing it
 
