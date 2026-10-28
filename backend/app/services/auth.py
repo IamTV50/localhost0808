@@ -20,7 +20,7 @@ ACCESS_TOKEN_TTL = timedelta(hours=1)
 async def authenticate(session: AsyncSession, username: str, password: str) -> User | None:
     user = await user_service.get_by_username(session, username)
 
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None or not await verify_password(password, user.password_hash):
         return None
 
     return user

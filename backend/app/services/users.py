@@ -68,7 +68,7 @@ async def create(session: AsyncSession, data: UserCreate) -> User:
     if not await role_service.exists(session, role_id):
         raise UnknownRole(role_id)
 
-    user = User(username=data.username, password_hash=hash_password(data.password), role_id=role_id)
+    user = User(username=data.username, password_hash=await hash_password(data.password), role_id=role_id)
     session.add(user)
 
     # Caught rather than pre-checked: two simultaneous registrations both pass a SELECT, only the index settles it.
@@ -110,14 +110,14 @@ async def change_role(session: AsyncSession, user: User, role_id: int) -> User:
 
 async def change_password(session: AsyncSession, user: User, current_password: str, new_password: str) -> None:
     """The current password is verified even for your own account: the token proves the session, not the person holding it."""
-    if not verify_password(current_password, user.password_hash):
+    if not await verify_password(current_password, user.password_hash):
         raise WrongPassword(user.id)
 
     await reset_password(session, user, new_password)
 
 
 async def reset_password(session: AsyncSession, user: User, new_password: str) -> None:
-    user.password_hash = hash_password(new_password)
+    user.password_hash = await hash_password(new_password)
     await session.commit()
 
 
