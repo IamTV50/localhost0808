@@ -32,12 +32,13 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 	const [title, setTitle] = useState(note?.title ?? '');
 	const [length, setLength] = useState(note?.content.length ?? 0);
 	const [edited, setEdited] = useState(false);
-	const [tab, setTab] = useState('write');
+	const [tab, setTab] = useState(note === null ? 'write' : 'preview');
 	const [preview, setPreview] = useState(note?.content ?? '');
 	const [confirmClose, setConfirmClose] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const contentRef = useRef<HTMLTextAreaElement>(null);
+	const previewRef = useRef<HTMLDivElement>(null);
 
 	const overLimit = length > CONTENT_MAX_CHARS;
 	// Matches the backend, which asks for one alphanumeric character rather than merely a non-blank string.
@@ -82,7 +83,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 						if (note === null) return;
 
 						event.preventDefault();
-						contentRef.current?.focus();
+						previewRef.current?.focus();
 					}}
 				>
 					{/* Radix requires a title on every dialog; the visible one is the editable field below. */}
@@ -166,7 +167,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							/>
 						</TabsContent>
 
-						<TabsContent className="min-h-0 flex-1 overflow-y-auto p-3" value="preview">
+						<TabsContent className="min-h-0 flex-1 overflow-y-auto p-3" ref={previewRef} value="preview">
 							<NotePreview markdown={preview} />
 						</TabsContent>
 					</Tabs>
