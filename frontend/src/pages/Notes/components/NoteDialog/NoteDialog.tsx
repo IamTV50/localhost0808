@@ -83,7 +83,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 						if (note === null) return;
 
 						event.preventDefault();
-						contentRef.current?.focus();
+						previewRef.current?.focus();
 					}}
 				>
 					{/* Radix requires a title on every dialog; the visible one is the editable field below. */}
