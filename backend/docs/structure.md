@@ -56,6 +56,11 @@ backend/
             password.py          argon2 hash and verify
             token.py             JWT encode and decode
             cursor.py            pagination cursor encode and decode
+    tests/                       pytest, one module per router - see Tests below
+        __init__.py              the environment, set before anything imports `app`
+        conftest.py              the mocked session, the client, `ada`, `gus` and `sign_in`
+        data.py                  rows of the models, and what the database answers with
+        test_<router>.py         `test_notes.py` tests `routes/note.py`, and so on
 ```
 
 ## The layering rule
@@ -183,6 +188,28 @@ Three things make it work, and a new list endpoint needs all three:
 
 The cursor is opaque - base64 of the sort key, encoded by `utils/cursor.py` - so a client cannot
 build one and the key can change without breaking the API. A cursor that does not decode is a `400`.
+
+## Tests
+
+`uv run pytest` runs `tests/` through FastAPI's `TestClient`, in process, with no server and no
+database. `get_session` is overridden with a mock `AsyncSession`, so a request runs routing, validation,
+the real JWT and admin checks, the login limiter and the services, and stops there. Why mocked is
+[ADR 10](../../docs/adr/0010-backend-tests-run-against-a-mocked-session.md). `tests/__init__.py` points
+`DATABASE_URL` at a closed port before `app` is imported, and that wins over `.env`, so no test can reach
+a real branch even by accident.
+
+`conftest.py` hands a test these fixtures:
+
+- `session`, the mock. `get` answers from `rows`, keyed by model and primary key, which starts with
+  the two roles. A test sets what `execute` returns with `result(...)` from `data.py`, or makes
+  `commit` raise `taken()` for a unique index. `refresh` fills in what the database would: column
+  defaults, timestamps and a user's role.
+- `client`, the `TestClient`. `ada` is an admin and `gus` a guest, both already in `rows`.
+  `sign_in(user)` sends a real token for that user with every later request.
+- The login limiter is fresh for every test.
+
+A module is named after its router, `test_notes.py` for `routes/note.py`. A change to a route or a
+service changes its module in the same commit.
 
 ## Running it
 
