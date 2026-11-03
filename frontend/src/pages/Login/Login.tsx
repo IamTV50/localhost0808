@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '@/auth/useAuth';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ const LANDING = '/home';
 
 function Login() {
 	const { status, login } = useAuth();
-	const navigate = useNavigate();
 	const location = useLocation();
 
 	const [username, setUsername] = useState('');
@@ -23,7 +22,8 @@ function Login() {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
-	if (status === 'authed') return <Navigate to={LANDING} replace />;
+	// The only redirect after a login: a navigate() in handleSubmit raced this one, and whichever ran first decided where you landed.
+	if (status === 'authed') return <Navigate to={(location.state as LoginLocationState | null)?.from ?? LANDING} replace />;
 
 	const complete = username.length >= 3 && password.length >= 8;
 
@@ -35,9 +35,6 @@ function Login() {
 
 		try {
 			await login(username, password);
-
-			const state = location.state as LoginLocationState | null;
-			await navigate(state?.from ?? LANDING, { replace: true });
 		} catch (cause) {
 			// The backend's message is already the one to show; anything else never reached it.
 			setError(cause instanceof ApiError ? cause.message : 'server error');
