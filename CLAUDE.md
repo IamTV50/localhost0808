@@ -70,9 +70,28 @@ database, and cleaning an agent's leftovers out of it by hand is the thing this 
 prevent. Anything that writes rows goes to `claudes-playground`, pointed at by overriding the
 variable for that one process, never by editing `.env`.
 
-Testing is by hand for now, and automated coverage is meant to arrive as unit tests in the repo
-rather than as throwaway scripts. Finish a change with `pnpm lint` and `pnpm build`, then say
-plainly what has and has not been exercised.
+## Tests
+
+The frontend has Playwright e2e tests in `frontend/tests/`, one spec per page, run with `pnpm test`
+against a mocked api and no database (see `frontend/docs/structure.md`, Tests). A change to a page
+changes its spec in the same commit. A change to a backend route or dto reruns `pnpm api:sync` in
+`frontend/`, so the committed spec and the generated types move with it, and then fixes whatever `tsc`
+flags in `src/` and `tests/`. The backend has no tests yet; they arrive as tests in the repo, not as
+throwaway scripts.
+
+To see a change in a browser, use the Playwright MCP from `.mcp.json` against a running `pnpm dev`. It
+answers every `/api` call from the in-memory api in `frontend/tests/mcp/initPage.ts` and never reaches a
+backend, so it is safe to click save. Signed in as the admin `ada` from the start; `gus` is a guest;
+both log in with `password1!`.
+
+Finish a change with `pnpm lint`, `pnpm build` and `pnpm test`, then say plainly what has and has not
+been exercised. Nothing automated runs against a database yet. That debt is
+`docs/code_debt/tests-need-a-database-branch.md`.
+
+## Code debt
+
+`docs/code_debt/` holds one file per shortcut taken on purpose: what the code does now, why it is not
+the real thing yet, and what paying it off means. Delete the file in the change that pays it off.
 
 ## Decision records
 

@@ -92,6 +92,7 @@ run the tunnel too. See
 | [`backend/docs/migrations.md`](backend/docs/migrations.md) | how to add a migration |
 | [`docs/deployment.md`](docs/deployment.md) | the deployed shape, and the debt against it |
 | [`docs/adr/`](docs/adr/) | one file per decision that needed its reasoning kept |
+| [`docs/code_debt/`](docs/code_debt/) | one file per shortcut taken on purpose, and what paying it off means |
 
 ## Skills to install
 
