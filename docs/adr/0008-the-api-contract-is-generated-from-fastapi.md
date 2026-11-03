@@ -41,9 +41,9 @@ that makes it.
 
 - A dto change is not finished until `pnpm api:sync` has run. `tsc` then names every call site and every
   mock that no longer fits.
-- Error statuses other than 422 are not in the spec, because routes raise `HTTPException` without
-  declaring `responses=`. Their shape is `{detail}` everywhere, which `api.ts` and the mocks' `fail()`
-  assume.
+- Every route declares the error statuses it raises (`responses=errors(...)`, `app/dto/errors.py`), so
+  they are in the spec beside FastAPI's 422, all as `{detail}`. A route that raises a status it does not
+  declare still works, but the frontend's mocks cannot answer with it. 500 is never declared.
 - A response field with a default is only marked required when its dto inherits `ResponseModel`
   (`app/dto/fields.py`). Without that, pydantic lists it as optional even though it is always sent.
 - The token is attached to every request when one is stored, public endpoints included. They ignore it.
