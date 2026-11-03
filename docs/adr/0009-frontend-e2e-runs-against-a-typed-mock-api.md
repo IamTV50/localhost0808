@@ -35,6 +35,7 @@ three more dependencies and a service worker.
 
 - These tests prove the frontend against the api's declared shape, not against its behaviour. A backend
   that returns the right shape with the wrong rows passes, so that half belongs to backend tests.
-- Error mocks are untyped beyond `{detail}`, until the routes declare their error responses.
+- Error mocks take only the statuses a route declares, plus 500, and answer with `{detail}`. For a 422
+  that stands in for FastAPI's list of errors, which the frontend reads the same way.
 - The in-memory api is a second, simplified implementation of the backend's rules. It is a tool for
   agents, not a reference, and is allowed to be wrong about edge cases.

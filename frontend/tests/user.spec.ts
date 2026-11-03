@@ -75,7 +75,7 @@ test('an id that is not a uuid reads as a 404 too', async ({ page, api, signIn }
 test('any other failure shows what the api said', async ({ page, api, signIn }) => {
 	const me = guest();
 	await signIn(me);
-	api.fail('get', '/api/users/{user_id}', 503, 'database unreachable');
+	api.fail('get', '/api/users/{user_id}', 500, 'database unreachable');
 
 	await page.goto(`/user/${me.id}`);
 

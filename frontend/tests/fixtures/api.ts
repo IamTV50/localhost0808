@@ -15,6 +15,9 @@ type Responses<P extends keyof paths, M extends Method> = Operation<P, M> extend
 /** The success statuses the spec declares for the operation; errors go through `fail`. */
 export type SuccessStatus<P extends keyof paths, M extends Method> = Extract<keyof Responses<P, M>, 200 | 201 | 204>;
 
+/** The error statuses the spec declares for the operation, and 500, which any route answers when something it does not catch is raised. */
+export type ErrorStatus<P extends keyof paths, M extends Method> = Exclude<Extract<keyof Responses<P, M>, number>, SuccessStatus<P, M>> | 500;
+
 export type ResponseBody<P extends keyof paths, M extends Method, S extends keyof Responses<P, M>> =
 	Responses<P, M>[S] extends { content: { 'application/json': infer B } } ? B : undefined;
 
@@ -31,11 +34,11 @@ export type Call<P extends keyof paths, M extends Method> = {
 };
 
 /** Returned from a reply function to answer that one request with an error instead. */
-export class Failure {
-	readonly status: number;
+export class Failure<S extends number = number> {
+	readonly status: S;
 	readonly detail: string;
 
-	constructor(status: number, detail: string) {
+	constructor(status: S, detail: string) {
 		this.status = status;
 		this.detail = detail;
 	}
@@ -43,7 +46,7 @@ export class Failure {
 
 type Reply<P extends keyof paths, M extends Method, S extends keyof Responses<P, M>> =
 	| ResponseBody<P, M, S>
-	| ((call: Call<P, M>) => ResponseBody<P, M, S> | Failure | Promise<ResponseBody<P, M, S> | Failure>);
+	| ((call: Call<P, M>) => ResponseBody<P, M, S> | Failure<ErrorStatus<P, M>> | Promise<ResponseBody<P, M, S> | Failure<ErrorStatus<P, M>>>);
 
 type Handler = {
 	method: Method;
@@ -102,8 +105,8 @@ export class ApiMock {
 		});
 	}
 
-	/** Answers `method path` with an error. The spec declares only 422 of these; every other one the backend raises is a `{detail}`. */
-	fail<M extends Method, P extends PathFor<M>>(method: M, path: P, status: number, detail: string): this {
+	/** Answers `method path` with an error the spec declares for it, or a 500. The body is always `{detail}`, which for a 422 stands in for FastAPI's list. */
+	fail<M extends Method, P extends PathFor<M>>(method: M, path: P, status: ErrorStatus<P, M>, detail: string): this {
 		return this.add(method, path, async () => ({ status, body: { detail } }));
 	}
 

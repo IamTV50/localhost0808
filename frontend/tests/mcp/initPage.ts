@@ -24,7 +24,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 	const now = () => stamp(clock++);
 	const tokenFor = (user: UserSummary) => fakeToken({ jti: user.id });
 
-	function caller(call: { request: { headers(): Record<string, string> } }): UserSummary | Failure {
+	function caller(call: { request: { headers(): Record<string, string> } }): UserSummary | Failure<401> {
 		const token = call.request.headers().authorization?.replace('Bearer ', '') ?? '';
 		const payload = token.split('.')[1];
 		const jti = payload === undefined ? undefined : JSON.parse(Buffer.from(payload, 'base64url').toString()).jti;
@@ -32,7 +32,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		return users.find((user) => user.id === jti) ?? new Failure(401, 'invalid or expired token');
 	}
 
-	function asAdmin(call: Parameters<typeof caller>[0]): UserSummary | Failure {
+	function asAdmin(call: Parameters<typeof caller>[0]): UserSummary | Failure<401 | 403> {
 		const me = caller(call);
 
 		if (me instanceof Failure || me.role.id === ROLES.admin.id) return me;
