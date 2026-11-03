@@ -1,4 +1,4 @@
-import { page as listPage } from './fixtures/data';
+import { listPage } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 test.beforeEach(async ({ signIn }) => {

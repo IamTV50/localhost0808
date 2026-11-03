@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { ApiMock } from './fixtures/api';
-import { admin, guest, page as listPage } from './fixtures/data';
+import { admin, guest, listPage } from './fixtures/data';
 import { readToken } from './fixtures/session';
 import { expect, test } from './fixtures/test';
 

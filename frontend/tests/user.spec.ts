@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type ApiMock, deferred, Failure } from './fixtures/api';
-import { guest, id, page as listPage, type UserSummary } from './fixtures/data';
+import { guest, id, listPage, type UserSummary } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const NEW_PASSWORD = 'correct1!horse';

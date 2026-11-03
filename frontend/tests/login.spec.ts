@@ -1,5 +1,5 @@
 import { deferred } from './fixtures/api';
-import { admin, page as listPage } from './fixtures/data';
+import { admin, listPage } from './fixtures/data';
 import { fakeToken } from './fixtures/session';
 import { expect, test } from './fixtures/test';
 import type { ApiMock } from './fixtures/api';

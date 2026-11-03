@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type ApiMock, deferred, Failure } from './fixtures/api';
-import { note, page as listPage, stamp, summary } from './fixtures/data';
+import { note, listPage, stamp, summary } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 function cards(page: Page) {

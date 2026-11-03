@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type ApiMock, deferred, Failure } from './fixtures/api';
-import { page as pageOf, series, stamp, type SeriesRead } from './fixtures/data';
+import { listPage, series, stamp, type SeriesRead } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const SERIES = '/movies-series-tracker/series';
@@ -16,7 +16,7 @@ function editDialog(page: Page) {
 test.describe('list', () => {
 	test('says so when there is nothing tracked', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([]));
+		api.on('get', '/api/series', 200, listPage([]));
 
 		await page.goto(SERIES);
 
@@ -34,7 +34,7 @@ test.describe('list', () => {
 
 	test('shows title, position and the completed mark', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([series({ title: 'dark', season: 2, episode: 5, completed: true })]));
+		api.on('get', '/api/series', 200, listPage([series({ title: 'dark', season: 2, episode: 5, completed: true })]));
 
 		await page.goto(SERIES);
 
@@ -45,7 +45,7 @@ test.describe('list', () => {
 
 	test('puts bookmarked rows first, then the most recently updated', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([
+		api.on('get', '/api/series', 200, listPage([
 			series({ title: 'old', date_last_updated: stamp(1) }),
 			series({ title: 'new', date_last_updated: stamp(9) }),
 			series({ title: 'kept', bookmarked: true, date_last_updated: stamp(0) }),
@@ -63,8 +63,8 @@ test.describe('list', () => {
 		const later = series({ title: 'later', date_last_updated: stamp(0) });
 
 		api.on('get', '/api/series', 200, ({ query }) => (query.get('cursor') === 'c1'
-			? pageOf([first[24], later])
-			: pageOf(first, 'c1')));
+			? listPage([first[24], later])
+			: listPage(first, 'c1')));
 
 		await page.goto(SERIES);
 		await expect(page.getByRole('row', { name: 'open first 0' })).toBeVisible();
@@ -82,11 +82,11 @@ test.describe('list', () => {
 		let attempts = 0;
 
 		api.on('get', '/api/series', 200, ({ query }) => {
-			if (query.get('cursor') !== 'c1') return pageOf(first, 'c1');
+			if (query.get('cursor') !== 'c1') return listPage(first, 'c1');
 
 			attempts += 1;
 
-			return attempts === 1 ? new Failure(500, 'page two fell over') : pageOf([series({ title: 'later' })]);
+			return attempts === 1 ? new Failure(500, 'page two fell over') : listPage([series({ title: 'later' })]);
 		});
 
 		await page.goto(SERIES);
@@ -105,8 +105,8 @@ test.describe('search', () => {
 	test('asks once the typing stops', async ({ page, api, signIn }) => {
 		await signIn();
 		api.on('get', '/api/series', 200, ({ query }) => (query.get('q') === 'dark'
-			? pageOf([series({ title: 'dark' })])
-			: pageOf([series({ title: 'dark' }), series({ title: 'lost' })])));
+			? listPage([series({ title: 'dark' })])
+			: listPage([series({ title: 'dark' }), series({ title: 'lost' })])));
 
 		await page.goto(SERIES);
 		await expect(page.getByRole('row', { name: 'open lost' })).toBeVisible();
@@ -120,7 +120,7 @@ test.describe('search', () => {
 
 	test('says nothing matches', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, ({ query }) => (query.get('q') === null ? pageOf([series({ title: 'dark' })]) : pageOf([])));
+		api.on('get', '/api/series', 200, ({ query }) => (query.get('q') === null ? listPage([series({ title: 'dark' })]) : listPage([])));
 
 		await page.goto(SERIES);
 		await page.getByRole('textbox', { name: 'search series' }).fill('zzz');
@@ -138,10 +138,10 @@ test.describe('search', () => {
 			if (q === 'd') {
 				await gate.promise;
 
-				return pageOf([series({ title: 'stale' })]);
+				return listPage([series({ title: 'stale' })]);
 			}
 
-			return q === 'da' ? pageOf([series({ title: 'fresh' })]) : pageOf([series({ title: 'start' })]);
+			return q === 'da' ? listPage([series({ title: 'fresh' })]) : listPage([series({ title: 'start' })]);
 		});
 
 		await page.goto(SERIES);
@@ -168,7 +168,7 @@ test.describe('bookmark', () => {
 		const top = series({ title: 'top', date_last_updated: stamp(9) });
 		const low = series({ title: 'low', date_last_updated: stamp(1) });
 
-		api.on('get', '/api/series', 200, pageOf([top, low]));
+		api.on('get', '/api/series', 200, listPage([top, low]));
 		api.on('patch', '/api/series/{series_id}', 200, { ...low, bookmarked: true });
 
 		await page.goto(SERIES);
@@ -186,7 +186,7 @@ test.describe('bookmark', () => {
 
 	test('says why in a toast when it fails', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([series({ title: 'dark' })]));
+		api.on('get', '/api/series', 200, listPage([series({ title: 'dark' })]));
 		api.fail('patch', '/api/series/{series_id}', 500, 'bookmark refused');
 
 		await page.goto(SERIES);
@@ -206,7 +206,7 @@ test.describe('add', () => {
 
 	test('names what is wrong with the title', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([series({ title: 'Dark' })]));
+		api.on('get', '/api/series', 200, listPage([series({ title: 'Dark' })]));
 
 		await page.goto(SERIES);
 		const dialog = await openAdd(page);
@@ -231,7 +231,7 @@ test.describe('add', () => {
 
 	test('steps season and episode and keeps them to digits', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([]));
+		api.on('get', '/api/series', 200, listPage([]));
 
 		await page.goto(SERIES);
 		const dialog = await openAdd(page);
@@ -249,7 +249,7 @@ test.describe('add', () => {
 
 	test('enter in the title adds it', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([]));
+		api.on('get', '/api/series', 200, listPage([]));
 		api.on('post', '/api/series', 201, ({ body }) => series({ ...body }));
 
 		await page.goto(SERIES);
@@ -266,7 +266,7 @@ test.describe('add', () => {
 
 	test('shows a refusal beside the title', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([]));
+		api.on('get', '/api/series', 200, listPage([]));
 		api.fail('post', '/api/series', 409, 'already tracking that title');
 
 		await page.goto(SERIES);
@@ -281,7 +281,7 @@ test.describe('add', () => {
 
 test.describe('edit', () => {
 	async function openRow(page: Page, api: ApiMock, row: SeriesRead) {
-		api.on('get', '/api/series', 200, pageOf([row]));
+		api.on('get', '/api/series', 200, listPage([row]));
 		await page.goto(SERIES);
 		await page.getByRole('row', { name: `open ${row.title}` }).click();
 
@@ -290,7 +290,7 @@ test.describe('edit', () => {
 
 	test('opens from the keyboard too', async ({ page, api, signIn }) => {
 		await signIn();
-		api.on('get', '/api/series', 200, pageOf([series({ title: 'dark' })]));
+		api.on('get', '/api/series', 200, listPage([series({ title: 'dark' })]));
 
 		await page.goto(SERIES);
 		await page.getByRole('row', { name: 'open dark' }).press('Enter');
@@ -377,7 +377,7 @@ test.describe('edit', () => {
 	test('a rename onto a tracked title is refused before it is sent', async ({ page, api, signIn }) => {
 		await signIn();
 		const row = series({ title: 'dark' });
-		api.on('get', '/api/series', 200, pageOf([row, series({ title: 'lost' })]));
+		api.on('get', '/api/series', 200, listPage([row, series({ title: 'lost' })]));
 
 		await page.goto(SERIES);
 		await page.getByRole('row', { name: 'open dark' }).click();

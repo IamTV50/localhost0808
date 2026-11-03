@@ -71,6 +71,6 @@ export function series(overrides: Partial<SeriesRead> = {}): SeriesRead {
 }
 
 /** One page of a cursor-paged list; a null cursor is the last page. */
-export function page<T>(items: T[], next_cursor: string | null = null): { items: T[]; next_cursor: string | null } {
+export function listPage<T>(items: T[], next_cursor: string | null = null): { items: T[]; next_cursor: string | null } {
 	return { items, next_cursor };
 }

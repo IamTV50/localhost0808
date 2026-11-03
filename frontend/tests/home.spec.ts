@@ -1,6 +1,6 @@
 import type { ApiMock } from './fixtures/api';
 import { deferred } from './fixtures/api';
-import { admin, guest, note, page as listPage, stamp, summary } from './fixtures/data';
+import { admin, guest, note, listPage, stamp, summary } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 function steady(api: ApiMock) {

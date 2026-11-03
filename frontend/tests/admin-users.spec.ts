@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import type { ApiMock } from './fixtures/api';
-import { admin, guest, page as pageOf, ROLES, stamp, user, type UserSummary } from './fixtures/data';
+import { admin, guest, listPage, ROLES, stamp, user, type UserSummary } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const USERS = '/admin/users';
 const PASSWORD = 'n3w-passw0rd!';
 
 async function visit(page: Page, api: ApiMock, me: UserSummary, others: UserSummary[]) {
-	api.on('get', '/api/users', 200, pageOf([me, ...others]));
+	api.on('get', '/api/users', 200, listPage([me, ...others]));
 	api.on('get', '/api/roles', 200, [ROLES.admin, ROLES.guest]);
 	await page.goto(USERS);
 	await expect(page.getByRole('cell', { name: me.username, exact: true })).toBeVisible();
@@ -21,7 +21,7 @@ test('a guest is sent home and never sees the page', async ({ page, api, signIn 
 	await signIn(guest());
 	api.on('get', '/api/visitor', 200, { ip: '203.0.113.7' });
 	api.on('get', '/api/health/db', 200, { status: 'ok' });
-	api.on('get', '/api/notes', 200, pageOf([]));
+	api.on('get', '/api/notes', 200, listPage([]));
 
 	await page.goto(USERS);
 
@@ -53,7 +53,7 @@ test('shows the error the api gives', async ({ page, api, signIn }) => {
 test('a failed roles request is a toast', async ({ page, api, signIn }) => {
 	const me = admin();
 	await signIn(me);
-	api.on('get', '/api/users', 200, pageOf([me]));
+	api.on('get', '/api/users', 200, listPage([me]));
 	api.fail('get', '/api/roles', 500, 'roles fell over');
 
 	await page.goto(USERS);
@@ -67,7 +67,7 @@ test('pages forward and back, reusing the cursors it has walked', async ({ page,
 	const first = [me, ...Array.from({ length: 19 }, (_, index) => user({ username: `first${index}` }))];
 	const second = [user({ username: 'second0' }), user({ username: 'second1' })];
 
-	api.on('get', '/api/users', 200, ({ query }) => (query.get('cursor') === 'c1' ? pageOf(second) : pageOf(first, 'c1')));
+	api.on('get', '/api/users', 200, ({ query }) => (query.get('cursor') === 'c1' ? listPage(second) : listPage(first, 'c1')));
 	api.on('get', '/api/roles', 200, [ROLES.admin, ROLES.guest]);
 
 	await page.goto(USERS);

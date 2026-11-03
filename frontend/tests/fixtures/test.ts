@@ -1,12 +1,12 @@
 import { test as base, expect } from '@playwright/test';
 import { ApiMock } from './api';
-import { admin, type UserRead } from './data';
+import { admin, type UserSummary } from './data';
 import { type Claims, fakeToken, seedToken } from './session';
 
 type Fixtures = {
 	api: ApiMock;
-	/** Starts the test signed in as `user` (an admin unless given): a token in storage and `/auth/me` answering with them. Resolves to that user. */
-	signIn: (user?: UserRead, claims?: Claims) => Promise<UserRead>;
+	/** Starts the test signed in as `user` (an admin unless given): a token in storage and `/auth/me` answering with them. Resolves to that user, so the same row can answer `/api/users` too. */
+	signIn: (user?: UserSummary, claims?: Claims) => Promise<UserSummary>;
 };
 
 export const test = base.extend<Fixtures>({
@@ -20,7 +20,7 @@ export const test = base.extend<Fixtures>({
 	}, { auto: true }],
 	signIn: async ({ page, api }, use) => {
 		await use(async (user = admin(), claims = {}) => {
-			api.on('get', '/api/auth/me', 200, user);
+			api.on('get', '/api/auth/me', 200, { id: user.id, username: user.username, role: user.role });
 			await seedToken(page, fakeToken(claims));
 
 			return user;
