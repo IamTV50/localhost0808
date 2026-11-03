@@ -1,22 +1,13 @@
-/* Field names are the wire's, as everywhere else the api is read straight into state. */
-export type Series = {
-	id: string;
-	title: string;
-	season: number;
-	episode: number;
-	bookmarked: boolean;
-	completed: boolean;
-	date_created: string;
-	date_last_updated: string;
-};
+import type { components } from '@/lib/apiSchema';
 
-export type SeriesPage = {
-	items: Series[];
-	/** null means this page was the last one. */
-	next_cursor: string | null;
-};
+type Schemas = components['schemas'];
 
-export type SeriesChanges = Partial<Pick<Series, 'title' | 'season' | 'episode' | 'bookmarked' | 'completed'>>;
+export type Series = Schemas['SeriesRead'];
+
+export type SeriesPage = Schemas['SeriesPage'];
+
+/** The api takes null as "leave it"; the page only ever sends a value. */
+export type SeriesChanges = { [Key in keyof Schemas['SeriesUpdate']]?: NonNullable<Schemas['SeriesUpdate'][Key]> };
 
 export type CountStepperProps = {
 	label: string;

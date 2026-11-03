@@ -1,3 +1,7 @@
 # core.autocrlf is on for the Windows dev machine. A CRLF shebang is not a shebang, so the entrypoint
 # baked into the backend image has to stay LF in the working tree as well as in the object store.
 *.sh text eol=lf
+
+# Generated: collapsed in pull request diffs.
+backend/openapi.json linguist-generated
+frontend/src/lib/apiSchema.ts linguist-generated

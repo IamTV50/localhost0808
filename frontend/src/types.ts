@@ -1,3 +1,7 @@
+import type { components } from '@/lib/apiSchema';
+
+type Schemas = components['schemas'];
+
 export type LocalhostLinkProps = {
 	/** Path to forward to the real localhost. The link text truncates it; the href does not. */
 	path?: string;
@@ -22,41 +26,20 @@ export type NavGroup = {
 export type NavEntry = NavItem | NavGroup;
 
 /** A row of the roles table. Code tells roles apart by `id` (see `auth/roles.ts`); `name` is only ever shown. */
-export type Role = {
-	id: number;
-	name: string;
-};
+export type Role = Schemas['RoleRead'];
 
-/* Field names are the wire's, as everywhere else the api is read straight into state. */
-export type UserSummary = {
-	id: string;
-	username: string;
-	role: Role;
-	date_created: string;
-};
+export type UserSummary = Schemas['UserSummary'];
 
-export type NoteSummary = {
-	id: string;
-	title: string;
-	date_created: string;
-	date_last_updated: string;
-	favorite: boolean;
-};
+export type NoteSummary = Schemas['NoteSummary'];
 
-export type NotePage = {
-	items: NoteSummary[];
-	/** null means this page was the last one. */
-	next_cursor: string | null;
-};
+export type NotePage = Schemas['NotePage'];
 
 /** Router state a link to /notes may carry: the note to open on arrival. */
 export type NotesLocationState = {
 	open: NoteSummary;
 };
 
-export type VisitorAddress = {
-	ip: string;
-};
+export type VisitorAddress = Schemas['VisitorRead'];
 
 export type HeaderProps = {
 	navOpen: boolean;
