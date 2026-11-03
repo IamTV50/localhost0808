@@ -73,7 +73,8 @@
 					}
 				},
 				"required": [
-					"items"
+					"items",
+					"next_cursor"
 				],
 				"title": "NotePage",
 				"type": "object"
@@ -306,7 +307,8 @@
 					}
 				},
 				"required": [
-					"items"
+					"items",
+					"next_cursor"
 				],
 				"title": "SeriesPage",
 				"type": "object"
@@ -447,6 +449,7 @@
 				},
 				"required": [
 					"access_token",
+					"token_type",
 					"expires_in"
 				],
 				"title": "TokenResponse",
@@ -528,7 +531,8 @@
 					}
 				},
 				"required": [
-					"items"
+					"items",
+					"next_cursor"
 				],
 				"title": "UserPage",
 				"type": "object"
