@@ -37,6 +37,16 @@ export default defineConfig([
 		},
 	},
 	{
+		files: ['tests/**/*.ts', 'playwright.config.ts'],
+		languageOptions: {
+			globals: globals.node,
+		},
+		rules: {
+			// Playwright fixtures hand their value over through a callback named `use`, which is not React's.
+			'react-hooks/rules-of-hooks': 'off',
+		},
+	},
+	{
 		// shadcn components export their cva variants beside the component; that is the shape the cli regenerates.
 		files: ['src/components/ui/**/*.tsx'],
 		rules: {
