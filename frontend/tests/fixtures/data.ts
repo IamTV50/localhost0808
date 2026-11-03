@@ -1,0 +1,76 @@
+import type { components } from '@/lib/apiSchema';
+import { ROLE_ID } from '@/auth/roles';
+
+type Schemas = components['schemas'];
+
+export type UserRead = Schemas['UserRead'];
+export type UserSummary = Schemas['UserSummary'];
+export type NoteSummary = Schemas['NoteSummary'];
+export type NoteRead = Schemas['NoteRead'];
+export type SeriesRead = Schemas['SeriesRead'];
+
+export const ROLES = {
+	admin: { id: ROLE_ID.ADMIN, name: 'ADMIN' },
+	guest: { id: ROLE_ID.GUEST, name: 'GUEST' },
+} satisfies Record<string, Schemas['RoleRead']>;
+
+let sequence = 0;
+
+/** A fresh uuid-shaped id, unique within the worker. */
+export function id(): string {
+	sequence += 1;
+
+	return `00000000-0000-4000-8000-${String(sequence).padStart(12, '0')}`;
+}
+
+/** An iso stamp `minutes` after a fixed moment, so ordering by date is easy to set up and to read. */
+export function stamp(minutes = 0): string {
+	return new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
+}
+
+export function user(overrides: Partial<UserSummary> = {}): UserSummary {
+	return { id: id(), username: `user${sequence}`, role: ROLES.guest, date_created: stamp(), ...overrides };
+}
+
+export function admin(overrides: Partial<UserSummary> = {}): UserSummary {
+	return user({ username: 'ada', role: ROLES.admin, ...overrides });
+}
+
+export function guest(overrides: Partial<UserSummary> = {}): UserSummary {
+	return user({ username: 'gus', role: ROLES.guest, ...overrides });
+}
+
+export function note(overrides: Partial<NoteRead> = {}): NoteRead {
+	return {
+		id: id(),
+		title: `note ${sequence}`,
+		content: `# note ${sequence}`,
+		favorite: false,
+		date_created: stamp(),
+		date_last_updated: stamp(),
+		...overrides,
+	};
+}
+
+export function summary({ id, title, favorite, date_created, date_last_updated }: NoteRead): NoteSummary {
+	return { id, title, favorite, date_created, date_last_updated };
+}
+
+export function series(overrides: Partial<SeriesRead> = {}): SeriesRead {
+	return {
+		id: id(),
+		title: `series ${sequence}`,
+		season: 1,
+		episode: 1,
+		bookmarked: false,
+		completed: false,
+		date_created: stamp(),
+		date_last_updated: stamp(),
+		...overrides,
+	};
+}
+
+/** One page of a cursor-paged list; a null cursor is the last page. */
+export function page<T>(items: T[], next_cursor: string | null = null): { items: T[]; next_cursor: string | null } {
+	return { items, next_cursor };
+}
