@@ -1,7 +1,4 @@
-import type { components } from '@/lib/apiSchema';
 import type { Role, UserSummary } from '@/types';
-
-export type UserPage = components['schemas']['UserPage'];
 
 export type AddUserDialogProps = {
 	open: boolean;

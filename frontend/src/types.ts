@@ -32,14 +32,10 @@ export type UserSummary = Schemas['UserSummary'];
 
 export type NoteSummary = Schemas['NoteSummary'];
 
-export type NotePage = Schemas['NotePage'];
-
 /** Router state a link to /notes may carry: the note to open on arrival. */
 export type NotesLocationState = {
 	open: NoteSummary;
 };
-
-export type VisitorAddress = Schemas['VisitorRead'];
 
 export type HeaderProps = {
 	navOpen: boolean;

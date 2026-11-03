@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { NavLink, useParams } from 'react-router';
 import { toast } from 'sonner';
 
-import type { AuthUser } from '@/auth/types';
 import { useAuth } from '@/auth/useAuth';
 import {
 	AlertDialog,
@@ -17,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ApiError, apiFetch } from '@/lib/api';
+import { api, ApiError, unwrap } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
 import type { UserSummary } from '@/types';
 import {
@@ -58,7 +57,7 @@ function User() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<UserSummary>(`/users/${userId}`, { auth: true })
+		unwrap(api.GET('/api/users/{user_id}', { params: { path: { user_id: userId } } }))
 			.then((found) => {
 				if (cancelled) return;
 
@@ -137,11 +136,10 @@ function User() {
 		setUsernameError(null);
 
 		try {
-			const saved = await apiFetch<AuthUser>(`/users/${userId}`, {
-				method: 'PATCH',
+			const saved = await unwrap(api.PATCH('/api/users/{user_id}', {
+				params: { path: { user_id: userId } },
 				body: { username: trimmed },
-				auth: true,
-			});
+			}));
 
 			setLoaded({ userId, user: { ...account, username: saved.username }, error: null, missing: false });
 			setUsername(saved.username);
@@ -161,11 +159,10 @@ function User() {
 		setPasswordError(null);
 
 		try {
-			await apiFetch<void>(`/users/${userId}/password`, {
-				method: 'PATCH',
+			await unwrap(api.PATCH('/api/users/{user_id}/password', {
+				params: { path: { user_id: userId } },
 				body: { current_password: current, new_password: password },
-				auth: true,
-			});
+			}));
 
 			setCurrent('');
 			setPassword('');

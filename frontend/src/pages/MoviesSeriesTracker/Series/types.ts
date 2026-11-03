@@ -4,8 +4,6 @@ type Schemas = components['schemas'];
 
 export type Series = Schemas['SeriesRead'];
 
-export type SeriesPage = Schemas['SeriesPage'];
-
 /** The api takes null as "leave it"; the page only ever sends a value. */
 export type SeriesChanges = { [Key in keyof Schemas['SeriesUpdate']]?: NonNullable<Schemas['SeriesUpdate'][Key]> };
 

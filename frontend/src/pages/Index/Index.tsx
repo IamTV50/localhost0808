@@ -3,8 +3,7 @@ import { NavLink } from 'react-router';
 import LocalhostLink from '@/components/LocalhostLink/LocalhostLink';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
-import { apiFetch } from '@/lib/api';
-import type { VisitorAddress } from '@/types';
+import { api, unwrap } from '@/lib/api';
 
 function Index() {
 	const [ip, setIp] = useState('...');
@@ -12,7 +11,7 @@ function Index() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<VisitorAddress>('/visitor')
+		unwrap(api.GET('/api/visitor'))
 			.then((visitor) => {
 				if (!cancelled) setIp(visitor.ip);
 			})

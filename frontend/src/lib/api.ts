@@ -1,3 +1,5 @@
+import createClient, { type Middleware } from 'openapi-fetch';
+import type { paths } from './apiSchema';
 import { clearToken, readToken } from './tokenStore';
 
 export class ApiError extends Error {
@@ -10,52 +12,40 @@ export class ApiError extends Error {
 	}
 }
 
-type ApiRequest = {
-	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-	body?: unknown;
-	auth?: boolean;
+const session: Middleware = {
+	onRequest({ request }) {
+		const token = readToken();
+		if (token !== null) request.headers.set('Authorization', `Bearer ${token}`);
+
+		return request;
+	},
+	onResponse({ response }) {
+		// The backend rejected it, so keeping it would leave the UI pretending to be signed in.
+		if (response.status === 401) clearToken();
+	},
 };
 
-async function readDetail(response: Response): Promise<string> {
-	try {
-		const payload = await response.json() as { detail?: unknown };
+// The spec's paths already start with /api, so the client stays relative: vite proxies /api in dev and both halves share an origin in production.
+export const api = createClient<paths>();
+api.use(session);
 
-		if (typeof payload.detail === 'string') return payload.detail;
-		if (Array.isArray(payload.detail)) return 'invalid request';
-	} catch {
-		// not json
-	}
+function describe(response: Response, error: unknown): string {
+	const detail = typeof error === 'object' && error !== null && 'detail' in error ? error.detail : undefined;
 
+	if (typeof detail === 'string') return detail;
+	if (Array.isArray(detail)) return 'invalid request';
 	if (response.status === 429) return 'too many attempts, try again later';
 
 	return response.statusText || `request failed (${response.status})`;
 }
 
-// Paths are relative: vite proxies /api in dev and both halves share an origin in production.
-export async function apiFetch<T>(path: string, options: ApiRequest = {}): Promise<T> {
-	const { method = 'GET', body, auth = false } = options;
-	const headers: Record<string, string> = {};
+type Answer<T> = { data?: T; error?: unknown; response: Response };
 
-	if (body !== undefined) headers['Content-Type'] = 'application/json';
+/** Awaits an `api` call and hands back its body, or throws `ApiError`, so a caller reads one value and catches one error. A 204 resolves to undefined. */
+export async function unwrap<T>(call: Promise<Answer<T>>): Promise<T> {
+	const { data, error, response } = await call;
 
-	if (auth) {
-		const token = readToken();
-		if (token !== null) headers.Authorization = `Bearer ${token}`;
-	}
+	if (!response.ok) throw new ApiError(response.status, describe(response, error));
 
-	const response = await fetch(`/api${path}`, {
-		method,
-		headers,
-		body: body === undefined ? undefined : JSON.stringify(body),
-	});
-
-	// The backend rejected it, so keeping it would leave the UI pretending to be signed in.
-	if (response.status === 401) clearToken();
-
-	if (!response.ok) throw new ApiError(response.status, await readDetail(response));
-
-	// A 204 carries no body, so parsing it as json would throw on the delete that returns one.
-	if (response.status === 204) return undefined as T;
-
-	return await response.json() as T;
+	return data as T;
 }

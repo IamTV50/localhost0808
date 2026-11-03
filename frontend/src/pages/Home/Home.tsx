@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readClaims } from '@/auth/session';
 import { useAuth } from '@/auth/useAuth';
-import { apiFetch } from '@/lib/api';
-import type { VisitorAddress } from '@/types';
+import { api, unwrap } from '@/lib/api';
 import RecentNotes from './components/RecentNotes/RecentNotes';
 import SessionLine from './components/SessionLine/SessionLine';
 import type { DbState } from './types';
@@ -16,7 +15,7 @@ function Home() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<VisitorAddress>('/visitor')
+		unwrap(api.GET('/api/visitor'))
 			.then((visitor) => {
 				if (!cancelled) setIp(visitor.ip);
 			})
@@ -25,7 +24,7 @@ function Home() {
 			});
 
 		// The api shares the vps with this page, so it being up goes without saying; the db lives on neon and can be down on its own.
-		apiFetch<unknown>('/health/db')
+		unwrap(api.GET('/api/health/db'))
 			.then(() => {
 				if (!cancelled) setDb('up');
 			})

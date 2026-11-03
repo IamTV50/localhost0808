@@ -5,8 +5,6 @@ export type AuthStatus = 'loading' | 'authed' | 'anon';
 
 export type AuthUser = components['schemas']['UserRead'];
 
-export type TokenResponse = components['schemas']['TokenResponse'];
-
 // The two claims the frontend reads: when to stop trusting the token, and which token a cache entry belongs to.
 export type AuthClaims = {
 	exp: number;

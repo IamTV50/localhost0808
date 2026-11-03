@@ -2,7 +2,6 @@ import { ChevronLeft, ChevronRight, EllipsisVertical, Loader2, Plus, Trash2 } fr
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-import type { AuthUser } from '@/auth/types';
 import { useAuth } from '@/auth/useAuth';
 import {
 	AlertDialog,
@@ -24,12 +23,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ApiError, apiFetch } from '@/lib/api';
+import { api, ApiError, unwrap } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
 import type { Role, UserSummary } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
 import EditUserDialog from './components/EditUserDialog/EditUserDialog';
-import type { UserEdit, UserPage } from './types';
+import type { UserEdit } from './types';
 
 const PAGE_SIZE = 20;
 
@@ -75,11 +74,7 @@ function Users() {
 	useEffect(() => {
 		let cancelled = false;
 
-		const query = cursor === null
-			? `?limit=${PAGE_SIZE}`
-			: `?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`;
-
-		apiFetch<UserPage>(`/users${query}`, { auth: true })
+		unwrap(api.GET('/api/users', { params: { query: { limit: PAGE_SIZE, cursor } } }))
 			.then((page) => {
 				if (cancelled) return;
 
@@ -102,7 +97,7 @@ function Users() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<Role[]>('/roles', { auth: true })
+		unwrap(api.GET('/api/roles'))
 			.then((found) => {
 				if (!cancelled) setRoles(found);
 			})
@@ -158,11 +153,7 @@ function Users() {
 		setAddError(null);
 
 		try {
-			await apiFetch<AuthUser>('/users/register', {
-				method: 'POST',
-				body: { username, password, role_id: roleId },
-				auth: true,
-			});
+			await unwrap(api.POST('/api/users/register', { body: { username, password, role_id: roleId } }));
 
 			setAdding(false);
 			toast.success('user added.');
@@ -190,30 +181,27 @@ function Users() {
 
 		try {
 			if (username !== null) {
-				const saved = await apiFetch<AuthUser>(`/users/${user.id}`, {
-					method: 'PATCH',
+				const saved = await unwrap(api.PATCH('/api/users/{user_id}', {
+					params: { path: { user_id: user.id } },
 					body: { username },
-					auth: true,
-				});
+				}));
 
 				keep({ ...row, username: saved.username });
 				if (saved.id === me?.id) updateUser(saved);
 			}
 
 			if (roleId !== null) {
-				keep(await apiFetch<UserSummary>(`/users/${user.id}/role`, {
-					method: 'PATCH',
+				keep(await unwrap(api.PATCH('/api/users/{user_id}/role', {
+					params: { path: { user_id: user.id } },
 					body: { role_id: roleId },
-					auth: true,
-				}));
+				})));
 			}
 
 			if (password !== null) {
-				await apiFetch<void>(`/users/${user.id}/password/reset`, {
-					method: 'PATCH',
+				await unwrap(api.PATCH('/api/users/{user_id}/password/reset', {
+					params: { path: { user_id: user.id } },
 					body: { new_password: password },
-					auth: true,
-				});
+				}));
 			}
 
 			setEditOpen(false);
@@ -230,7 +218,7 @@ function Users() {
 		setDeleting(true);
 
 		try {
-			await apiFetch<void>('/users', { method: 'DELETE', body: { ids }, auth: true });
+			await unwrap(api.DELETE('/api/users', { body: { ids } }));
 
 			setSelected((current) => current.filter((id) => !ids.includes(id)));
 			toast.success(ids.length === 1 ? 'user deleted.' : `${ids.length} users deleted.`);

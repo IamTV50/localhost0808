@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { api, unwrap } from '@/lib/api';
 import { clearToken, onTokenCleared, readToken, writeToken } from '@/lib/tokenStore';
 import { AuthContext } from './AuthContext';
 import { clearCachedUser, readCachedUser, readClaims, writeCachedUser } from './session';
-import type { AuthProviderProps, AuthSession, AuthUser, TokenResponse } from './types';
+import type { AuthProviderProps, AuthSession, AuthUser } from './types';
 
 const ANON: AuthSession = { status: 'anon', user: null };
 
@@ -42,7 +42,7 @@ function AuthProvider({ children }: AuthProviderProps) {
 		let cancelled = false;
 
 		// A token in storage proves nothing; ask the backend who it thinks we are and believe that.
-		apiFetch<AuthUser>('/auth/me', { auth: true })
+		unwrap(api.GET('/api/auth/me'))
 			.then((me) => {
 				writeCachedUser(claims, me);
 
@@ -59,14 +59,11 @@ function AuthProvider({ children }: AuthProviderProps) {
 	}, []);
 
 	const login = useCallback(async (username: string, password: string) => {
-		const token = await apiFetch<TokenResponse>('/auth/login', {
-			method: 'POST',
-			body: { username, password },
-		});
+		const token = await unwrap(api.POST('/api/auth/login', { body: { username, password } }));
 
 		writeToken(token.access_token);
 
-		const me = await apiFetch<AuthUser>('/auth/me', { auth: true });
+		const me = await unwrap(api.GET('/api/auth/me'));
 		const claims = readClaims();
 
 		if (claims !== null) writeCachedUser(claims, me);

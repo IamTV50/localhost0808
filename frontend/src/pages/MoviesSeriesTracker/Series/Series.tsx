@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ApiError, apiFetch } from '@/lib/api';
+import { api, ApiError, unwrap } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import AddSeriesDialog from './components/AddSeriesDialog/AddSeriesDialog';
 import EditSeriesDialog from './components/EditSeriesDialog/EditSeriesDialog';
 import { TITLE_MAX, titleKey } from './rules';
-import type { Series as SeriesRow, SeriesChanges, SeriesPage, TrackedTitles } from './types';
+import type { Series as SeriesRow, SeriesChanges, TrackedTitles } from './types';
 
 const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 250;
@@ -21,13 +21,10 @@ function message(error: unknown): string {
 	return error instanceof ApiError ? error.message : 'something went wrong';
 }
 
-function listPath(query: string, cursor: string | null): string {
-	const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-
-	if (query !== '') params.set('q', query);
-	if (cursor !== null) params.set('cursor', cursor);
-
-	return `/series?${params.toString()}`;
+function listPage(query: string, cursor: string | null) {
+	return unwrap(api.GET('/api/series', {
+		params: { query: { limit: PAGE_SIZE, q: query === '' ? null : query, cursor } },
+	}));
 }
 
 // The api's order, kept locally so a saved row moves to where a refetch would put it.
@@ -92,7 +89,7 @@ function Series() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<SeriesPage>(listPath(query, null), { auth: true })
+		listPage(query, null)
 			.then((page) => {
 				if (cancelled) return;
 
@@ -122,7 +119,7 @@ function Series() {
 		setMoreError(null);
 
 		try {
-			const page = await apiFetch<SeriesPage>(listPath(asked, cursor), { auth: true });
+			const page = await listPage(asked, cursor);
 
 			if (shownQuery.current !== asked) return;
 
@@ -155,7 +152,7 @@ function Series() {
 	}
 
 	async function patch(id: string, changes: SeriesChanges): Promise<SeriesRow> {
-		const saved = await apiFetch<SeriesRow>(`/series/${id}`, { method: 'PATCH', body: changes, auth: true });
+		const saved = await unwrap(api.PATCH('/api/series/{series_id}', { params: { path: { series_id: id } }, body: changes }));
 
 		keep(saved);
 
@@ -179,11 +176,7 @@ function Series() {
 		setAddError(null);
 
 		try {
-			keep(await apiFetch<SeriesRow>('/series', {
-				method: 'POST',
-				body: { title, season, episode },
-				auth: true,
-			}));
+			keep(await unwrap(api.POST('/api/series', { body: { title, season, episode } })));
 			setAdding(false);
 			toast.success('series added.');
 		} catch (error: unknown) {
@@ -195,7 +188,7 @@ function Series() {
 	}
 
 	async function remove(id: string) {
-		await apiFetch<void>(`/series/${id}`, { method: 'DELETE', auth: true });
+		await unwrap(api.DELETE('/api/series/{series_id}', { params: { path: { series_id: id } } }));
 
 		setRows((current) => current.filter((row) => row.id !== id));
 		setEditOpen(false);
