@@ -1,0 +1,13 @@
+{
+	"mcpServers": {
+		"playwright": {
+			"command": "node",
+			"args": [
+				"frontend/node_modules/@playwright/mcp/cli.js",
+				"--isolated",
+				"--init-page",
+				"frontend/tests/mcp/initPage.ts"
+			]
+		}
+	}
+}

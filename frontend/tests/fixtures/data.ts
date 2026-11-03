@@ -1,5 +1,5 @@
 import type { components } from '@/lib/apiSchema';
-import { ROLE_ID } from '@/auth/roles';
+import { ROLE_ID } from '../../src/auth/roles.ts';
 
 type Schemas = components['schemas'];
 

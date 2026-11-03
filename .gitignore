@@ -12,6 +12,7 @@ dist
 test-results
 playwright-report
 blob-report
+.playwright-mcp
 dist-ssr
 build
 *.local
