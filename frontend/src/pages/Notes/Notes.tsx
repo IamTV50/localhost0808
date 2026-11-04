@@ -3,12 +3,12 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { ApiError, apiFetch } from '@/lib/api';
+import { api, ApiError, unwrap } from '@/lib/api';
 import { forgetContent, readContent, readList, writeContent, writeList } from './cache';
 import NoteCard from './components/NoteCard/NoteCard';
 import NoteDialog from './components/NoteDialog/NoteDialog';
 import './Notes.css';
-import type { NotePage, NotesLocationState, NoteSummary } from '@/types';
+import type { NotesLocationState, NoteSummary } from '@/types';
 import type { Note } from './types';
 
 function summarise(note: Note): NoteSummary {
@@ -68,7 +68,7 @@ function Notes() {
 
 		let cancelled = false;
 
-		apiFetch<NotePage>(`/notes?limit=${PAGE_SIZE}`, { auth: true })
+		unwrap(api.GET('/api/notes', { params: { query: { limit: PAGE_SIZE } } }))
 			.then((page) => {
 				if (cancelled) return;
 
@@ -102,10 +102,7 @@ function Notes() {
 		setMoreError(null);
 
 		try {
-			const page = await apiFetch<NotePage>(
-				`/notes?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`,
-				{ auth: true },
-			);
+			const page = await unwrap(api.GET('/api/notes', { params: { query: { limit: PAGE_SIZE, cursor } } }));
 
 			setNotes((current) => merge(current, page.items));
 			setCursor(page.next_cursor);
@@ -161,7 +158,7 @@ function Notes() {
 		setOpening(summary.id);
 
 		try {
-			const note = await apiFetch<Note>(`/notes/${summary.id}`, { auth: true });
+			const note = await unwrap(api.GET('/api/notes/{note_id}', { params: { path: { note_id: summary.id } } }));
 
 			writeContent(note);
 			start(note);
@@ -178,12 +175,11 @@ function Notes() {
 
 		try {
 			const saved = editing === null
-				? await apiFetch<Note>('/notes', { method: 'POST', body: { title, content }, auth: true })
-				: await apiFetch<Note>(`/notes/${editing.id}`, {
-					method: 'PATCH',
+				? await unwrap(api.POST('/api/notes', { body: { title, content } }))
+				: await unwrap(api.PATCH('/api/notes/{note_id}', {
+					params: { path: { note_id: editing.id } },
 					body: { title, content },
-					auth: true,
-				});
+				}));
 
 			writeContent(saved);
 
@@ -207,7 +203,7 @@ function Notes() {
 		setDialogError(null);
 
 		try {
-			await apiFetch<void>(`/notes/${editing.id}`, { method: 'DELETE', auth: true });
+			await unwrap(api.DELETE('/api/notes/{note_id}', { params: { path: { note_id: editing.id } } }));
 
 			forgetContent(editing.id);
 			setNotes((current) => current.filter((note) => note.id !== editing.id));

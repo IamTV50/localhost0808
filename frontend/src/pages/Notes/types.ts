@@ -1,8 +1,7 @@
+import type { components } from '@/lib/apiSchema';
 import type { NoteSummary } from '@/types';
 
-export type Note = NoteSummary & {
-	content: string;
-};
+export type Note = components['schemas']['NoteRead'];
 
 export type NoteCardProps = {
 	note: NoteSummary;

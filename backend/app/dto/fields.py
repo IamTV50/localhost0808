@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 TITLE_MAX = 200
 # The ceiling of the smallint the column is.
@@ -20,3 +20,9 @@ def _has_alphanumeric(value: str) -> str:
 Title = Annotated[str, Field(min_length=1, max_length=TITLE_MAX), AfterValidator(_has_alphanumeric)]
 
 Count = Annotated[int, Field(ge=1, le=COUNT_MAX)]
+
+
+class ResponseModel(BaseModel):
+    """A response body whose defaulted fields the spec still marks required, because they are always sent - the frontend's types are generated from it."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)

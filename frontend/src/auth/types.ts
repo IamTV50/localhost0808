@@ -1,19 +1,9 @@
 import type { ReactNode } from 'react';
-import type { Role } from '@/types';
+import type { components } from '@/lib/apiSchema';
 
 export type AuthStatus = 'loading' | 'authed' | 'anon';
 
-export type AuthUser = {
-	id: string;
-	username: string;
-	role: Role;
-};
-
-export type TokenResponse = {
-	access_token: string;
-	token_type: string;
-	expires_in: number;
-};
+export type AuthUser = components['schemas']['UserRead'];
 
 // The two claims the frontend reads: when to stop trusting the token, and which token a cache entry belongs to.
 export type AuthClaims = {

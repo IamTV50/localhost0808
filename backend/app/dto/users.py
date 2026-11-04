@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.dto.fields import ResponseModel
 from app.dto.roles import RoleRead
 
 USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
@@ -70,7 +71,7 @@ class UserSummary(UserRead):
     date_created: datetime
 
 
-class UserPage(BaseModel):
+class UserPage(ResponseModel):
     """One page of the list. `next_cursor` is None exactly when this page is the last."""
 
     items: list[UserSummary]

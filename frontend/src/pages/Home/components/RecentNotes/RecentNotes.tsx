@@ -1,9 +1,9 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ApiError, apiFetch } from '@/lib/api';
+import { api, ApiError, unwrap } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
-import type { NotePage, NotesLocationState, NoteSummary } from '@/types';
+import type { NotesLocationState, NoteSummary } from '@/types';
 
 const SHOWN = 5;
 
@@ -14,7 +14,7 @@ function RecentNotes() {
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<NotePage>(`/notes?limit=${SHOWN}`, { auth: true })
+		unwrap(api.GET('/api/notes', { params: { query: { limit: SHOWN } } }))
 			.then((page) => {
 				if (!cancelled) setNotes(page.items);
 			})

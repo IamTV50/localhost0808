@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.dto.fields import TITLE_MAX, Count, Title
+from app.dto.fields import TITLE_MAX, Count, ResponseModel, Title
 
 PAGE_DEFAULT = 25
 PAGE_MAX = 100
@@ -37,7 +37,7 @@ class SeriesRead(BaseModel):
     date_last_updated: datetime
 
 
-class SeriesPage(BaseModel):
+class SeriesPage(ResponseModel):
     """One page of the list. `next_cursor` is None exactly when this page is the last."""
 
     items: list[SeriesRead]

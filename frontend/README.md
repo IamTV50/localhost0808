@@ -28,9 +28,14 @@ file of your own: `cp .env.template .env` and set `VITE_DEV_API_TARGET`. A build
 | `pnpm build` | `tsc -b`, then `vite build` into `dist/` |
 | `pnpm lint` | eslint over the package |
 | `pnpm preview` | serve the built `dist/` |
+| `pnpm test` | typecheck `tests/`, then run the playwright e2e tests against a mocked api |
+| `pnpm test:ui` | the same tests in playwright's ui runner |
+| `pnpm api:types` | regenerate `src/lib/apiSchema.ts` from `../backend/openapi.json` |
+| `pnpm api:sync` | have the backend rewrite `openapi.json` first, then `api:types` |
 
-There is no test or typecheck script. `pnpm build` typechecks, testing is by hand for now, and a
-change finishes with `pnpm lint` and `pnpm build`.
+`pnpm build` is also the typecheck for `src/`. The first `pnpm test` on a machine needs
+`pnpm exec playwright install chromium`. A change finishes with `pnpm lint`, `pnpm build` and
+`pnpm test`; how the tests and their mocks work is in [`docs/structure.md`](docs/structure.md#tests).
 
 ## Before adding a file
 

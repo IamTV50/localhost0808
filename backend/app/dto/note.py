@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.dto.fields import Title
+from app.dto.fields import ResponseModel, Title
 
 CONTENT_MAX_CHARS = 5_000_000
 CONTENT_MAX_BYTES = 10 * 1024 * 1024
@@ -38,7 +38,7 @@ class NoteRead(NoteSummary):
     content: str
 
 
-class NotePage(BaseModel):
+class NotePage(ResponseModel):
     """One page of the list. `next_cursor` is None exactly when this page is the last."""
 
     items: list[NoteSummary]
