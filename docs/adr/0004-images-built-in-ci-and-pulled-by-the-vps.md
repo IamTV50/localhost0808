@@ -84,8 +84,8 @@ not worth trusting blindly.
 - A deploy now needs the vps to be logged in to ghcr. That is one `docker login` whose credentials live in
   `~/.docker/config.json`, and a classic PAT with no expiry, which needs replacing only if it leaks.
 - Merging to `production` is now the publish trigger, so that branch stops being a bookmark and starts
-  being a release. `checks.yml` gates it - lint, typecheck, build, and the migration-head check run before
-  any image is pushed.
+  being a release. `checks.yml` gates it - the tests, lint, typecheck, build, and the migration-head check
+  run before any image is pushed.
 - A private repo gets 500 MB of package storage on the free plan. Layers are shared across tags so the
   steady state is roughly one image each, but untagged leftovers accumulate; `build-and-publish.yml` prunes
   them. Pull bandwidth is charged too, and is small in practice because an app-only change moves one thin
