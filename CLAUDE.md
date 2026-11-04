@@ -89,8 +89,9 @@ backend, so it is safe to click save. Signed in as the admin `ada` from the star
 both log in with `password1!`.
 
 Finish a change with `pnpm lint`, `pnpm build` and `pnpm test`, and `uv run pytest` in `backend/` when
-the backend changed, then say plainly what has and has not been exercised. Nothing automated runs
-against a database yet. That debt is `docs/code_debt/tests-need-a-database-branch.md`.
+the backend changed, then say plainly what has and has not been exercised. `checks.yml` runs the same
+suites on every PR, ahead of the build. Nothing automated runs against a database yet. That debt is
+`docs/code_debt/tests-need-a-database-branch.md`.
 
 ## Code debt
 

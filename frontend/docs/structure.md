@@ -11,7 +11,7 @@ from `.claude/skills/boxy-minimal-ui`; color and type from `.claude/skills/warm-
 frontend/
 	index.html                   the only html file; vite injects the bundle
 	vite.config.ts               dev server, the `/api` proxy to the backend, and the tailwind plugin
-	playwright.config.ts         the e2e tests: a dev server of their own, desktop and 400px projects
+	playwright.config.ts         the e2e tests: a production build of their own, desktop and 400px projects
 	Dockerfile                   builds `dist/` with node, then serves it from caddy
 	Caddyfile                    the container's static server and its `/api` proxy to the backend
 	.dockerignore                keeps `node_modules/`, `dist/` and any `.env` out of the build context
@@ -281,8 +281,10 @@ is [ADR 8](../../docs/adr/0008-the-api-contract-is-generated-from-fastapi.md).
 
 ## Tests
 
-`pnpm test` typechecks `tests/` and runs every spec in Chromium twice, once at desktop width and once at
-400px, against a vite dev server of its own on :5199 (`E2E_PORT` moves it). `pnpm test:ui` opens
+`pnpm test` typechecks `tests/` and runs every spec in Chromium at desktop width, and `shell.spec.ts` again
+at 400px, where the sidebar becomes a drawer. Every other page only narrows at that width, so a spec that
+starts depending on it joins the narrow project's `testMatch`. They run against a production build of their
+own, served by `vite preview` on :5199 (`E2E_PORT` moves it), so a run starts with a `vite build`. `pnpm test:ui` opens
 Playwright's runner. There is no backend and no database behind any of it: every `/api` request is
 answered by the test's own mock, and the dev server's proxy points at a closed port so one that slips
 through cannot reach a real backend. Why mocked is [ADR 9](../../docs/adr/0009-frontend-e2e-runs-against-a-typed-mock-api.md).
