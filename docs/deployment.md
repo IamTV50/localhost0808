@@ -136,7 +136,7 @@ Four workflows in `.github/workflows/`, and a dependabot config beside them:
 
 | file | when | what it does |
 | --- | --- | --- |
-| `checks.yml` | every PR, every push to `main`, and called before a publish | on a PR, each half's tests first (`pnpm test` at both widths, `uv run pytest`) and a check that the committed spec and generated types are current; then, everywhere, lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
+| `checks.yml` | every PR, every push to `main`, and called before a publish | on a PR, each half's tests first (`pnpm test`, `uv run pytest`) and a check that the committed spec and generated types are current; then, everywhere, lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
 | `build-and-publish.yml` | push to `production`, or by hand | runs `checks.yml` in full, builds both images, pushes them to ghcr as `production` and `sha-<short>`, prunes untagged versions |
 | `deploy-to-vps.yml` | a successful `build-and-publish` on `production`, or by hand | calls `smoke.yml` on the exact `sha-` tag, then ssh's to the box |
 | `smoke.yml` | called by the deploy | starts that tag against a throwaway postgres and asks it for `/api/health`, `/api/health/db`, `/` and `/notes` |

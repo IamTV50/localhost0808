@@ -13,6 +13,11 @@ on:
         type: boolean
         default: true
 
+# A new push to a pull request cancels the run it replaces. Everything else groups by ref and commit, so a publish is never cancelled or queued.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('checks-pr-{0}', github.event.pull_request.number) || format('checks-{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Gated with job-level `if:` rather than `paths:`, because a workflow skipped by `paths:` reports no
 # status and a required check would leave the PR waiting forever, while a skipped job counts as passing.
 jobs:
@@ -72,7 +77,8 @@ jobs:
           pnpm api:types
           git diff --exit-code src/lib/apiSchema.ts
 
-      - run: pnpm exec playwright install --with-deps chromium
+      # Headless runs use only the shell, so the full chromium download is wasted here.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
 
       # tsc over tests/ first, then every spec at both widths against the mocked api.
       - run: pnpm test
