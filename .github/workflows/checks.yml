@@ -38,12 +38,54 @@ jobs:
             frontend:
               - *shared
               - 'frontend/**'
+              # The frontend's types and its test mocks are generated from the spec.
+              - 'backend/openapi.json'
             backend:
               - *shared
               - 'backend/**'
 
-  frontend:
+  frontend-tests:
     needs: changes
+    if: inputs.all-jobs || needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: the generated api types match the spec
+        run: |
+          pnpm api:types
+          git diff --exit-code src/lib/apiSchema.ts
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      # tsc over tests/ first, then every spec at both widths against the mocked api.
+      - run: pnpm test
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  # Needs the tests as well as the filter, so a red suite skips the build instead of spending a runner on it.
+  frontend:
+    needs: [changes, frontend-tests]
     if: inputs.all-jobs || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
@@ -70,15 +112,45 @@ jobs:
       # tsc -b runs first, so this is the typecheck as well as the build.
       - run: pnpm build
 
-  backend:
+  backend-tests:
     needs: changes
     if: inputs.all-jobs || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
-    # create_async_engine and alembic's env.py both read settings at import but neither opens a socket,
-    # so these only have to parse. No database is reachable from CI and none is needed.
+    # Only the spec export reads these; the tests set their own before importing the app.
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      JWT_SECRET_TOKEN: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          version: "0.9.26"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - run: uv sync --frozen
+
+      # Every route against a mocked session; nothing here reaches a database.
+      - run: uv run pytest
+
+      - name: the committed spec matches the routes
+        run: |
+          uv run python -m app.openapi
+          git diff --exit-code openapi.json
+
+  # Needs the tests as well as the filter, so a red suite skips the rest of the backend checks.
+  backend:
+    needs: [changes, backend-tests]
+    if: inputs.all-jobs || needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # alembic's env.py reads settings at import but opens no socket, so these only have to parse. No database is reachable from CI and none is needed.
     env:
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
       JWT_SECRET_TOKEN: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
@@ -94,9 +166,6 @@ jobs:
 
       # --frozen fails if uv.lock has drifted from pyproject.toml, which is the check the image relies on.
       - run: uv sync --frozen
-
-      - name: import the app
-        run: uv run python -c "from app.main import app"
 
       # Two heads means a branch merged two migrations and `alembic upgrade head` would refuse on the vps.
       - name: one migration head
