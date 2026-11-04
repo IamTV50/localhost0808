@@ -136,7 +136,7 @@ Four workflows in `.github/workflows/`, and a dependabot config beside them:
 
 | file | when | what it does |
 | --- | --- | --- |
-| `checks.yml` | every PR, every push to `main`, and called before a publish | for each half, the tests first (`pnpm test` at both widths, `uv run pytest`) and a check that the committed spec and generated types are current; then lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
+| `checks.yml` | every PR, every push to `main`, and called before a publish | on a PR, each half's tests first (`pnpm test` at both widths, `uv run pytest`) and a check that the committed spec and generated types are current; then, everywhere, lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
 | `build-and-publish.yml` | push to `production`, or by hand | runs `checks.yml` in full, builds both images, pushes them to ghcr as `production` and `sha-<short>`, prunes untagged versions |
 | `deploy-to-vps.yml` | a successful `build-and-publish` on `production`, or by hand | calls `smoke.yml` on the exact `sha-` tag, then ssh's to the box |
 | `smoke.yml` | called by the deploy | starts that tag against a throwaway postgres and asks it for `/api/health`, `/api/health/db`, `/` and `/notes` |
@@ -144,10 +144,11 @@ Four workflows in `.github/workflows/`, and a dependabot config beside them:
 
 On PRs and `main`, `checks.yml` runs only the half a change touches. It gates with a job-level `if:` rather
 than `paths:`, because a skipped job counts as passing and a skipped workflow would leave a required check
-waiting. Before a publish it always runs both halves. Each half's build job `needs` its test job, so a red
-suite skips the build rather than spending a runner on it, and a failed Playwright run uploads its report as
-an artifact. A change to `backend/openapi.json` alone counts as a frontend change too, because the frontend's
-types and mocks are generated from it.
+waiting. Before a publish it always runs both halves. The test jobs run on pull requests only: a commit on
+`main` or `production` already passed them on its PR. Each half's build job `needs` its test job, so a red
+suite skips the build rather than spending a runner on it, while a skipped suite does not. A failed
+Playwright run uploads its report as an artifact. A change to `backend/openapi.json` alone counts as a
+frontend change too, because the frontend's types and mocks are generated from it.
 
 **Merging to `production` is the whole deploy procedure.** The VPS is not told to pull until the smoke test
 has started those exact images and got a 200 from each URL. The tag it tested is the tag the deploy pins,
@@ -715,8 +716,8 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
-- No automated test touches a database. `checks.yml` gates a publish on the frontend e2e tests against a
-  mocked api and the backend tests against a mocked session, plus lint, typecheck, a build and a
+- No automated test touches a database. `checks.yml` gates a PR on the frontend e2e tests against a mocked
+  api and the backend tests against a mocked session, and a publish on lint, typecheck, a build and a
   single-migration-head check. `smoke.yml` gates a deploy on the images starting, migrating and answering
   four URLs. Nothing checks that a query returns the right rows; that is
   `docs/code_debt/tests-need-a-database-branch.md`.

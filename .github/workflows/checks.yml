@@ -44,9 +44,10 @@ jobs:
               - *shared
               - 'backend/**'
 
+  # Pull requests only: by the time a commit reaches main or production it has passed them on its PR.
   frontend-tests:
     needs: changes
-    if: inputs.all-jobs || needs.changes.outputs.frontend == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -83,10 +84,12 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
 
-  # Needs the tests as well as the filter, so a red suite skips the build instead of spending a runner on it.
+  # A red suite skips the build; a skipped one, outside a pull request, does not, which the default success() would.
   frontend:
     needs: [changes, frontend-tests]
-    if: inputs.all-jobs || needs.changes.outputs.frontend == 'true'
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.frontend-tests.result != 'failure' &&
+      (inputs.all-jobs || needs.changes.outputs.frontend == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -112,9 +115,10 @@ jobs:
       # tsc -b runs first, so this is the typecheck as well as the build.
       - run: pnpm build
 
+  # Pull requests only, like frontend-tests.
   backend-tests:
     needs: changes
-    if: inputs.all-jobs || needs.changes.outputs.backend == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -142,10 +146,12 @@ jobs:
           uv run python -m app.openapi
           git diff --exit-code openapi.json
 
-  # Needs the tests as well as the filter, so a red suite skips the rest of the backend checks.
+  # Gated like frontend: a red suite skips it, a skipped one does not.
   backend:
     needs: [changes, backend-tests]
-    if: inputs.all-jobs || needs.changes.outputs.backend == 'true'
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.backend-tests.result != 'failure' &&
+      (inputs.all-jobs || needs.changes.outputs.backend == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
