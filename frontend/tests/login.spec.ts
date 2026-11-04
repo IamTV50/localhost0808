@@ -74,7 +74,6 @@ test('a good login lands on home', async ({ page, api }) => {
 });
 
 test('a login sent from a guarded page goes back to it', async ({ page, api }) => {
-	test.fail(true, 'login lands on /home instead: the authed <Navigate to="/home"> in Login renders before its navigate(state.from) runs');
 	accepts(api);
 	home(api);
 

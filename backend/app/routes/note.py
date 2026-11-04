@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from app.dto.errors import errors
 from app.dto.note import (
     CONTENT_MAX_BYTES,
     CONTENT_MAX_CHARS,
@@ -19,7 +20,7 @@ from app.routes.dependencies import CurrentUserDep
 from app.services import note as note_service
 from app.utils.cursor import CursorError
 
-router = APIRouter(prefix="/notes", tags=["notes"])
+router = APIRouter(prefix="/notes", tags=["notes"], responses=errors(401))
 
 def not_found() -> HTTPException:
     """Someone else's note answers exactly as a missing one does, so an id cannot be probed."""
@@ -44,7 +45,7 @@ def check_content(content: str | None) -> None:
         )
 
 
-@router.get("", response_model=NotePage)
+@router.get("", response_model=NotePage, responses=errors(400))
 async def list_notes(
     current_user: CurrentUserDep,
     session: SessionDep,
@@ -65,7 +66,7 @@ async def list_notes(
     )
 
 
-@router.post("", response_model=NoteRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=NoteRead, status_code=status.HTTP_201_CREATED, responses=errors(413))
 async def create_note(payload: NoteCreate, current_user: CurrentUserDep, session: SessionDep) -> NoteRead:
     check_content(payload.content)
 
@@ -74,7 +75,7 @@ async def create_note(payload: NoteCreate, current_user: CurrentUserDep, session
     return NoteRead.model_validate(note)
 
 
-@router.get("/{note_id}", response_model=NoteRead)
+@router.get("/{note_id}", response_model=NoteRead, responses=errors(404))
 async def read_note(note_id: uuid.UUID, current_user: CurrentUserDep, session: SessionDep) -> NoteRead:
     try:
         note = await note_service.get_for_user(session, current_user, note_id)
@@ -84,7 +85,7 @@ async def read_note(note_id: uuid.UUID, current_user: CurrentUserDep, session: S
     return NoteRead.model_validate(note)
 
 
-@router.patch("/{note_id}", response_model=NoteRead)
+@router.patch("/{note_id}", response_model=NoteRead, responses=errors(404, 413))
 async def update_note(
     note_id: uuid.UUID, payload: NoteUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> NoteRead:
@@ -98,7 +99,7 @@ async def update_note(
     return NoteRead.model_validate(note)
 
 
-@router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT, responses=errors(404))
 async def delete_note(note_id: uuid.UUID, current_user: CurrentUserDep, session: SessionDep) -> Response:
     try:
         await note_service.delete(session, current_user, note_id)

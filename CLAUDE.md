@@ -76,17 +76,21 @@ The frontend has Playwright e2e tests in `frontend/tests/`, one spec per page, r
 against a mocked api and no database (see `frontend/docs/structure.md`, Tests). A change to a page
 changes its spec in the same commit. A change to a backend route or dto reruns `pnpm api:sync` in
 `frontend/`, so the committed spec and the generated types move with it, and then fixes whatever `tsc`
-flags in `src/` and `tests/`. The backend has no tests yet; they arrive as tests in the repo, not as
-throwaway scripts.
+flags in `src/` and `tests/`.
+
+The backend has pytest tests in `backend/tests/`, one module per router, run with `uv run pytest` through
+FastAPI's `TestClient` against a mocked session and no database (see `backend/docs/structure.md`, Tests).
+A change to a route or service changes its module in the same commit. New coverage arrives as tests in the
+repo, not as throwaway scripts.
 
 To see a change in a browser, use the Playwright MCP from `.mcp.json` against a running `pnpm dev`. It
 answers every `/api` call from the in-memory api in `frontend/tests/mcp/initPage.ts` and never reaches a
 backend, so it is safe to click save. Signed in as the admin `ada` from the start; `gus` is a guest;
 both log in with `password1!`.
 
-Finish a change with `pnpm lint`, `pnpm build` and `pnpm test`, then say plainly what has and has not
-been exercised. Nothing automated runs against a database yet. That debt is
-`docs/code_debt/tests-need-a-database-branch.md`.
+Finish a change with `pnpm lint`, `pnpm build` and `pnpm test`, and `uv run pytest` in `backend/` when
+the backend changed, then say plainly what has and has not been exercised. Nothing automated runs
+against a database yet. That debt is `docs/code_debt/tests-need-a-database-branch.md`.
 
 ## Code debt
 

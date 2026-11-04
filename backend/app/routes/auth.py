@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.dto.auth import LoginRequest, TokenResponse
+from app.dto.errors import errors
 from app.dto.users import UserRead
 from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
@@ -22,7 +23,9 @@ async def limit_login(request: Request) -> None:
         ) from exc
 
 
-@router.post("/login", response_model=TokenResponse, dependencies=[Depends(limit_login)])
+@router.post(
+    "/login", response_model=TokenResponse, responses=errors(400, 401, 429), dependencies=[Depends(limit_login)]
+)
 async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
     if not payload.username or not payload.password:
         raise HTTPException(
@@ -55,6 +58,6 @@ async def login(payload: LoginRequest, session: SessionDep) -> TokenResponse:
     return TokenResponse(access_token=token, expires_in=expires_in)
 
 
-@router.get("/me", response_model=UserRead)
+@router.get("/me", response_model=UserRead, responses=errors(401))
 async def me(current_user: CurrentUserDep) -> UserRead:
     return UserRead.model_validate(current_user)

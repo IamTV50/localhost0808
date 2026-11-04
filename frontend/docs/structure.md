@@ -293,7 +293,8 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
   status the spec declares for it, and the body the spec gives that status. A mock that drifts from the
   api therefore fails `tsc` before it fails a test. The body can be a function of the request, and
   that function can return a `Failure` to answer that one request with an error. `api.fail()` answers
-  with any other error, all of which are `{detail}`. `api.calls()` returns what the page sent, typed,
+  with an error outright. Both take only a status the spec declares for that path, or 500, which any
+  route can answer, and both answer `{detail}`. `api.calls()` returns what the page sent, typed,
   which is how a test asserts a request body. The latest handler registered wins, and any request
   nothing answers fails the test.
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.

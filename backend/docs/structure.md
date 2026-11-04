@@ -39,7 +39,8 @@ backend/
             note.py
             series.py
         dto/                     pydantic models in and out; auth, note, roles, series, users, visitor, plus
-                                 `fields.py`, the field rules more than one of them states
+                                 `fields.py`, the field rules more than one of them states, and
+                                 `errors.py`, the error body and the `responses=` every route declares
         services/                business logic; the same six, plus `rate_limit.py`, which has no dto
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
@@ -56,6 +57,11 @@ backend/
             password.py          argon2 hash and verify
             token.py             JWT encode and decode
             cursor.py            pagination cursor encode and decode
+    tests/                       pytest, one module per router - see Tests below
+        __init__.py              the environment, set before anything imports `app`
+        conftest.py              the mocked session, the client, `ada`, `gus` and `sign_in`
+        data.py                  rows of the models, and what the database answers with
+        test_<router>.py         `test_notes.py` tests `routes/note.py`, and so on
 ```
 
 ## The layering rule
@@ -104,9 +110,11 @@ routes  →  services  →  lib, models
 `openapi.json` is that surface as FastAPI states it, and it is the contract the frontend is typed
 against: `frontend/` generates its types and its test mocks' types from it. Any change to a route or a
 dto reruns `uv run python -m app.openapi` in the same commit, and the frontend's `pnpm api:types` after
-it. The file is generated and committed so an api change reads as a diff of it in review. Error
-statuses are not in it beyond 422, because routes raise `HTTPException` without declaring `responses=`;
-every one of them is a `{"detail": "..."}`.
+it. The file is generated and committed so an api change reads as a diff of it in review. Every error
+a route raises itself is a `{"detail": "..."}`, `HTTPError` in `dto/errors.py`, and the route lists its
+statuses with `responses=errors(...)`, so the spec carries them and the frontend's error mocks are held to
+them. A router whose every route needs a token declares the 401 once, on the `APIRouter`. A route that
+starts raising a new status adds it there in the same change.
 
 Everything except `health`, `visitor` and `POST /api/auth/login` needs a bearer token — registration
 included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers what the
@@ -183,6 +191,28 @@ Three things make it work, and a new list endpoint needs all three:
 
 The cursor is opaque - base64 of the sort key, encoded by `utils/cursor.py` - so a client cannot
 build one and the key can change without breaking the API. A cursor that does not decode is a `400`.
+
+## Tests
+
+`uv run pytest` runs `tests/` through FastAPI's `TestClient`, in process, with no server and no
+database. `get_session` is overridden with a mock `AsyncSession`, so a request runs routing, validation,
+the real JWT and admin checks, the login limiter and the services, and stops there. Why mocked is
+[ADR 10](../../docs/adr/0010-backend-tests-run-against-a-mocked-session.md). `tests/__init__.py` points
+`DATABASE_URL` at a closed port before `app` is imported, and that wins over `.env`, so no test can reach
+a real branch even by accident.
+
+`conftest.py` hands a test these fixtures:
+
+- `session`, the mock. `get` answers from `rows`, keyed by model and primary key, which starts with
+  the two roles. A test sets what `execute` returns with `result(...)` from `data.py`, or makes
+  `commit` raise `taken()` for a unique index. `refresh` fills in what the database would: column
+  defaults, timestamps and a user's role.
+- `client`, the `TestClient`. `ada` is an admin and `gus` a guest, both already in `rows`.
+  `sign_in(user)` sends a real token for that user with every later request.
+- The login limiter is fresh for every test.
+
+A module is named after its router, `test_notes.py` for `routes/note.py`. A change to a route or a
+service changes its module in the same commit.
 
 ## Running it
 

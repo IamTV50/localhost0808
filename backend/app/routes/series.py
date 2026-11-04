@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from app.dto.errors import errors
 from app.dto.series import (
     PAGE_DEFAULT,
     PAGE_MAX,
@@ -17,7 +18,7 @@ from app.routes.dependencies import CurrentUserDep
 from app.services import series as series_service
 from app.utils.cursor import CursorError
 
-router = APIRouter(prefix="/series", tags=["series"])
+router = APIRouter(prefix="/series", tags=["series"], responses=errors(401))
 
 
 def not_found() -> HTTPException:
@@ -29,7 +30,7 @@ def title_taken() -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail="already tracking that title")
 
 
-@router.get("", response_model=SeriesPage)
+@router.get("", response_model=SeriesPage, responses=errors(400))
 async def list_series(
     current_user: CurrentUserDep,
     session: SessionDep,
@@ -53,7 +54,7 @@ async def list_series(
     )
 
 
-@router.post("", response_model=SeriesRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=SeriesRead, status_code=status.HTTP_201_CREATED, responses=errors(409))
 async def create_series(payload: SeriesCreate, current_user: CurrentUserDep, session: SessionDep) -> SeriesRead:
     try:
         series = await series_service.create(session, current_user, payload)
@@ -63,7 +64,7 @@ async def create_series(payload: SeriesCreate, current_user: CurrentUserDep, ses
     return SeriesRead.model_validate(series)
 
 
-@router.get("/{series_id}", response_model=SeriesRead)
+@router.get("/{series_id}", response_model=SeriesRead, responses=errors(404))
 async def read_series(series_id: uuid.UUID, current_user: CurrentUserDep, session: SessionDep) -> SeriesRead:
     try:
         series = await series_service.get_for_user(session, current_user, series_id)
@@ -73,7 +74,7 @@ async def read_series(series_id: uuid.UUID, current_user: CurrentUserDep, sessio
     return SeriesRead.model_validate(series)
 
 
-@router.patch("/{series_id}", response_model=SeriesRead)
+@router.patch("/{series_id}", response_model=SeriesRead, responses=errors(404, 409))
 async def update_series(
     series_id: uuid.UUID, payload: SeriesUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> SeriesRead:
@@ -87,7 +88,7 @@ async def update_series(
     return SeriesRead.model_validate(series)
 
 
-@router.delete("/{series_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{series_id}", status_code=status.HTTP_204_NO_CONTENT, responses=errors(404))
 async def delete_series(series_id: uuid.UUID, current_user: CurrentUserDep, session: SessionDep) -> Response:
     try:
         await series_service.delete(session, current_user, series_id)

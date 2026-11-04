@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from app.dto.errors import errors
 from app.dto.users import (
     PAGE_DEFAULT,
     PAGE_MAX,
@@ -22,7 +23,7 @@ from app.routes.dependencies import AdminUserDep, CurrentUserDep
 from app.services import users as user_service
 from app.utils.cursor import CursorError
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(prefix="/users", tags=["users"], responses=errors(401))
 
 
 def not_yours() -> HTTPException:
@@ -42,7 +43,7 @@ def unknown_role() -> HTTPException:
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="unknown role")
 
 
-@router.get("", response_model=UserPage)
+@router.get("", response_model=UserPage, responses=errors(400, 403))
 async def list_users(
     current_user: AdminUserDep,
     session: SessionDep,
@@ -63,7 +64,9 @@ async def list_users(
     )
 
 
-@router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, responses=errors(400, 403, 409)
+)
 async def register(payload: UserCreate, current_user: AdminUserDep, session: SessionDep) -> UserRead:
     """Only an admin adds accounts. An empty database has no way in at all - see docs/auth.md."""
     try:
@@ -79,7 +82,7 @@ async def register(payload: UserCreate, current_user: AdminUserDep, session: Ses
     return UserRead.model_validate(user)
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT, responses=errors(400, 403))
 async def delete_users(payload: UserDelete, current_user: AdminUserDep, session: SessionDep) -> Response:
     """Refusing the caller is also what keeps the last account alive: whoever asks is not in the set, so the table cannot empty."""
     if current_user.id in payload.ids:
@@ -99,7 +102,7 @@ async def delete_users(payload: UserDelete, current_user: AdminUserDep, session:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.patch("/{user_id}/role", response_model=UserSummary)
+@router.patch("/{user_id}/role", response_model=UserSummary, responses=errors(400, 403, 404))
 async def change_role(
     user_id: uuid.UUID, payload: RoleUpdate, current_user: AdminUserDep, session: SessionDep
 ) -> UserSummary:
@@ -123,7 +126,7 @@ async def change_role(
     return UserSummary.model_validate(user)
 
 
-@router.get("/{user_id}", response_model=UserSummary)
+@router.get("/{user_id}", response_model=UserSummary, responses=errors(404))
 async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep) -> UserSummary:
     """Your own account only, admins included: the users list already hands an admin every row it needs."""
     if user_id != current_user.id:
@@ -132,7 +135,7 @@ async def read_user(user_id: uuid.UUID, current_user: CurrentUserDep) -> UserSum
     return UserSummary.model_validate(current_user)
 
 
-@router.patch("/{user_id}", response_model=UserRead)
+@router.patch("/{user_id}", response_model=UserRead, responses=errors(403, 404, 409))
 async def rename_user(
     user_id: uuid.UUID, payload: UsernameUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> UserRead:
@@ -160,7 +163,7 @@ async def rename_user(
     return UserRead.model_validate(user)
 
 
-@router.patch("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+@router.patch("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT, responses=errors(400, 403))
 async def change_password(
     user_id: uuid.UUID, payload: PasswordUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> Response:
@@ -181,7 +184,7 @@ async def change_password(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.patch("/{user_id}/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+@router.patch("/{user_id}/password/reset", status_code=status.HTTP_204_NO_CONTENT, responses=errors(403, 404))
 async def reset_password(
     user_id: uuid.UUID, payload: PasswordReset, current_user: AdminUserDep, session: SessionDep
 ) -> Response:

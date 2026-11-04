@@ -53,7 +53,7 @@ test('says when there are no notes', async ({ page, api }) => {
 });
 
 test('shows the error the api answers with', async ({ page, api }) => {
-	api.fail('get', '/api/notes', 503, 'database unreachable');
+	api.fail('get', '/api/notes', 500, 'database unreachable');
 
 	await page.goto('/notes');
 

@@ -46,6 +46,16 @@ reset whenever. Override the variable for that one process rather than editing `
 `GET /api/health/db` runs `SELECT 1` and is the fastest way to tell whether the connection works; a
 503 there means the query raised.
 
+## Tests
+
+```sh
+uv sync          # pytest is a dev dependency; the image installs with --no-dev and leaves it out
+uv run pytest    # everything in tests/, no server and no database
+```
+
+Every route gets a mocked session, so neither `.env` nor a running Postgres matters.
+[`docs/structure.md`](docs/structure.md#tests) says what is mocked and how to write one.
+
 ## Docs
 
 | doc | what it is |
