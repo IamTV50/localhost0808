@@ -330,7 +330,7 @@ test.describe('active sessions', () => {
 		await expect(sessionList(page).getByRole('button', { name: 'revoke all others' })).toBeDisabled();
 	});
 
-	test('revoke all, this one included, ends on login', async ({ page, api, signIn }) => {
+	test('revoke all says it includes this session, asks first, and ends on login', async ({ page, api, signIn }) => {
 		const me = guest();
 		await signIn(me);
 		answerOwn(api, me, [firefox, phone]);
@@ -338,7 +338,10 @@ test.describe('active sessions', () => {
 		api.on('post', '/api/auth/logout', 204);
 
 		await page.goto(`/user/${me.id}`);
-		await sessionList(page).getByRole('button', { name: 'revoke all, this one included' }).click();
+		const revokeAll = sessionList(page).getByRole('button', { name: 'revoke all', exact: true });
+		await revokeAll.hover();
+		await expect(page.getByRole('tooltip')).toHaveText('revoke all sessions, including current one');
+		await revokeAll.click();
 		await expect(page.getByRole('alertdialog')).toContainText('this one included. you log in again.');
 		await page.getByRole('alertdialog').getByRole('button', { name: 'revoke' }).click();
 

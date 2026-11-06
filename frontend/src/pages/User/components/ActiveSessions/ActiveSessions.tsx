@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
 import { describeAgent } from '../../agent';
@@ -103,7 +104,7 @@ function ActiveSessions({ userId }: ActiveSessionsProps) {
 	const others = loaded.sessions.filter((one) => !one.current).length;
 
 	return (
-		<section className="flex flex-col gap-3" aria-label="active sessions">
+		<section className="flex w-full max-w-[max(20rem,80%)] flex-col gap-3" aria-label="active sessions">
 			<h2 className="text-body text-ink">active sessions</h2>
 
 			{loaded.error !== null && <p className="text-meta text-danger">{loaded.error}</p>}
@@ -118,7 +119,7 @@ function ActiveSessions({ userId }: ActiveSessionsProps) {
 								? <Badge variant="outline">this session</Badge>
 								: (
 									<Button
-										variant="outline"
+										variant="destructive-outline"
 										type="button"
 										disabled={busy !== null}
 										onClick={() => void revokeOne(one.id)}
@@ -131,7 +132,7 @@ function ActiveSessions({ userId }: ActiveSessionsProps) {
 								)}
 						</div>
 
-						<div className="text-meta text-ink-faint">
+						<div className="flex flex-wrap gap-x-4 text-meta text-ink-faint">
 							<p>{one.ip ?? 'no address'}</p>
 							<p>last active {formatStamp(one.date_last_used)}</p>
 							<p>signed in {formatStamp(one.date_created)}</p>
@@ -141,28 +142,35 @@ function ActiveSessions({ userId }: ActiveSessionsProps) {
 				))}
 			</ul>
 
-			<Button
-				className="mt-3 w-full"
-				variant="outline"
-				type="button"
-				disabled={busy !== null || others === 0}
-				onClick={() => setConfirming('others')}
-			>
-				{busy === 'others'
-					? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
-					: 'revoke all others'}
-			</Button>
+			<div className="mt-3 flex flex-wrap gap-3">
+				<Button
+					variant="destructive-outline"
+					type="button"
+					disabled={busy !== null || others === 0}
+					onClick={() => setConfirming('others')}
+				>
+					{busy === 'others'
+						? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+						: 'revoke all others'}
+				</Button>
 
-			<Button
-				className="w-full"
-				type="button"
-				disabled={busy !== null}
-				onClick={() => setConfirming('all')}
-			>
-				{busy === 'all'
-					? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
-					: 'revoke all, this one included'}
-			</Button>
+				<Tooltip>
+					<TooltipTrigger asChild>
+						<Button
+							variant="destructive-outline"
+							type="button"
+							disabled={busy !== null}
+							onClick={() => setConfirming('all')}
+						>
+							{busy === 'all'
+								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
+								: 'revoke all'}
+						</Button>
+					</TooltipTrigger>
+
+					<TooltipContent>revoke all sessions, including current one</TooltipContent>
+				</Tooltip>
+			</div>
 
 			<AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
 				<AlertDialogContent>

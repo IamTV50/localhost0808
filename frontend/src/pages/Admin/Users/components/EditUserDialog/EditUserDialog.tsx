@@ -109,7 +109,7 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 
 					<Button
 						className="mt-3 w-full"
-						variant="outline"
+						variant="destructive-outline"
 						type="button"
 						disabled={saving}
 						onClick={() => setRevoking(true)}

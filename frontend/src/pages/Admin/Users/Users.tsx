@@ -336,10 +336,10 @@ function Users() {
 										aria-label="select every user on this page"
 									/>
 								</TableHead>
-								<TableHead>username</TableHead>
-								<TableHead className="w-[1%]">
+								<TableHead className="w-[1%] pr-0">
 									<span className="sr-only">status</span>
 								</TableHead>
+								<TableHead>username</TableHead>
 								<TableHead>role</TableHead>
 								<TableHead>date created</TableHead>
 								<TableHead className="w-[1%]">
@@ -365,11 +365,11 @@ function Users() {
 										/>
 									</TableCell>
 
-									<TableCell className="text-ink">{user.username}</TableCell>
-
-									<TableCell className="w-[1%]">
+									<TableCell className="w-[1%] pr-0">
 										{user.active && <Badge variant="success">active</Badge>}
 									</TableCell>
+
+									<TableCell className="text-ink">{user.username}</TableCell>
 
 									<TableCell className="text-ink-muted">{user.role.name.toLowerCase()}</TableCell>
 
