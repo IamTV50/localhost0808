@@ -76,6 +76,7 @@ export class ApiMock {
 	readonly unmocked: string[] = [];
 	private readonly handlers: Handler[] = [];
 	private readonly recorded: Recorded[] = [];
+	private headers: () => Record<string, string> = () => ({});
 
 	static async attach(page: Page): Promise<ApiMock> {
 		const mock = new ApiMock();
@@ -108,6 +109,13 @@ export class ApiMock {
 	/** Answers `method path` with an error the spec declares for it, or a 500. The body is always `{detail}`, which for a 422 stands in for FastAPI's list. */
 	fail<M extends Method, P extends PathFor<M>>(method: M, path: P, status: ErrorStatus<P, M>, detail: string): this {
 		return this.add(method, path, async () => ({ status, body: { detail } }));
+	}
+
+	/** Headers every answer carries from now on, worked out per answer, the way the backend stamps `X-Session-Expires` on each one. */
+	withHeaders(headers: () => Record<string, string>): this {
+		this.headers = headers;
+
+		return this;
 	}
 
 	/** Every request answered for `method path`, oldest first. */
@@ -143,9 +151,11 @@ export class ApiMock {
 
 			const { status, body } = await handler.answer(call);
 
+			const headers = this.headers();
+
 			await route.fulfill(body === undefined
-				? { status }
-				: { status, contentType: 'application/json', body: JSON.stringify(body) });
+				? { status, headers }
+				: { status, headers, contentType: 'application/json', body: JSON.stringify(body) });
 
 			return;
 		}

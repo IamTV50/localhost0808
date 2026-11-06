@@ -8,6 +8,8 @@ const PASSWORD = 'password1!';
 /** The Playwright MCP's `--init-page`: every tab it opens gets this in-memory api, so an agent can click through the app with no backend and no database. Starts signed in as the admin `ada`; `gus` is a guest, and both log in with `password1!`. */
 export default async function initPage({ page }: { page: Page }): Promise<void> {
 	const api = await ApiMock.attach(page);
+	// Every answer moves the session's end an hour on, as any request does to a session that is not remembered.
+	api.withHeaders(() => ({ 'x-session-expires': new Date(Date.now() + 3_600_000).toISOString() }));
 
 	const users: UserListItem[] = [admin(), guest()];
 	const notes: NoteRead[] = [

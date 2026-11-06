@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { paths } from './apiSchema';
+import { noteSessionEnd } from './sessionEnd';
 import { clearToken, readToken, writeToken } from './tokenStore';
 
 export class ApiError extends Error {
@@ -20,7 +21,9 @@ let refreshing: Promise<boolean> | null = null;
 /** Trades the refresh cookie for a new access token. Requests that 401 together share one call; a refusal drops the token, a network failure leaves it. */
 export function refreshSession(): Promise<boolean> {
 	refreshing ??= bare.POST('/api/auth/refresh')
-		.then(({ data }) => {
+		.then(({ data, response }) => {
+			noteSessionEnd(response);
+
 			if (data === undefined) {
 				clearToken();
 
@@ -44,6 +47,13 @@ export function logoutSession(): void {
 }
 
 async function authedFetch(request: Request): Promise<Response> {
+	const response = await send(request);
+	noteSessionEnd(response);
+
+	return response;
+}
+
+async function send(request: Request): Promise<Response> {
 	const sent = readToken();
 
 	if (sent === null) return fetch(request);

@@ -183,7 +183,10 @@ global, so its every rule is scoped under one class.
   and the refresh call goes through a second, bare client, so it is never itself retried.
   `refreshSession()` and `logoutSession()` are exported for `auth/`.
   `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
-  `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key. `lib/utils.ts` holds
+  `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key.
+  `lib/sessionEnd.ts` keeps when the session ends, as the last api answer's `X-Session-Expires` header
+  said, for the home page's countdown. The access token's `exp` is not that: the token is replaced
+  every 15 minutes, long before the session ends. `lib/utils.ts` holds
   shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
   api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
   folder is for. `lib/theme.ts` reads and writes the chosen theme as `data-theme` on `<html>` and
@@ -305,7 +308,7 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
   api therefore fails `tsc` before it fails a test. The body can be a function of the request, and
   that function can return a `Failure` to answer that one request with an error. `api.fail()` answers
   with an error outright. Both take only a status the spec declares for that path, or 500, which any
-  route can answer, and both answer `{detail}`. `api.calls()` returns what the page sent, typed,
+  route can answer, and both answer `{detail}`. `api.withHeaders()` stamps headers on every answer from then on, the way the backend stamps `X-Session-Expires`. `api.calls()` returns what the page sent, typed,
   which is how a test asserts a request body. The latest handler registered wins, and any request
   nothing answers fails the test.
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.
