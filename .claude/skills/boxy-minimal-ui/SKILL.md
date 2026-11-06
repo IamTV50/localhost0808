@@ -83,6 +83,10 @@ with a `--paper` label for the confirmed action, `--danger` border and label for
 
 ## Navigation
 
+The header row reads left to right: the drawer toggle, an icon-only `house` link to `/home`, a 1px
+vertical divider, then the breadcrumbs. On `/home` itself the divider and breadcrumbs are gone, since
+the house already names that page.
+
 The nav drawer is a flat list of one-line entries, 38px tall, each carrying a 2px left border that
 is transparent until the entry is the page being read. An entry is body text, 15px, not the 13px
 the palette skill gives controls: the drawer is a page of destinations to read, not a row of things

@@ -228,6 +228,37 @@ test.describe('nav drawer', () => {
 	});
 });
 
+test.describe('header', () => {
+	function banner(page: Page) {
+		return page.getByRole('banner');
+	}
+
+	test('the home button goes home from any page', async ({ page, api, signIn }) => {
+		await signIn();
+		home(api);
+
+		await page.goto('/notes');
+		await expect(banner(page).getByRole('navigation', { name: 'breadcrumb' })).toContainText('notes');
+		await banner(page).getByRole('link', { name: 'home' }).click();
+
+		await expect(page).toHaveURL('/home');
+		await expect(page.getByText('welcome, ada')).toBeVisible();
+	});
+
+	test('on home the breadcrumb and its divider are gone', async ({ page, api, signIn }) => {
+		await signIn();
+		home(api);
+
+		await page.goto('/home');
+		await expect(banner(page).getByRole('link', { name: 'home' })).toBeVisible();
+		await expect(banner(page).getByRole('navigation', { name: 'breadcrumb' })).toHaveCount(0);
+		await expect(banner(page).locator('[data-slot="separator"]')).toHaveCount(0);
+
+		await page.goto('/notes');
+		await expect(banner(page).locator('[data-slot="separator"]')).toHaveCount(1);
+	});
+});
+
 test('below 400px a dialog holds its width and its overlay scrolls instead', async ({ page, api, signIn }) => {
 	await signIn();
 	api.on('get', '/api/notes', 200, listPage([]));
