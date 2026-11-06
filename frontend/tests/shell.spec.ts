@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { type ApiMock, Failure } from './fixtures/api';
 import { admin, guest, listPage, note, ROLES } from './fixtures/data';
 import { fakeToken, readToken } from './fixtures/session';
@@ -228,6 +228,28 @@ test.describe('nav drawer', () => {
 		await expect(drawer(page).getByRole('link', { name: 'series' })).toBeVisible();
 	});
 });
+
+test('below 400px a dialog holds its width and its overlay scrolls instead', async ({ page, api, signIn }) => {
+	await signIn();
+	api.on('get', '/api/notes', 200, listPage([]));
+	await page.setViewportSize({ width: 360, height: 700 });
+
+	await page.goto('/notes');
+	await page.getByRole('button', { name: 'new note' }).click();
+	const dialog = page.getByRole('dialog');
+	await expectHeld(dialog);
+
+	await dialog.getByLabel('note title').fill('half done');
+	await dialog.getByRole('button', { name: 'close' }).click();
+	await expectHeld(page.getByRole('alertdialog'));
+});
+
+async function expectHeld(opened: Locator) {
+	await expect(opened).toBeVisible();
+	const box = await opened.boundingBox();
+	expect(box?.width).toBeGreaterThanOrEqual(368);
+	expect(box?.x).toBeGreaterThanOrEqual(0);
+}
 
 test('a guest sees no admin group', async ({ page, api, signIn }) => {
 	await signIn(guest());

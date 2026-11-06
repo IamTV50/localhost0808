@@ -77,7 +77,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 				<DialogContent
 					showCloseButton={false}
 					aria-describedby={undefined}
-					className="flex h-[92dvh] w-[94vw] max-w-[794px] flex-col gap-0 overflow-hidden bg-paper p-0"
+					className="flex h-[min(92dvh,100%)] w-full max-w-[794px] flex-col gap-0 overflow-hidden bg-paper p-0"
 					onOpenAutoFocus={(event) => {
 						// Radix focuses the first tabbable element and selects its text, which on an existing note means offering to overwrite the title nobody came here to change.
 						if (note === null) return;

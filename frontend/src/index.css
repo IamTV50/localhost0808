@@ -172,6 +172,12 @@
 		body {
 			min-width: 400px;
 		}
+
+		/* A dialog is fixed to the viewport, so the body's floor never reaches it: it holds the same width minus its overlay's padding, and the overlay side-scrolls instead. */
+		[data-slot='dialog-content'],
+		[data-slot='alert-dialog-content'] {
+			min-width: calc(400px - 2rem);
+		}
 	}
 
 	:focus-visible {

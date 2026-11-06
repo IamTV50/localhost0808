@@ -24,7 +24,7 @@ function AlertDialogOverlay({ className, ...props }: ComponentProps<typeof Alert
 	return (
 		<AlertDialogPrimitive.Overlay
 			data-slot="alert-dialog-overlay"
-			className={cn('fixed inset-0 z-50 bg-scrim', className)}
+			className={cn('fixed inset-0 z-50 flex overflow-auto bg-scrim p-4', className)}
 			{...props}
 		/>
 	);
@@ -45,7 +45,7 @@ function AlertDialogContent({
 					data-slot="alert-dialog-content"
 					data-size={size}
 					className={cn(
-						'group/alert-dialog-content fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md',
+						'group/alert-dialog-content relative m-auto flex w-full flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md',
 						className,
 					)}
 					{...props}

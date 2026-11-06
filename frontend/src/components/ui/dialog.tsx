@@ -26,7 +26,7 @@ function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrim
 	return (
 		<DialogPrimitive.Overlay
 			data-slot="dialog-overlay"
-			className={cn('fixed inset-0 z-50 bg-scrim', className)}
+			className={cn('fixed inset-0 z-50 flex overflow-auto bg-scrim p-4', className)}
 			{...props}
 		/>
 	);
@@ -48,7 +48,7 @@ function DialogContent({
 				<DialogPrimitive.Content
 					data-slot="dialog-content"
 					className={cn(
-						'fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none',
+						'relative m-auto flex w-full flex-col gap-4 rounded-none border border-line-strong bg-paper-raised p-6 outline-none',
 						className,
 					)}
 					{...props}
