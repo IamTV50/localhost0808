@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import type { ApiMock } from './fixtures/api';
-import { admin, guest, listPage, ROLES, stamp, user, type UserSummary } from './fixtures/data';
+import { admin, guest, listPage, ROLES, stamp, user, type UserListItem } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const USERS = '/admin/users';
 const PASSWORD = 'n3w-passw0rd!';
 
-async function visit(page: Page, api: ApiMock, me: UserSummary, others: UserSummary[]) {
+async function visit(page: Page, api: ApiMock, me: UserListItem, others: UserListItem[]) {
 	api.on('get', '/api/users', 200, listPage([me, ...others]));
 	api.on('get', '/api/roles', 200, [ROLES.admin, ROLES.guest]);
 	await page.goto(USERS);
@@ -38,6 +38,15 @@ test('lists username, lowercased role and date created', async ({ page, api, sig
 	await expect(row(page, 'ada')).toContainText('01-01-2026 12:00');
 	await expect(row(page, 'gus')).toContainText('guest');
 	await expect(row(page, 'gus')).toContainText('01-01-2026 12:30');
+});
+
+test('a user with a live session wears an active badge', async ({ page, api, signIn }) => {
+	const me = admin({ active: true });
+	await signIn(me);
+	await visit(page, api, me, [guest()]);
+
+	await expect(row(page, 'ada').getByText('active', { exact: true })).toBeVisible();
+	await expect(row(page, 'gus').getByText('active', { exact: true })).toHaveCount(0);
 });
 
 test('shows the error the api gives', async ({ page, api, signIn }) => {
@@ -322,6 +331,7 @@ test.describe('edit', () => {
 		await expect(confirm).toContainText('bob becomes robert.');
 		await expect(confirm).toContainText('the role guest becomes admin.');
 		await expect(confirm).toContainText('the old password stops working');
+		await expect(confirm).toContainText('every session signed in as them ends.');
 		await expect(confirm).not.toContainText('your own account');
 		await confirm.getByRole('button', { name: 'save' }).click();
 
@@ -360,5 +370,68 @@ test.describe('edit', () => {
 
 		await dialog.getByRole('button', { name: 'cancel' }).click();
 		await expect(row(page, 'robert')).toContainText('guest');
+	});
+
+	test('revoke all sessions asks first, then clears their badge', async ({ page, api, signIn }) => {
+		const me = admin({ active: true });
+		await signIn(me);
+		const bob = user({ username: 'bob', active: true });
+		await visit(page, api, me, [bob]);
+		api.on('delete', '/api/users/{user_id}/sessions', 204);
+
+		await expect(row(page, 'bob').getByText('active', { exact: true })).toBeVisible();
+
+		const dialog = await openEdit(page, 'bob');
+		await dialog.getByRole('button', { name: 'revoke all sessions' }).click();
+
+		const confirm = page.getByRole('alertdialog', { name: 'revoke all sessions' });
+		await expect(confirm).toContainText('every session signed in as bob ends. they log in again.');
+		await confirm.getByRole('button', { name: 'revoke' }).click();
+
+		await expect(page.getByText('sessions revoked.')).toBeVisible();
+		await dialog.getByRole('button', { name: 'cancel' }).click();
+		await expect(row(page, 'bob').getByText('active', { exact: true })).toHaveCount(0);
+		await expect(row(page, 'ada').getByText('active', { exact: true })).toBeVisible();
+		expect(api.calls('delete', '/api/users/{user_id}/sessions').map((call) => [call.params.user_id, call.query.get('keep_current')])).toEqual([
+			[bob.id, 'true'],
+		]);
+	});
+
+	test('revoking your own sessions keeps this one', async ({ page, api, signIn }) => {
+		const me = admin({ active: true });
+		await signIn(me);
+		await visit(page, api, me, []);
+		api.on('delete', '/api/users/{user_id}/sessions', 204);
+
+		const dialog = await openEdit(page, me.username);
+		await dialog.getByRole('button', { name: 'revoke all sessions' }).click();
+
+		const confirm = page.getByRole('alertdialog', { name: 'revoke all sessions' });
+		await expect(confirm).toContainText('every other session of yours ends. this one stays.');
+		await confirm.getByRole('button', { name: 'revoke' }).click();
+
+		await expect(page.getByText('sessions revoked.')).toBeVisible();
+		await expect(page).toHaveURL(USERS);
+		await dialog.getByRole('button', { name: 'cancel' }).click();
+		await expect(row(page, 'ada').getByText('active', { exact: true })).toBeVisible();
+	});
+
+	test('resetting your own password ends your session', async ({ page, api, signIn }) => {
+		const me = admin();
+		await signIn(me);
+		await visit(page, api, me, []);
+		api.on('patch', '/api/users/{user_id}/password/reset', 204);
+		api.on('post', '/api/auth/logout', 204);
+
+		const dialog = await openEdit(page, me.username);
+		await dialog.getByPlaceholder('new password, or leave it empty').fill(PASSWORD);
+		await dialog.getByRole('button', { name: 'save' }).click();
+
+		const confirm = page.getByRole('alertdialog', { name: 'save changes' });
+		await expect(confirm).toContainText('every session of yours ends, this one included.');
+		await confirm.getByRole('button', { name: 'save' }).click();
+
+		await expect(page).toHaveURL('/login');
+		expect(api.calls('post', '/api/auth/logout')).toHaveLength(1);
 	});
 });

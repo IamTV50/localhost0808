@@ -19,7 +19,7 @@ export function clearToken(): void {
 	for (const listener of listeners) listener();
 }
 
-// A 401 clears the token from outside React; this is how the auth state gets to hear about it.
+// A refused refresh clears the token from outside React; this is how the auth state gets to hear about it.
 export function onTokenCleared(listener: Listener): () => void {
 	listeners.add(listener);
 

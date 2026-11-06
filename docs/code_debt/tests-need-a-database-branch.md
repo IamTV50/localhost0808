@@ -14,7 +14,7 @@ Paying it off means:
 
 - Create the branch, and give CI its url and permission to reset it.
 - Backend tests whose session is a real one on that branch, so the keyset paging, the `lower(title)`
-  index, `ON DELETE CASCADE` and `ILIKE` are exercised. They sit beside the mocked tests rather than
+  index, `ON DELETE CASCADE`, `ILIKE`, and the sessions' `live()`, `sweep()` and `active` `EXISTS` are exercised. They sit beside the mocked tests rather than
   replacing them.
 - An end-to-end job that runs both halves against it, beside the mocked specs rather than instead of
   them.

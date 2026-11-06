@@ -5,9 +5,12 @@ type Schemas = components['schemas'];
 
 export type UserRead = Schemas['UserRead'];
 export type UserSummary = Schemas['UserSummary'];
+/** A row of the users list: a summary plus whether the user has a live session. */
+export type UserListItem = Schemas['UserListItem'];
 export type NoteSummary = Schemas['NoteSummary'];
 export type NoteRead = Schemas['NoteRead'];
 export type SeriesRead = Schemas['SeriesRead'];
+export type SessionRead = Schemas['SessionRead'];
 
 export const ROLES = {
 	admin: { id: ROLE_ID.ADMIN, name: 'ADMIN' },
@@ -28,15 +31,15 @@ export function stamp(minutes = 0): string {
 	return new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
 }
 
-export function user(overrides: Partial<UserSummary> = {}): UserSummary {
-	return { id: id(), username: `user${sequence}`, role: ROLES.guest, date_created: stamp(), ...overrides };
+export function user(overrides: Partial<UserListItem> = {}): UserListItem {
+	return { id: id(), username: `user${sequence}`, role: ROLES.guest, date_created: stamp(), active: false, ...overrides };
 }
 
-export function admin(overrides: Partial<UserSummary> = {}): UserSummary {
+export function admin(overrides: Partial<UserListItem> = {}): UserListItem {
 	return user({ username: 'ada', role: ROLES.admin, ...overrides });
 }
 
-export function guest(overrides: Partial<UserSummary> = {}): UserSummary {
+export function guest(overrides: Partial<UserListItem> = {}): UserListItem {
 	return user({ username: 'gus', role: ROLES.guest, ...overrides });
 }
 
@@ -66,6 +69,20 @@ export function series(overrides: Partial<SeriesRead> = {}): SeriesRead {
 		completed: false,
 		date_created: stamp(),
 		date_last_updated: stamp(),
+		...overrides,
+	};
+}
+
+export function session(overrides: Partial<SessionRead> = {}): SessionRead {
+	return {
+		id: id(),
+		user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0',
+		ip: '203.0.113.7',
+		remember: false,
+		date_created: stamp(),
+		date_last_used: stamp(5),
+		date_expires: stamp(720),
+		current: false,
 		...overrides,
 	};
 }

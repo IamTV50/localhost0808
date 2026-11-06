@@ -178,8 +178,15 @@ global, so its every rule is scoped under one class.
   Every network call goes through `lib/api.ts`; no component calls `fetch` itself. It exports `api`, an
   `openapi-fetch` client typed by `lib/apiSchema.ts`, and `unwrap()`, which turns an answer into its body
   or an `ApiError`, so a call reads `await unwrap(api.GET('/api/notes', { params: { query: { limit } } }))`.
+  The client's `fetch` attaches the bearer, and when an authed request answers `401` it calls
+  `refreshSession()` once and sends the request again; requests that 401 together share one refresh,
+  and the refresh call goes through a second, bare client, so it is never itself retried.
+  `refreshSession()` and `logoutSession()` are exported for `auth/`.
   `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
-  `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key. `lib/utils.ts` holds
+  `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key.
+  `lib/sessionEnd.ts` keeps when the session ends, as the last api answer's `X-Session-Expires` header
+  said, for the home page's countdown. The access token's `exp` is not that: the token is replaced
+  every 15 minutes, long before the session ends. `lib/utils.ts` holds
   shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
   api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
   folder is for. `lib/theme.ts` reads and writes the chosen theme as `data-theme` on `<html>` and
@@ -193,9 +200,14 @@ global, so its every rule is scoped under one class.
   pages, and `auth/roles.ts` holds `ROLE_ID` and `isAdmin()`, the one place the frontend names a
   role; its ids mirror the backend's `RoleId` (see the Roles section of `backend/docs/auth.md`). `auth/session.ts` reads the token's own
   `exp` and `jti` claims and caches the `/auth/me` answer against that `jti`, so a page load with a
-  live token asks nobody.
-- The split between them is who decides what: `lib/api.ts` knows that a 401 kills the stored token,
-  `auth/` knows what losing that token means for what the user sees.
+  live token asks nobody. A load with no live token, absent or past its `exp`, asks
+  `refreshSession()` before deciding anything, which is what keeps a reload signed in and opens a
+  new tab already signed in from the cookie; the new `jti` asks `/auth/me` once. `logout()` ends the
+  session on the server too, and is also how a page lets go of a session the server has already
+  ended, after a password change or a "revoke all".
+- The split between them is who decides what: `lib/api.ts` knows that a 401 is worth one refresh and
+  that a refused refresh kills the stored token, `auth/` knows what losing that token means for what
+  the user sees.
 
 ## The app shell
 
@@ -296,10 +308,12 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
   api therefore fails `tsc` before it fails a test. The body can be a function of the request, and
   that function can return a `Failure` to answer that one request with an error. `api.fail()` answers
   with an error outright. Both take only a status the spec declares for that path, or 500, which any
-  route can answer, and both answer `{detail}`. `api.calls()` returns what the page sent, typed,
+  route can answer, and both answer `{detail}`. `api.withHeaders()` stamps headers on every answer from then on, the way the backend stamps `X-Session-Expires`. `api.calls()` returns what the page sent, typed,
   which is how a test asserts a request body. The latest handler registered wins, and any request
   nothing answers fails the test.
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.
+  The `api` fixture answers `/auth/refresh` with a 401 unless a test registers its own, because every
+  load without a live token asks it.
 
 `tests/fixtures/data.ts` builds rows of the generated types. A spec is named after its page in
 kebab-case, `notes.spec.ts`, `admin-users.spec.ts`. A change to a page changes its spec in the same

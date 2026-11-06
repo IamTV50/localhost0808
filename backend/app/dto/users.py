@@ -71,8 +71,14 @@ class UserSummary(UserRead):
     date_created: datetime
 
 
+class UserListItem(UserSummary):
+    """A row of the users list, which alone says whether the user has a live session."""
+
+    active: bool
+
+
 class UserPage(ResponseModel):
     """One page of the list. `next_cursor` is None exactly when this page is the last."""
 
-    items: list[UserSummary]
+    items: list[UserListItem]
     next_cursor: str | None = None

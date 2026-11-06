@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ApiMock, Failure } from '../fixtures/api.ts';
-import { admin, guest, note, ROLES, series, stamp, summary, type NoteRead, type SeriesRead, type UserSummary } from '../fixtures/data.ts';
+import { admin, guest, note, ROLES, series, session, stamp, summary, type NoteRead, type SeriesRead, type SessionRead, type UserListItem } from '../fixtures/data.ts';
 import { fakeToken, seedToken } from '../fixtures/session.ts';
 
 const PASSWORD = 'password1!';
@@ -8,8 +8,10 @@ const PASSWORD = 'password1!';
 /** The Playwright MCP's `--init-page`: every tab it opens gets this in-memory api, so an agent can click through the app with no backend and no database. Starts signed in as the admin `ada`; `gus` is a guest, and both log in with `password1!`. */
 export default async function initPage({ page }: { page: Page }): Promise<void> {
 	const api = await ApiMock.attach(page);
+	// Every answer moves the session's end an hour on, as any request does to a session that is not remembered.
+	api.withHeaders(() => ({ 'x-session-expires': new Date(Date.now() + 3_600_000).toISOString() }));
 
-	const users: UserSummary[] = [admin(), guest()];
+	const users: UserListItem[] = [admin(), guest()];
 	const notes: NoteRead[] = [
 		note({ title: 'groceries', content: '- milk\n- bread', date_last_updated: stamp(2) }),
 		note({ title: 'readme', content: '# readme\n\nsome **markdown**.', favorite: true, date_last_updated: stamp(1) }),
@@ -22,17 +24,49 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 	let clock = 10;
 
 	const now = () => stamp(clock++);
-	const tokenFor = (user: UserSummary) => fakeToken({ jti: user.id });
 
-	function caller(call: { request: { headers(): Record<string, string> } }): UserSummary | Failure<401> {
+	// Live sessions only: an ended one is dropped, since nothing here reads the audit trail. A token's `jti` is its session's id.
+	type Live = { session: SessionRead; userId: string };
+	const sessions: Live[] = [
+		{ session: session({ date_created: stamp(0), date_last_used: stamp(9) }), userId: users[0].id },
+		{ session: session({ user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', ip: '198.51.100.4', remember: true, date_created: stamp(0), date_last_used: stamp(4), date_expires: stamp(43200) }), userId: users[0].id },
+	];
+	// The session the refresh cookie names. The real cookie is httpOnly, so the mock keeps it here instead.
+	let cookie: string | null = sessions[0].session.id;
+
+	const tokenFor = (live: Live) => fakeToken({ jti: live.session.id });
+	const isActive = (userId: string) => sessions.some((one) => one.userId === userId);
+
+	function start(user: UserListItem, remember: boolean, agent: string | undefined): Live {
+		const at = now();
+		const live = { session: session({ user_agent: agent ?? null, remember, date_created: at, date_last_used: at }), userId: user.id };
+		sessions.push(live);
+		cookie = live.session.id;
+
+		return live;
+	}
+
+	function end(keep: (live: Live) => boolean) {
+		sessions.splice(0, sessions.length, ...sessions.filter(keep));
+
+		if (cookie !== null && !sessions.some((one) => one.session.id === cookie)) cookie = null;
+	}
+
+	function current(call: { request: { headers(): Record<string, string> } }): Live | undefined {
 		const token = call.request.headers().authorization?.replace('Bearer ', '') ?? '';
 		const payload = token.split('.')[1];
 		const jti = payload === undefined ? undefined : JSON.parse(Buffer.from(payload, 'base64url').toString()).jti;
 
-		return users.find((user) => user.id === jti) ?? new Failure(401, 'invalid or expired token');
+		return sessions.find((one) => one.session.id === jti);
 	}
 
-	function asAdmin(call: Parameters<typeof caller>[0]): UserSummary | Failure<401 | 403> {
+	function caller(call: Parameters<typeof current>[0]): UserListItem | Failure<401> {
+		const live = current(call);
+
+		return users.find((user) => user.id === live?.userId) ?? new Failure(401, 'invalid or expired token');
+	}
+
+	function asAdmin(call: Parameters<typeof caller>[0]): UserListItem | Failure<401 | 403> {
 		const me = caller(call);
 
 		if (me instanceof Failure || me.role.id === ROLES.admin.id) return me;
@@ -40,18 +74,33 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		return new Failure(403, 'admins only');
 	}
 
-	await seedToken(page, tokenFor(users[0]));
+	await seedToken(page, tokenFor(sessions[0]));
 
 	api.on('get', '/api/visitor', 200, { ip: '203.0.113.7' });
 	api.on('get', '/api/health', 200, { status: 'ok' });
 	api.on('get', '/api/health/db', 200, { status: 'ok' });
 
-	api.on('post', '/api/auth/login', 200, ({ body }) => {
+	api.on('post', '/api/auth/login', 200, ({ body, request }) => {
 		const user = users.find((one) => one.username === body.username);
 
 		if (user === undefined || body.password !== PASSWORD) return new Failure(401, 'invalid username or password');
 
-		return { access_token: tokenFor(user), token_type: 'bearer', expires_in: 3600 };
+		return { access_token: tokenFor(start(user, body.remember ?? false, request.headers()['user-agent'])), token_type: 'bearer', expires_in: 900 };
+	});
+	api.on('post', '/api/auth/refresh', 200, () => {
+		const live = sessions.find((one) => one.session.id === cookie);
+
+		if (live === undefined) return new Failure(401, 'invalid or expired token');
+
+		live.session.date_last_used = now();
+
+		return { access_token: tokenFor(live), token_type: 'bearer', expires_in: 900 };
+	});
+	api.on('post', '/api/auth/logout', 204, () => {
+		end((one) => one.session.id !== cookie);
+		cookie = null;
+
+		return undefined;
 	});
 	api.on('get', '/api/auth/me', 200, (call) => {
 		const me = caller(call);
@@ -67,7 +116,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 	api.on('get', '/api/users', 200, (call) => {
 		const me = asAdmin(call);
 
-		return me instanceof Failure ? me : { items: users, next_cursor: null };
+		return me instanceof Failure ? me : { items: users.map((one) => ({ ...one, active: isActive(one.id) })), next_cursor: null };
 	});
 	api.on('post', '/api/users/register', 201, (call) => {
 		const me = asAdmin(call);
@@ -76,7 +125,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		if (users.some((one) => one.username === call.body.username)) return new Failure(409, 'username already taken');
 
 		const role = Object.values(ROLES).find((one) => one.id === call.body.role_id) ?? ROLES.guest;
-		const added = { id: crypto.randomUUID(), username: call.body.username, role, date_created: now() };
+		const added = { id: crypto.randomUUID(), username: call.body.username, role, date_created: now(), active: false };
 		users.push(added);
 
 		return { id: added.id, username: added.username, role };
@@ -136,12 +185,54 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		if (call.params.user_id !== me.id) return new Failure(403, 'you can only change your own account');
 		if (call.body.current_password !== PASSWORD) return new Failure(400, 'current password is wrong');
 
+		end((one) => one.userId !== me.id);
+
 		return undefined;
 	});
 	api.on('patch', '/api/users/{user_id}/password/reset', 204, (call) => {
 		const me = asAdmin(call);
 
-		return me instanceof Failure ? me : undefined;
+		if (me instanceof Failure) return me;
+
+		end((one) => one.userId !== call.params.user_id);
+
+		return undefined;
+	});
+
+	api.on('get', '/api/users/{user_id}/sessions', 200, (call) => {
+		const me = caller(call);
+		const here = current(call);
+
+		if (me instanceof Failure) return me;
+		if (call.params.user_id !== me.id) return new Failure(404, 'user not found');
+
+		return sessions
+			.filter((one) => one.userId === me.id)
+			.map((one) => ({ ...one.session, current: one.session.id === here?.session.id }))
+			.toSorted((a, b) => b.date_last_used.localeCompare(a.date_last_used));
+	});
+	api.on('delete', '/api/users/{user_id}/sessions/{session_id}', 204, (call) => {
+		const me = caller(call);
+
+		if (me instanceof Failure) return me;
+		if (call.params.user_id !== me.id) return new Failure(404, 'user not found');
+		if (!sessions.some((one) => one.userId === me.id && one.session.id === call.params.session_id)) return new Failure(404, 'session not found');
+
+		end((one) => one.session.id !== call.params.session_id);
+
+		return undefined;
+	});
+	api.on('delete', '/api/users/{user_id}/sessions', 204, (call) => {
+		const me = caller(call);
+		const here = current(call);
+
+		if (me instanceof Failure) return me;
+		if (call.params.user_id !== me.id && me.role.id !== ROLES.admin.id) return new Failure(403, 'you can only change your own account');
+
+		const spare = call.query.get('keep_current') === 'true' ? here?.session.id : undefined;
+		end((one) => one.userId !== call.params.user_id || one.session.id === spare);
+
+		return undefined;
 	});
 
 	api.on('get', '/api/notes', 200, (call) => {

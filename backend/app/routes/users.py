@@ -12,6 +12,7 @@ from app.dto.users import (
     RoleUpdate,
     UserCreate,
     UserDelete,
+    UserListItem,
     UsernameUpdate,
     UserPage,
     UserRead,
@@ -59,7 +60,10 @@ async def list_users(
         ) from exc
 
     return UserPage(
-        items=[UserSummary.model_validate(user) for user in users],
+        items=[
+            UserListItem.model_validate(UserSummary.model_validate(user).model_dump() | {"active": active})
+            for user, active in users
+        ],
         next_cursor=next_cursor,
     )
 
@@ -167,7 +171,7 @@ async def rename_user(
 async def change_password(
     user_id: uuid.UUID, payload: PasswordUpdate, current_user: CurrentUserDep, session: SessionDep
 ) -> Response:
-    """The token is stateless, so a token issued before this call keeps working until it expires - see docs/auth.md."""
+    """Ends every session of yours, this one included, so the next request from any of them is a 401 - see docs/auth.md."""
     if user_id != current_user.id:
         raise not_yours()
 
@@ -188,7 +192,7 @@ async def change_password(
 async def reset_password(
     user_id: uuid.UUID, payload: PasswordReset, current_user: AdminUserDep, session: SessionDep
 ) -> Response:
-    """No current password: the admin does not know it, and hands the new one over. Tokens issued before it keep working until they expire - see docs/auth.md."""
+    """No current password: the admin does not know it, and hands the new one over. Every session of that user ends - see docs/auth.md."""
     user = await user_service.get_by_id(session, user_id)
 
     if user is None:

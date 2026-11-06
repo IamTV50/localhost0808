@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { readClaims } from '@/auth/session';
 import { useAuth } from '@/auth/useAuth';
 import { api, unwrap } from '@/lib/api';
 import RecentNotes from './components/RecentNotes/RecentNotes';
@@ -8,7 +7,6 @@ import type { DbState } from './types';
 
 function Home() {
 	const { user } = useAuth();
-	const [claims] = useState(readClaims);
 	const [ip, setIp] = useState('...');
 	const [db, setDb] = useState<DbState>('checking');
 
@@ -51,7 +49,7 @@ function Home() {
 					connected from <span className="font-medium text-ink">{ip}</span>, still not 127.0.0.1
 				</p>
 
-				{claims !== null && <SessionLine exp={claims.exp} />}
+				<SessionLine />
 
 				<p>
 					db: {db === 'checking' && '...'}

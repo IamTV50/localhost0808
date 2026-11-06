@@ -1,31 +1,136 @@
 # Auth
 
-Username and password in, a signed access token out. The token is **stateless**:
-nothing about it is written to the database, and no table exists for sessions,
-devices or issued tokens. Validity is decided entirely by the signature and the
-`exp` claim.
+Username and password in, a session out. Every login is a row in `sessions`, and two signed
+tokens name it: a short access token in the body, and a refresh token in a cookie. A token is
+only as good as its row, so a session can be ended from the server at any time, by revocation or
+a password change. Why it is shaped this way is
+[ADR 11](../../docs/adr/0011-sessions-are-rows-that-end-but-stay.md).
 
-## The token
+## Sessions
 
-`POST /api/auth/login` returns an HS256 JWT, valid one hour
-(`ACCESS_TOKEN_TTL` in `app/services/auth.py`), signed with `JWT_SECRET_TOKEN`.
+`app/models/session.py`, `UserSession`. One row per login:
+
+| column | what it holds |
+| --- | --- |
+| `remember` | whether "remember me for 30 days" was ticked |
+| `user_agent`, `ip` | the login's `User-Agent` (cut to 512) and `client_ip()` |
+| `date_created` | the login |
+| `date_last_used` | the last request, written at most once a minute (`TOUCH_INTERVAL`) |
+| `date_expires` | the hard deadline, fixed at login: 12 hours on, or 30 days when remembered |
+| `is_expired` | false until the session ends, however it ends |
+| `date_expired` | when it ended |
+| `date_revoked` | when it was ended on purpose; null for one that only lapsed |
+
+**Rows are never deleted.** An ended session keeps its row with `is_expired` set, so the table is
+also the record of who signed in, from where, and how each session ended. A lapsed session has
+`date_expired` at the moment it actually lapsed, not when that was noticed, and no `date_revoked`.
+A revoked one has both, at the moment of revocation. Deleting a user takes their rows with them,
+through the foreign key's `ON DELETE CASCADE`.
+
+### Lifetimes
+
+| | not remembered | remembered |
+| --- | --- | --- |
+| cookie | browser-session: dies with the browser | `Max-Age` up to `date_expires` |
+| idle timeout | 60 minutes since `date_last_used` | none |
+| cap | 12 hours since login | 30 days since login |
+
+The constants are in `app/services/sessions.py`: `IDLE_TIMEOUT`, `SESSION_MAX_AGE`,
+`REMEMBER_MAX_AGE`. A remembered session has no idle timeout, because an hour of quiet would undo
+the remembering. It lasts its 30 days whether it is used or not.
+
+A session is **live** while `is_expired` is false, `date_expires` has not passed and, unless it is
+remembered, `date_last_used` is under an hour old. Nothing flags a row the moment it lapses, so
+no read trusts the flag alone. `live()` checks the deadlines too. The flag catches up on writes:
+a refused refresh marks its own row, and every login and refresh runs `sweep()`, one `UPDATE` that
+flags whatever else has lapsed. There is no scheduler.
+
+## The tokens
+
+Both are HS256 JWTs signed with `JWT_SECRET_TOKEN`, with the same claims:
 
 ```json
-{ "sub": "<user uuid>", "typ": "access", "jti": "<uuid>", "iat": 0, "exp": 0 }
+{ "sub": "<user uuid>", "typ": "access", "sid": "<session uuid>", "jti": "<uuid>", "iat": 0, "exp": 0 }
 ```
 
-`sub`, `iat` and `exp` do the work. The other two are unused today and exist so
-the token format never has to change:
+| | access | refresh |
+| --- | --- | --- |
+| `typ` | `"access"` | `"refresh"` |
+| `exp` | 15 minutes (`ACCESS_TOKEN_TTL`), never past `date_expires` | the session's next deadline |
+| travels as | `Authorization: Bearer`, held in `sessionStorage` by the frontend | the `l0808_refresh` cookie |
+| accepted by | every route behind `CurrentUserDep` or `CurrentSessionDep` | `POST /api/auth/refresh` and `/logout` |
 
-- **`typ`** — a future refresh token carries `"refresh"`, and the access-token
-  check rejects anything that is not `"access"`. Both would be signed with the
-  same key, so without this claim a refresh token could be replayed as an access
-  token. Adding it once tokens are already issued means a migration window.
-- **`jti`** — a unique id per token, so a denylist can revoke a single token
-  later without reissuing anything.
+- **`sid`** names the row. Every check loads it, by primary key with its user and role joined in
+  the same query, and refuses a token whose row is gone, belongs to somebody else, or is not live.
+- **`typ`** keeps the two apart. Both are signed with the same key, so without it a refresh
+  token could be replayed as an access token, or the reverse.
+- **`jti`** is a unique id per token. The backend ignores it; the frontend keys its cached
+  `/auth/me` answer on it.
 
-Every rejection - expired, wrong signature, wrong `typ`, deleted user, garbage -
-returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
+Because the access check reads the row on every request, **ending a session counts at once**. The
+next request from that session is a `401`, not one 15 minutes later.
+
+### Refresh
+
+`POST /api/auth/refresh` reads the cookie and loads its row. A live row gets `date_last_used = now`,
+and the answer is a new access token in the body, with the cookie re-issued. A row that is no longer
+live is marked expired and refused.
+
+The frontend calls it when an authed request answers `401`: it refreshes once and retries, and only
+a refused refresh signs the tab out (`frontend/docs/structure.md`). It also calls it on every load
+that has no live token, which is what keeps a reload signed in and opens a new tab already signed
+in. "Active" means made an api call: every authenticated request moves `date_last_used`, so the idle
+hour runs from the last request, not the last refresh. It writes only when the stored value is a minute
+old or more, so a busy page costs one `UPDATE` a minute, not one per request.
+
+### When the session ends
+
+The access token's `exp` is not the end of the session. It is replaced every 15 minutes, and only when
+a request meets a 401. The session's end is its next deadline: an hour after the last request, or
+`date_expires` when remembered, whichever comes first. Every authenticated answer with a body says so in
+an `X-Session-Expires` header, an ISO timestamp, and so do login and refresh. A route that builds its own
+`Response`, like every 204 here, does not carry it, because FastAPI only merges a dependency's headers into
+a response it builds itself. The frontend keeps the latest value (`lib/sessionEnd.ts`), and the home page
+counts down to it.
+
+### The cookie
+
+`HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, plus `Max-Age` for a remembered session only.
+
+- **`HttpOnly`**: no script reads it. A stolen access token lives 15 minutes and cannot renew
+  itself, and revoking its session ends it sooner.
+- **`SameSite=Strict`** is the csrf defence. It works because the frontend and the api share
+  one origin (caddy in production, the vite proxy in dev; ADR-0003). Refresh is `POST` only and
+  answers in the body, which a cross-site page cannot read either way.
+- **`Path=/api/auth`**: the cookie only rides along to login, refresh, logout and `/me`, and
+  `/me` ignores it. A `__Host-` prefix would demand `Path=/`, so the cookie goes without one.
+- **`Secure`**: browsers accept it over plain http on `localhost`, so dev works, but not on a LAN
+  address. Opening the dev server from another device keeps no refresh cookie, and that session
+  ends with its first access token.
+
+## Ending sessions
+
+| how | what ends |
+| --- | --- |
+| `POST /api/auth/logout` | the session the cookie names; the cookie is expired. Needs no token |
+| `DELETE /api/users/{user_id}/sessions/{session_id}` | that one session of yours |
+| `DELETE /api/users/{user_id}/sessions` | every session of the user, this one included |
+| the same with `?keep_current=true` | every session of the user but the one asking |
+| `PATCH /api/users/{user_id}/password` | every session of yours, this one included |
+| `PATCH /api/users/{user_id}/password/reset` | every session of that user |
+
+`GET /api/users/{user_id}/sessions` lists your live sessions, newest use first, with `current` on
+the one asking. Listing and revoking one session are your own account only, admins included, and
+somebody else's id answers `404 user not found`. Revoking all is your own account, or anybody's for an
+admin, and a guest naming somebody else gets a `403`. A password change ends the session that made
+it too, so the frontend sends you to log in with the new password. A change and the sessions it
+ends land in one commit.
+
+`GET /api/users` says per row whether the user has a live session (`active`), from an `EXISTS`
+over the same `live()` condition.
+
+Every rejection - expired, wrong signature, wrong `typ`, a session that ended or is gone, a
+refresh with no cookie, garbage - returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
 likewise one message, `"invalid username or password"`, whether the username
 exists or not. An empty username or password is a `400` before any query runs.
 
@@ -63,8 +168,10 @@ restart. There is deliberately no per-username limit, because it would let anyon
 ## Enforcing it
 
 Annotate a route parameter `CurrentUserDep` (`app/routes/dependencies.py`) and
-the user is loaded from the token or the request is rejected. `GET /api/auth/me`
-is the example, and is what the frontend calls to check a stored token.
+the user is loaded through the token's live session or the request is rejected.
+`CurrentSessionDep` hands over the session row itself, which is how the sessions
+routes know which one is asking. `GET /api/auth/me` is the example, and is what the
+frontend calls to check a stored token.
 
 A route that only an admin may call takes `AdminUserDep` instead, which is
 `CurrentUserDep` plus a `403 {"detail": "admins only"}` for anyone whose role is
@@ -119,6 +226,8 @@ everything except the admin pages and the endpoints behind them.
 | `PATCH /api/users/{user_id}/role`, `GET /api/roles` | admin |
 | `PATCH /api/users/{user_id}/password/reset` | admin |
 | `PATCH /api/users/{user_id}` | yourself, or anybody for an admin |
+| `DELETE /api/users/{user_id}/sessions` | yourself, or anybody for an admin |
+| `GET /api/users/{user_id}/sessions`, `DELETE .../sessions/{session_id}` | yourself only, admins included |
 | everything else that needs a token | any signed-in user |
 
 `GET /api/users/{user_id}` is your own account only, admins included. Anybody else's
@@ -162,19 +271,9 @@ constants hold because every branch runs the same inserts in the same order.
 
 None of this is built.
 
-- **Refresh tokens** — issue a second token with `typ: "refresh"` and a long TTL,
-  store it in an httpOnly cookie, drop the access token to ~15 minutes and keep it
-  in memory on the client instead of `sessionStorage`.
-- **Log out every session** — add a `token_version` integer to `users`, put it in
-  the claims, and compare it on validate. `UPDATE users SET token_version =
-  token_version + 1` then kills every outstanding token for that user within the
-  hour. One migration, a few lines, still nothing per-token in the database.
-  `PATCH /api/users/{user_id}/password` and `.../password/reset` are what want
-  this: today a password change or an admin's reset leaves tokens issued under
-  the old one working until they expire, and both confirmations say so.
-- **Revoke one token** — a denylist of `jti` values with a TTL matching the
-  token's, in something like Redis. The claim is already there.
-
-The first is a feature; the second and third are the price of statelessness — a
-token stays valid until it expires because nothing is consulted to say otherwise.
-An hour is the chosen size of that window.
+- **Retention** - ended rows are kept for the record and never deleted, so the table only grows.
+  Pruning them after a window, 90 days suggested, nightly with `pg_cron` or beside the login sweep, is
+  [code debt](../../docs/code_debt/ended-sessions-are-never-pruned.md).
+- **Rotating the refresh token** - every refresh already re-signs it. Refusing a refresh token older
+  than the latest one issued for its session would also catch a stolen cookie being replayed. It needs
+  the latest `jti` stored on the row.

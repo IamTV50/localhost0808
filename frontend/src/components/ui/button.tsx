@@ -20,6 +20,8 @@ const buttonVariants = cva(
 				ghost:
 					'border-transparent bg-transparent text-ink-muted transition-[color] hover:text-ink',
 				destructive: 'border-danger bg-danger text-paper hover:opacity-85',
+				'destructive-outline':
+					'border-danger bg-transparent text-danger transition-[border-color,color] hover:border-danger-hover hover:text-danger-hover disabled:border-line-strong disabled:bg-paper-sunken disabled:text-ink-faint',
 				link: 'border-transparent bg-transparent text-accent-blue underline underline-offset-2 hover:opacity-85',
 			},
 			size: {

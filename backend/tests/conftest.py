@@ -12,10 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.lib.db import get_session
 from app.main import app
-from app.models import Role, RoleId, User
+from app.models import Role, RoleId, User, UserSession
 from app.services import auth as auth_service
 from app.services import rate_limit as rate_limit_service
-from tests.data import Rows, SignIn, roles, user
+from tests.data import Rows, SignIn, roles, user, user_session
 
 
 @pytest.fixture(autouse=True)
@@ -52,6 +52,8 @@ def session(rows: Rows) -> MagicMock:
     session = create_autospec(AsyncSession, instance=True)
     session.get.side_effect = lambda model, key: rows.get((model, key))
     session.refresh.side_effect = lambda row: _refresh(rows, row)
+    # A login's new session is found again by later requests, the way a committed row would be.
+    session.add.side_effect = lambda row: rows.__setitem__((UserSession, row.id), row) if isinstance(row, UserSession) else None
 
     return session
 
@@ -60,7 +62,8 @@ def session(rows: Rows) -> MagicMock:
 def client(session: MagicMock) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
 
-    with TestClient(app) as client:
+    # https, or the cookie jar keeps the `Secure` refresh cookie to itself.
+    with TestClient(app, base_url="https://testserver") as client:
         yield client
 
     app.dependency_overrides.clear()
@@ -83,11 +86,14 @@ def gus(rows: Rows) -> User:
 
 
 @pytest.fixture
-def sign_in(client: TestClient) -> SignIn:
-    """Sends a real token for `user` with every later request. It only verifies while the user is in `rows`."""
+def sign_in(client: TestClient, rows: Rows) -> SignIn:
+    """Starts a live session for `user` in `rows` and sends its real access token with every later request. Resolves to that session."""
 
-    def sign_in(user: User) -> None:
-        token, _ = auth_service.create_access_token(user)
-        client.headers["Authorization"] = f"Bearer {token}"
+    def sign_in(user: User) -> UserSession:
+        row = user_session(user)
+        rows[(UserSession, row.id)] = row
+        client.headers["Authorization"] = f"Bearer {auth_service.issue_tokens(row).access_token}"
+
+        return row
 
     return sign_in

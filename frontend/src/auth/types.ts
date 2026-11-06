@@ -22,7 +22,8 @@ export type AuthSession = {
 };
 
 export type AuthContextValue = AuthSession & {
-	login: (username: string, password: string) => Promise<void>;
+	login: (username: string, password: string, remember: boolean) => Promise<void>;
+	/** Ends this session on the server and drops it here. Also how a page lets go of a session the server has already ended, such as after a password change. */
 	logout: () => void;
 	updateUser: (user: AuthUser) => void;
 };

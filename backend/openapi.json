@@ -34,6 +34,11 @@
 						"title": "Password",
 						"type": "string"
 					},
+					"remember": {
+						"default": false,
+						"title": "Remember",
+						"type": "boolean"
+					},
 					"username": {
 						"default": "",
 						"title": "Username",
@@ -444,6 +449,72 @@
 				"title": "SeriesUpdate",
 				"type": "object"
 			},
+			"SessionRead": {
+				"properties": {
+					"current": {
+						"default": false,
+						"title": "Current",
+						"type": "boolean"
+					},
+					"date_created": {
+						"format": "date-time",
+						"title": "Date Created",
+						"type": "string"
+					},
+					"date_expires": {
+						"format": "date-time",
+						"title": "Date Expires",
+						"type": "string"
+					},
+					"date_last_used": {
+						"format": "date-time",
+						"title": "Date Last Used",
+						"type": "string"
+					},
+					"id": {
+						"format": "uuid",
+						"title": "Id",
+						"type": "string"
+					},
+					"ip": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Ip"
+					},
+					"remember": {
+						"title": "Remember",
+						"type": "boolean"
+					},
+					"user_agent": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "User Agent"
+					}
+				},
+				"required": [
+					"id",
+					"user_agent",
+					"ip",
+					"remember",
+					"date_created",
+					"date_last_used",
+					"date_expires"
+				],
+				"title": "SessionRead",
+				"type": "object"
+			},
 			"TokenResponse": {
 				"properties": {
 					"access_token": {
@@ -521,12 +592,47 @@
 				"title": "UserDelete",
 				"type": "object"
 			},
+			"UserListItem": {
+				"description": "A row of the users list, which alone says whether the user has a live session.",
+				"properties": {
+					"active": {
+						"title": "Active",
+						"type": "boolean"
+					},
+					"date_created": {
+						"format": "date-time",
+						"title": "Date Created",
+						"type": "string"
+					},
+					"id": {
+						"format": "uuid",
+						"title": "Id",
+						"type": "string"
+					},
+					"role": {
+						"$ref": "#/components/schemas/RoleRead"
+					},
+					"username": {
+						"title": "Username",
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"username",
+					"role",
+					"date_created",
+					"active"
+				],
+				"title": "UserListItem",
+				"type": "object"
+			},
 			"UserPage": {
 				"description": "One page of the list. `next_cursor` is None exactly when this page is the last.",
 				"properties": {
 					"items": {
 						"items": {
-							"$ref": "#/components/schemas/UserSummary"
+							"$ref": "#/components/schemas/UserListItem"
 						},
 						"title": "Items",
 						"type": "array"
@@ -758,6 +864,48 @@
 				]
 			}
 		},
+		"/api/auth/logout": {
+			"post": {
+				"operationId": "logout_api_auth_logout_post",
+				"parameters": [
+					{
+						"in": "cookie",
+						"name": "l0808_refresh",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"title": "L0808 Refresh"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"summary": "Logout",
+				"tags": [
+					"auth"
+				]
+			}
+		},
 		"/api/auth/me": {
 			"get": {
 				"operationId": "me_api_auth_me_get",
@@ -789,6 +937,65 @@
 					}
 				],
 				"summary": "Me",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/refresh": {
+			"post": {
+				"operationId": "refresh_api_auth_refresh_post",
+				"parameters": [
+					{
+						"in": "cookie",
+						"name": "l0808_refresh",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"title": "L0808 Refresh"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TokenResponse"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"summary": "Refresh",
 				"tags": [
 					"auth"
 				]
@@ -2066,7 +2273,7 @@
 		},
 		"/api/users/{user_id}/password": {
 			"patch": {
-				"description": "The token is stateless, so a token issued before this call keeps working until it expires - see docs/auth.md.",
+				"description": "Ends every session of yours, this one included, so the next request from any of them is a 401 - see docs/auth.md.",
 				"operationId": "change_password_api_users__user_id__password_patch",
 				"parameters": [
 					{
@@ -2148,7 +2355,7 @@
 		},
 		"/api/users/{user_id}/password/reset": {
 			"patch": {
-				"description": "No current password: the admin does not know it, and hands the new one over. Tokens issued before it keep working until they expire - see docs/auth.md.",
+				"description": "No current password: the admin does not know it, and hands the new one over. Every session of that user ends - see docs/auth.md.",
 				"operationId": "reset_password_api_users__user_id__password_reset_patch",
 				"parameters": [
 					{
@@ -2324,6 +2531,230 @@
 				"summary": "Change Role",
 				"tags": [
 					"users"
+				]
+			}
+		},
+		"/api/users/{user_id}/sessions": {
+			"delete": {
+				"description": "Your own, or anybody's for an admin. `keep_current` only ever spares the session the request came in on.",
+				"operationId": "revoke_sessions_api_users__user_id__sessions_delete",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "user_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "User Id",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "keep_current",
+						"required": false,
+						"schema": {
+							"default": false,
+							"title": "Keep Current",
+							"type": "boolean"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Forbidden"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Revoke Sessions",
+				"tags": [
+					"sessions"
+				]
+			},
+			"get": {
+				"description": "Your own only, admins included.",
+				"operationId": "list_sessions_api_users__user_id__sessions_get",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "user_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "User Id",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/SessionRead"
+									},
+									"title": "Response List Sessions Api Users  User Id  Sessions Get",
+									"type": "array"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "List Sessions",
+				"tags": [
+					"sessions"
+				]
+			}
+		},
+		"/api/users/{user_id}/sessions/{session_id}": {
+			"delete": {
+				"operationId": "revoke_session_api_users__user_id__sessions__session_id__delete",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "user_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "User Id",
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "session_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Session Id",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Revoke Session",
+				"tags": [
+					"sessions"
 				]
 			}
 		},
