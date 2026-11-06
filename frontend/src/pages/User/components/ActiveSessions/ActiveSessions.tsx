@@ -142,7 +142,7 @@ function ActiveSessions({ userId }: ActiveSessionsProps) {
 				))}
 			</ul>
 
-			<div className="mt-3 flex flex-wrap gap-3">
+			<div className="mt-3 flex flex-wrap justify-center gap-3">
 				<Button
 					variant="destructive-outline"
 					type="button"

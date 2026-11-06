@@ -108,7 +108,7 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 					{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
 
 					<Button
-						className="mt-3 w-full"
+						className="mt-3 self-start"
 						variant="destructive-outline"
 						type="button"
 						disabled={saving}
