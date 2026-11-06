@@ -132,7 +132,7 @@ describes something no longer in the codebase gets deleted, along with the comme
 ## Conventions
 
 - Layouts stay fluid down to 400px. Below that, pointer devices side-scroll (`min-width` in
-  `index.css`); touch viewports keep adapting.
+  `index.css`, which dialogs hold too); touch viewports keep adapting.
 - Indent with tabs, displayed as 4 spaces (`eslint.config.js` `@stylistic/indent`, `.editorconfig`).
 - Keep `.tsx` files under 700 lines where possible. Past that, split the component — a page's
   extracted pieces go in `pages/PageName/components/`.

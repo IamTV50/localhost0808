@@ -31,7 +31,7 @@ function groupDigits(value: number): string {
 function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave, onDelete }: NoteDialogProps) {
 	const [title, setTitle] = useState(note?.title ?? '');
 	const [length, setLength] = useState(note?.content.length ?? 0);
-	const [edited, setEdited] = useState(false);
+	const [contentChanged, setContentChanged] = useState(false);
 	const [tab, setTab] = useState(note === null ? 'write' : 'preview');
 	const [preview, setPreview] = useState(note?.content ?? '');
 	const [confirmClose, setConfirmClose] = useState(false);
@@ -44,8 +44,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 	// Matches the backend, which asks for one alphanumeric character rather than merely a non-blank string.
 	const titleUnusable = !/[\p{L}\p{N}]/u.test(title);
 	const busy = saving || deleting;
-	// A new note emptied back to nothing has nothing to lose, so only an existing one remembers that it was touched.
-	const dirty = note === null ? title !== '' || length > 0 : edited;
+	const dirty = contentChanged || title !== (note?.title ?? '');
 
 	function read(): string {
 		return contentRef.current?.value ?? '';
@@ -67,8 +66,17 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 		onOpenChange(next);
 	}
 
-	function save() {
-		onSave(title.trim(), read());
+	async function save(): Promise<boolean> {
+		const typed = title;
+		const saved = await onSave(typed.trim(), read());
+
+		if (saved === null) return false;
+
+		// What was typed while the request was out is kept, so only a title nobody touched since takes the saved one's trimming.
+		setTitle((current) => (current === typed ? saved.title : current));
+		setContentChanged(read() !== saved.content);
+
+		return true;
 	}
 
 	return (
@@ -77,7 +85,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 				<DialogContent
 					showCloseButton={false}
 					aria-describedby={undefined}
-					className="flex h-[92dvh] w-[94vw] max-w-[794px] flex-col gap-0 overflow-hidden bg-paper p-0"
+					className="flex h-[min(92dvh,100%)] w-full max-w-[794px] flex-col gap-0 overflow-hidden bg-paper p-0"
 					onOpenAutoFocus={(event) => {
 						// Radix focuses the first tabbable element and selects its text, which on an existing note means offering to overwrite the title nobody came here to change.
 						if (note === null) return;
@@ -98,10 +106,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							maxLength={TITLE_MAX}
 							placeholder="untitled"
 							aria-label="note title"
-							onChange={(event) => {
-								setTitle(event.target.value);
-								setEdited(true);
-							}}
+							onChange={(event) => setTitle(event.target.value)}
 						/>
 
 						{note !== null && (
@@ -160,9 +165,12 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 								aria-label="note content"
 								spellCheck={false}
 								onChange={(event) => {
-									// textLength rather than value.length: reading .value would copy the whole note on every keystroke.
-									setLength(event.currentTarget.textLength);
-									setEdited(true);
+									const element = event.currentTarget;
+									const saved = note?.content ?? '';
+
+									// textLength rather than value.length: reading .value would copy the whole note on every keystroke, so it is only read when the lengths match.
+									setLength(element.textLength);
+									setContentChanged(element.textLength !== saved.length || element.value !== saved);
 								}}
 							/>
 						</TabsContent>
@@ -175,7 +183,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					<div className="flex shrink-0 items-center justify-end gap-4 border-t border-line p-3">
 						{error !== null && <p className="mr-auto text-meta text-danger">{error}</p>}
 
-						<Button type="button" disabled={overLimit || titleUnusable || busy} onClick={save}>
+						<Button type="button" disabled={!dirty || overLimit || titleUnusable || busy} onClick={() => void save()}>
 							{saving
 								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
 								: 'save'}
@@ -213,7 +221,9 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							disabled={overLimit || titleUnusable}
 							onClick={() => {
 								setConfirmClose(false);
-								save();
+								void save().then((ok) => {
+									if (ok) onOpenChange(false);
+								});
 							}}
 						>
 							save

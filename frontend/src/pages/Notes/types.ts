@@ -17,7 +17,8 @@ export type NoteDialogProps = {
 	deleting: boolean;
 	error: string | null;
 	onOpenChange: (open: boolean) => void;
-	onSave: (title: string, content: string) => void;
+	/** Resolves to the note as saved, or null when the save failed. */
+	onSave: (title: string, content: string) => Promise<Note | null>;
 	onDelete: () => void;
 };
 

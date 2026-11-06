@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
-import { TextAlignJustify, X, ChevronDownIcon } from 'lucide-react';
+import { House, TextAlignJustify, X, ChevronDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import type { HeaderProps } from '@/types';
 import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { DropdownMenuGroup } from 'radix-ui/dropdown-menu';
 
@@ -12,6 +13,7 @@ function Header({ navOpen, onToggleNav }: HeaderProps) {
 	const location = useLocation();
 
 	const pathAsArray = location.pathname.split('/').filter((path) => path !== '');
+	const atHome = location.pathname === '/home';
 
 	return (
 		<header className="flex min-h-[62px] shrink-0 items-center gap-4 border-b border-line px-6 py-3">
@@ -28,7 +30,15 @@ function Header({ navOpen, onToggleNav }: HeaderProps) {
 					: <TextAlignJustify size={20} strokeWidth={1.5} />}
 			</Button>
 
-			<Breadcrumb>
+			<Button variant="outline" size="icon" asChild>
+				<Link to="/home" aria-label="home">
+					<House size={20} strokeWidth={1.5} />
+				</Link>
+			</Button>
+
+			{!atHome && <Separator orientation="vertical" className="data-[orientation=vertical]:h-5" />}
+
+			{!atHome && <Breadcrumb>
 				<BreadcrumbList>
 					{
 						pathAsArray.length > 3 &&
@@ -75,7 +85,7 @@ function Header({ navOpen, onToggleNav }: HeaderProps) {
 						);
 					})}
 				</BreadcrumbList>
-			</Breadcrumb>
+			</Breadcrumb>}
 
 			<ThemeToggle className="ml-auto" />
 		</header>
