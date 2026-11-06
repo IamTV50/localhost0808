@@ -20,6 +20,8 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		series({ title: 'dark', season: 3, episode: 8, completed: true, date_last_updated: stamp(1) }),
 	];
 	let clock = 10;
+	// Who the refresh cookie belongs to. The real one is httpOnly, so the mock keeps it here instead.
+	let signedIn: UserSummary | null = users[0];
 
 	const now = () => stamp(clock++);
 	const tokenFor = (user: UserSummary) => fakeToken({ jti: user.id });
@@ -51,7 +53,19 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 
 		if (user === undefined || body.password !== PASSWORD) return new Failure(401, 'invalid username or password');
 
-		return { access_token: tokenFor(user), token_type: 'bearer', expires_in: 3600 };
+		signedIn = user;
+
+		return { access_token: tokenFor(user), token_type: 'bearer', expires_in: 900 };
+	});
+	api.on('post', '/api/auth/refresh', 200, () => {
+		if (signedIn === null) return new Failure(401, 'invalid or expired token');
+
+		return { access_token: tokenFor(signedIn), token_type: 'bearer', expires_in: 900 };
+	});
+	api.on('post', '/api/auth/logout', 204, () => {
+		signedIn = null;
+
+		return undefined;
 	});
 	api.on('get', '/api/auth/me', 200, (call) => {
 		const me = caller(call);

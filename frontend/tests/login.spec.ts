@@ -20,7 +20,7 @@ function home(api: ApiMock) {
 }
 
 function accepts(api: ApiMock, user = admin()) {
-	api.on('post', '/api/auth/login', 200, { access_token: fakeToken(), token_type: 'bearer', expires_in: 3600 });
+	api.on('post', '/api/auth/login', 200, { access_token: fakeToken(), token_type: 'bearer', expires_in: 900 });
 	api.on('get', '/api/auth/me', 200, user);
 
 	return user;
@@ -93,7 +93,7 @@ test('the button spins while the login is in flight', async ({ page, api }) => {
 	api.on('post', '/api/auth/login', 200, async () => {
 		await gate.promise;
 
-		return { access_token: fakeToken(), token_type: 'bearer', expires_in: 3600 };
+		return { access_token: fakeToken(), token_type: 'bearer', expires_in: 900 };
 	});
 	api.on('get', '/api/auth/me', 200, admin());
 	home(api);

@@ -291,7 +291,7 @@ function User() {
 						<AlertDialogTitle>change password</AlertDialogTitle>
 						<AlertDialogDescription>
 							the old password stops working the moment this one takes. a session already signed in
-							keeps running until its token expires.
+							keeps running until it sits idle for an hour, or for twelve hours at most.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 

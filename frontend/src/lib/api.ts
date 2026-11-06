@@ -1,6 +1,6 @@
-import createClient, { type Middleware } from 'openapi-fetch';
+import createClient from 'openapi-fetch';
 import type { paths } from './apiSchema';
-import { clearToken, readToken } from './tokenStore';
+import { clearToken, readToken, writeToken } from './tokenStore';
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -12,22 +12,68 @@ export class ApiError extends Error {
 	}
 }
 
-const session: Middleware = {
-	onRequest({ request }) {
-		const token = readToken();
-		if (token !== null) request.headers.set('Authorization', `Bearer ${token}`);
+// Refresh and logout go through a client with no retry around it, so the refresh call can never itself be refreshed.
+const bare = createClient<paths>();
 
-		return request;
-	},
-	onResponse({ response }) {
-		// The backend rejected it, so keeping it would leave the UI pretending to be signed in.
-		if (response.status === 401) clearToken();
-	},
-};
+let refreshing: Promise<boolean> | null = null;
+
+/** Trades the refresh cookie for a new access token. Requests that 401 together share one call; a refusal drops the token, a network failure leaves it. */
+export function refreshSession(): Promise<boolean> {
+	refreshing ??= bare.POST('/api/auth/refresh')
+		.then(({ data }) => {
+			if (data === undefined) {
+				clearToken();
+
+				return false;
+			}
+
+			writeToken(data.access_token);
+
+			return true;
+		}, () => false)
+		.finally(() => {
+			refreshing = null;
+		});
+
+	return refreshing;
+}
+
+/** Clears the refresh cookie. Fire and forget: the token in this tab is dropped either way. */
+export function logoutSession(): void {
+	bare.POST('/api/auth/logout').catch(() => {});
+}
+
+async function authedFetch(request: Request): Promise<Response> {
+	const sent = readToken();
+
+	if (sent === null) return fetch(request);
+
+	const retry = request.clone();
+	request.headers.set('Authorization', `Bearer ${sent}`);
+
+	const response = await fetch(request);
+
+	if (response.status !== 401) return response;
+
+	// Another request's refresh may already have replaced the token this one went out with.
+	if (readToken() === sent && !(await refreshSession())) return response;
+
+	const renewed = readToken();
+
+	if (renewed === null) return response;
+
+	retry.headers.set('Authorization', `Bearer ${renewed}`);
+
+	const again = await fetch(retry);
+
+	// A token this fresh is not expired, so the backend refuses the user, and another refresh would be refused too.
+	if (again.status === 401) clearToken();
+
+	return again;
+}
 
 // The spec's paths already start with /api, so the client stays relative: vite proxies /api in dev and both halves share an origin in production.
-export const api = createClient<paths>();
-api.use(session);
+export const api = createClient<paths>({ fetch: authedFetch });
 
 function describe(response: Response, error: unknown): string {
 	const detail = typeof error === 'object' && error !== null && 'detail' in error ? error.detail : undefined;

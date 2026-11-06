@@ -147,7 +147,7 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 								</>
 							)}
 							{resetting && (
-								'the old password stops working the moment this one takes. a session already signed in keeps running until its token expires. '
+								'the old password stops working the moment this one takes. a session already signed in keeps running until it sits idle for an hour, or for twelve hours at most. '
 							)}
 							{mine && (
 								<span className="text-danger">
