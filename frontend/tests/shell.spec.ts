@@ -97,7 +97,8 @@ test.describe('guards', () => {
 	});
 
 	test('a 401 is refreshed once and the request sent again', async ({ page, api, signIn }) => {
-		await signIn();
+		const exp = Math.floor(Date.now() / 1000) + 3600;
+		await signIn(undefined, { exp });
 		home(api);
 		renews(api);
 		api.on('get', '/api/notes', 200, (call) => renewed(call) ? listPage([]) : EXPIRED);
@@ -106,7 +107,7 @@ test.describe('guards', () => {
 
 		await expect(page.getByText('welcome, ada')).toBeVisible();
 		await expect.poll(() => api.calls('get', '/api/notes').map((call) => call.request.headers().authorization)).toEqual([
-			`Bearer ${fakeToken()}`,
+			`Bearer ${fakeToken({ exp })}`,
 			`Bearer ${RENEWED}`,
 		]);
 		expect(api.calls('post', '/api/auth/refresh')).toHaveLength(1);
