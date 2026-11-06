@@ -138,7 +138,7 @@ Four workflows in `.github/workflows/`, and a dependabot config beside them:
 | --- | --- | --- |
 | `checks.yml` | every PR, every push to `main`, and called before a publish | on a PR, each half's tests first (`pnpm test`, `uv run pytest`) and a check that the committed spec and generated types are current; then, everywhere, lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
 | `build-and-publish.yml` | push to `production`, or by hand | runs `checks.yml` in full, builds both images, pushes them to ghcr as `production` and `sha-<short>`, prunes untagged versions |
-| `deploy-to-vps.yml` | a successful `build-and-publish` on `production`, or by hand | calls `smoke.yml` on the exact `sha-` tag, then ssh's to the box |
+| `deploy-to-vps.yml` | a successful `build-and-publish` on `production`, or by hand | calls `smoke.yml` on the exact `sha-` tag, then ssh's to the box, deploys it and prunes the images it replaced |
 | `smoke.yml` | called by the deploy | starts that tag against a throwaway postgres and asks it for `/api/health`, `/api/health/db`, `/` and `/notes` |
 | `dependabot.yml` | monthly | one grouped PR for frontend dependencies; tailwind and typescript majors held back for a manual upgrade |
 
@@ -161,6 +161,7 @@ git pull --ff-only          # for compose and the migration scripts
 docker compose pull
 docker compose up -d --wait --wait-timeout 300
 docker compose ps
+docker image prune -af
 ```
 
 with `IMAGE_TAG=sha-<short>` set in that shell, which compose prefers over `.env`.
@@ -172,6 +173,10 @@ with `IMAGE_TAG=sha-<short>` set in that shell, which compose prefers over `.env
   already on disk.
 - **`--wait`** blocks until every healthcheck passes and exits non-zero if one does not, so an unhealthy
   stack is a red run rather than a green one over a dead site.
+- **`docker image prune -af`** removes every image no container uses. That means the previous deploy's
+  `sha-` tags (about 400 MB a deploy), a stale local `production`, and an old cloudflared. Tagged images are
+  not dangling, so a plain `prune -f` would keep all of them. It runs only after `--wait` passed, so the
+  images in use are always kept, and a failed prune is logged without turning a good deploy red.
 
 `deploy-to-vps.yml` also has a `workflow_dispatch` trigger with an optional `tag` input, for a redeploy or a
 rollback without a merge: *Actions -> deploy-to-vps -> Run workflow*. It smoke-tests that tag first, the
@@ -331,10 +336,11 @@ nano .env                # IMAGE_TAG=sha-abc1234
 docker compose up -d --wait
 ```
 
-It takes seconds, with no build, and the pin holds until you put `production` back. The tags are in the
-workflow's run summary, or under the repo's Packages. The next merge to `production` deploys over the pin,
-though, because the deploy passes its own tag and does not read that line. So a pin is for an incident, not
-for parking.
+The older tag is no longer on disk, because every deploy prunes the images it stopped using. `up -d` pulls a
+missing image by itself, and the workflow rollback pulls anyway. It is a pull and a restart, with no build,
+and the pin holds until you put `production` back. The tags are in the workflow's run summary, or under the
+repo's Packages. The next merge to `production` deploys over the pin, though, because the deploy passes its
+own tag and does not read that line. So a pin is for an incident, not for parking.
 
 **Rolling back past a migration does not work, and fails loudly.** The older image's alembic scripts do not
 contain the revision now recorded in the database. Its `alembic upgrade head` refuses to run from a revision
@@ -353,7 +359,7 @@ docker compose up -d --wait
 ```sh
 docker compose logs -f backend
 docker compose logs --tail 100 cloudflared
-docker image prune -f                 # reclaim disk after a few deploys
+docker image prune -af                # every image no container uses; each deploy already does this
 ```
 
 Logs are json-file, capped at 10 MB x 3 per service, so they cannot fill the disk. The box authenticates to

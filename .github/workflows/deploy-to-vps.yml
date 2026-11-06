@@ -83,6 +83,7 @@ jobs:
       # over. The .env beside it is untracked and unaffected.
       # --wait is the last line of defence: it exits non-zero if a service never gets healthy, which turns
       # a backend that cannot start into a red run rather than a green one over a dead site.
+      # The prune runs only after --wait passed, so it removes only images no container uses (the last deploy's sha- tags, a stale local `production`, an old cloudflared), and as housekeeping its failure must not turn a good deploy red.
       - name: deploy
         id: deploy
         env:
@@ -99,6 +100,7 @@ jobs:
           docker compose pull
           docker compose up -d --wait --wait-timeout 300
           docker compose ps
+          docker image prune -af || echo "image prune failed; the deploy stands" >&2
           SCRIPT
 
       # So the sha to pin during an incident is readable without an ssh session.
