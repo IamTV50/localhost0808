@@ -21,7 +21,7 @@ backend/
         versions/                one file per migration, committed
     docs/                        this file and anything else explaining the backend
         structure.md             you are here
-        auth.md                  how the JWT works and what it deliberately does not do
+        auth.md                  how the two JWTs work and what they deliberately do not do
         migrations.md            how to add a migration
     app/
         __main__.py              dev server entrypoint — `uv run python -m app`
@@ -100,7 +100,7 @@ routes  →  services  →  lib, models
 | router | endpoints |
 | --- | --- |
 | `health` | `GET /api/health`, `GET /api/health/db` |
-| `auth` | `POST /api/auth/login`, `GET /api/auth/me` |
+| `auth` | `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password`, `PATCH /api/users/{user_id}/password/reset`, `PATCH /api/users/{user_id}/role` |
 | `roles` | `GET /api/roles` |
 | `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
@@ -116,9 +116,9 @@ statuses with `responses=errors(...)`, so the spec carries them and the frontend
 them. A router whose every route needs a token declares the 401 once, on the `APIRouter`. A route that
 starts raising a new status adds it there in the same change.
 
-Everything except `health`, `visitor` and `POST /api/auth/login` needs a bearer token — registration
+Everything except `health`, `visitor`, and login, refresh and logout under `/api/auth` needs a bearer token — registration
 included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers what the
-token is, and what it deliberately is not. Managing users and listing roles additionally needs an
+tokens are, and what they deliberately are not. Managing users and listing roles additionally needs an
 admin's token (`AdminUserDep`); its Roles section lists exactly which endpoints and how roles are
 added.
 

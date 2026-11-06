@@ -178,6 +178,10 @@ global, so its every rule is scoped under one class.
   Every network call goes through `lib/api.ts`; no component calls `fetch` itself. It exports `api`, an
   `openapi-fetch` client typed by `lib/apiSchema.ts`, and `unwrap()`, which turns an answer into its body
   or an `ApiError`, so a call reads `await unwrap(api.GET('/api/notes', { params: { query: { limit } } }))`.
+  The client's `fetch` attaches the bearer, and when an authed request answers `401` it calls
+  `refreshSession()` once and sends the request again; requests that 401 together share one refresh,
+  and the refresh call goes through a second, bare client, so it is never itself retried.
+  `refreshSession()` and `logoutSession()` are exported for `auth/`.
   `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
   `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key. `lib/utils.ts` holds
   shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
@@ -193,9 +197,11 @@ global, so its every rule is scoped under one class.
   pages, and `auth/roles.ts` holds `ROLE_ID` and `isAdmin()`, the one place the frontend names a
   role; its ids mirror the backend's `RoleId` (see the Roles section of `backend/docs/auth.md`). `auth/session.ts` reads the token's own
   `exp` and `jti` claims and caches the `/auth/me` answer against that `jti`, so a page load with a
-  live token asks nobody.
-- The split between them is who decides what: `lib/api.ts` knows that a 401 kills the stored token,
-  `auth/` knows what losing that token means for what the user sees.
+  live token asks nobody. A stored token past its `exp` is refreshed on load rather than dropped,
+  which is what keeps a reload signed in, and the new `jti` asks `/auth/me` once.
+- The split between them is who decides what: `lib/api.ts` knows that a 401 is worth one refresh and
+  that a refused refresh kills the stored token, `auth/` knows what losing that token means for what
+  the user sees.
 
 ## The app shell
 
@@ -300,6 +306,7 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
   which is how a test asserts a request body. The latest handler registered wins, and any request
   nothing answers fails the test.
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.
+  Nothing mocks `/auth/refresh` by default, so a test that reaches it has to say how it answers.
 
 `tests/fixtures/data.ts` builds rows of the generated types. A spec is named after its page in
 kebab-case, `notes.spec.ts`, `admin-users.spec.ts`. A change to a page changes its spec in the same

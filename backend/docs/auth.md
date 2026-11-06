@@ -1,31 +1,78 @@
 # Auth
 
-Username and password in, a signed access token out. The token is **stateless**:
-nothing about it is written to the database, and no table exists for sessions,
-devices or issued tokens. Validity is decided entirely by the signature and the
-`exp` claim.
+Username and password in, two signed tokens out: a short access token in the body, and a refresh
+token in a cookie. Both are **stateless**: nothing about them is written to the database, and no
+table exists for sessions, devices or issued tokens. Validity is decided entirely by the signature
+and the claims.
 
-## The token
+## The tokens
 
-`POST /api/auth/login` returns an HS256 JWT, valid one hour
-(`ACCESS_TOKEN_TTL` in `app/services/auth.py`), signed with `JWT_SECRET_TOKEN`.
+`POST /api/auth/login` returns an access token in the body and sets a refresh token as a cookie.
+Both are HS256 JWTs signed with `JWT_SECRET_TOKEN`, with the same claims:
 
 ```json
-{ "sub": "<user uuid>", "typ": "access", "jti": "<uuid>", "iat": 0, "exp": 0 }
+{ "sub": "<user uuid>", "typ": "access", "jti": "<uuid>", "iat": 0, "exp": 0, "auth_time": 0 }
 ```
 
-`sub`, `iat` and `exp` do the work. The other two are unused today and exist so
-the token format never has to change:
+| | access | refresh |
+| --- | --- | --- |
+| `typ` | `"access"` | `"refresh"` |
+| lifetime | 15 minutes (`ACCESS_TOKEN_TTL`) | 60 minutes (`REFRESH_TOKEN_TTL`) |
+| travels as | `Authorization: Bearer`, held in `sessionStorage` by the frontend | the `l0808_refresh` cookie |
+| accepted by | every route behind `CurrentUserDep` | `POST /api/auth/refresh` only |
 
-- **`typ`** — a future refresh token carries `"refresh"`, and the access-token
-  check rejects anything that is not `"access"`. Both would be signed with the
-  same key, so without this claim a refresh token could be replayed as an access
-  token. Adding it once tokens are already issued means a migration window.
-- **`jti`** — a unique id per token, so a denylist can revoke a single token
-  later without reissuing anything.
+The constants live in `app/services/auth.py`, with `SESSION_MAX_AGE`, 12 hours.
 
-Every rejection - expired, wrong signature, wrong `typ`, deleted user, garbage -
-returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
+- **`typ`** keeps the two apart. Both are signed with the same key, so without it a refresh
+  token could be replayed as an access token, or the reverse. The access check refuses anything
+  that is not `"access"`, and the refresh check anything that is not `"refresh"`.
+- **`auth_time`** is when the user typed the password. Login sets it, and every refresh copies
+  it unchanged into both new tokens.
+- **`jti`** is unused, a unique id per token so a denylist can revoke one later without changing
+  the format.
+
+### Refresh
+
+`POST /api/auth/refresh` reads the cookie, loads the user, and answers with a new access token in
+the body. It also re-issues the cookie with a fresh 60 minutes. That re-issue makes the refresh
+lifetime the **idle timeout**: an hour without a request, and the cookie's token has expired by the
+next one. Refresh also refuses once `auth_time` is more than 12 hours old, which is the **cap**. With
+nothing revocable, the cap is what ends a session that is kept busy. A deleted user's refresh is
+refused, because the row is loaded.
+
+The frontend calls it when an authed request answers `401`: it refreshes once and retries, and only
+a refused refresh signs the tab out (`frontend/docs/structure.md`). "Active" therefore means made an
+api call.
+
+### The cookie
+
+`HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, with no `Max-Age`, so it is a session
+cookie and dies with the browser.
+
+- **`HttpOnly`**: no script reads it. A stolen access token lives 15 minutes and cannot renew
+  itself.
+- **`SameSite=Strict`** is the csrf defence. It works because the frontend and the api share
+  one origin (caddy in production, the vite proxy in dev; ADR-0003). Refresh is `POST` only and
+  answers in the body, which a cross-site page cannot read either way.
+- **`Path=/api/auth`**: the cookie only rides along to login, refresh, logout and `/me`, and
+  `/me` ignores it. A `__Host-` prefix would demand `Path=/`, so the cookie goes without one.
+- **`Secure`**: browsers accept it over plain http on `localhost`, so dev works, but not on a LAN
+  address. Opening the dev server from another device keeps no refresh cookie, and that session
+  ends with its first access token.
+
+The access token stays in `sessionStorage`, per tab, rather than in memory. Why is
+[ADR 11](../../docs/adr/0011-the-access-token-stays-in-session-storage.md). A new tab has no
+token, so it lands on login even while another tab's cookie is alive.
+
+### Logout
+
+`POST /api/auth/logout` needs no token and answers `204`. It expires the cookie, and the frontend
+drops its access token. That ends this browser's session and nothing else. An access token already
+issued keeps working until its `exp`, at most 15 minutes, because nothing is consulted to say
+otherwise.
+
+Every rejection - expired, wrong signature, wrong `typ`, deleted user, a refresh with no
+cookie or past the cap, garbage - returns the same `401 {"detail": "invalid or expired token"}`. A bad login is
 likewise one message, `"invalid username or password"`, whether the username
 exists or not. An empty username or password is a `400` before any query runs.
 
@@ -162,19 +209,16 @@ constants hold because every branch runs the same inserts in the same order.
 
 None of this is built.
 
-- **Refresh tokens** — issue a second token with `typ: "refresh"` and a long TTL,
-  store it in an httpOnly cookie, drop the access token to ~15 minutes and keep it
-  in memory on the client instead of `sessionStorage`.
 - **Log out every session** — add a `token_version` integer to `users`, put it in
-  the claims, and compare it on validate. `UPDATE users SET token_version =
-  token_version + 1` then kills every outstanding token for that user within the
-  hour. One migration, a few lines, still nothing per-token in the database.
-  `PATCH /api/users/{user_id}/password` and `.../password/reset` are what want
-  this: today a password change or an admin's reset leaves tokens issued under
-  the old one working until they expire, and both confirmations say so.
+  the claims, and compare it on validate and on refresh. `UPDATE users SET token_version =
+  token_version + 1` then kills every outstanding refresh token for that user at once, and every
+  access token at its next request. One migration, a few lines, still nothing per-token in the
+  database. `PATCH /api/users/{user_id}/password` and `.../password/reset` are what want this:
+  today a password change or an admin's reset leaves every other session refreshing until it
+  sits idle for an hour or reaches the 12-hour cap, and both confirmations say so.
 - **Revoke one token** — a denylist of `jti` values with a TTL matching the
   token's, in something like Redis. The claim is already there.
 
-The first is a feature; the second and third are the price of statelessness — a
-token stays valid until it expires because nothing is consulted to say otherwise.
-An hour is the chosen size of that window.
+Both are the price of statelessness: a token stays valid until it expires, because nothing is
+consulted to say otherwise. Fifteen minutes is the chosen size of that window for an access token,
+and the idle timeout and the cap bound how long refreshing can stretch it.
