@@ -155,8 +155,7 @@ test.describe('guards', () => {
 		await dialog.getByLabel('note content').fill('body');
 		await dialog.getByRole('button', { name: 'save' }).click();
 
-		await expect(dialog).toBeHidden();
-		expect(api.calls('post', '/api/notes').map((call) => call.body)).toEqual([
+		await expect.poll(() => api.calls('post', '/api/notes').map((call) => call.body)).toEqual([
 			{ title: 'fresh', content: 'body' },
 			{ title: 'fresh', content: 'body' },
 		]);

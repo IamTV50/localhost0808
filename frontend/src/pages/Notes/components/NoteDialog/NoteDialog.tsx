@@ -66,8 +66,17 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 		onOpenChange(next);
 	}
 
-	function save() {
-		onSave(title.trim(), read());
+	async function save(): Promise<boolean> {
+		const typed = title;
+		const saved = await onSave(typed.trim(), read());
+
+		if (saved === null) return false;
+
+		// What was typed while the request was out is kept, so only a title nobody touched since takes the saved one's trimming.
+		setTitle((current) => (current === typed ? saved.title : current));
+		setContentChanged(read() !== saved.content);
+
+		return true;
 	}
 
 	return (
@@ -174,7 +183,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					<div className="flex shrink-0 items-center justify-end gap-4 border-t border-line p-3">
 						{error !== null && <p className="mr-auto text-meta text-danger">{error}</p>}
 
-						<Button type="button" disabled={!dirty || overLimit || titleUnusable || busy} onClick={save}>
+						<Button type="button" disabled={!dirty || overLimit || titleUnusable || busy} onClick={() => void save()}>
 							{saving
 								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
 								: 'save'}
@@ -212,7 +221,9 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							disabled={overLimit || titleUnusable}
 							onClick={() => {
 								setConfirmClose(false);
-								save();
+								void save().then((ok) => {
+									if (ok) onOpenChange(false);
+								});
 							}}
 						>
 							save

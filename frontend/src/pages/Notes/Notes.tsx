@@ -169,7 +169,7 @@ function Notes() {
 		}
 	}
 
-	async function save(title: string, content: string) {
+	async function save(title: string, content: string): Promise<Note | null> {
 		setSaving(true);
 		setDialogError(null);
 
@@ -188,9 +188,13 @@ function Notes() {
 				...current.filter((note) => note.id !== saved.id),
 				summarise(saved),
 			]));
-			setOpen(false);
+			setEditing(saved);
+
+			return saved;
 		} catch (error: unknown) {
 			setDialogError(message(error));
+
+			return null;
 		} finally {
 			setSaving(false);
 		}
