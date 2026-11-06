@@ -245,6 +245,7 @@ test('your account is your own user page', async ({ page, api, signIn }) => {
 	await signIn(me);
 	home(api);
 	api.on('get', '/api/users/{user_id}', 200, me);
+	api.on('get', '/api/users/{user_id}/sessions', 200, []);
 
 	await page.goto('/home');
 	await toggle(page).click();

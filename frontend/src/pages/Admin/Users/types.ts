@@ -1,4 +1,8 @@
-import type { Role, UserSummary } from '@/types';
+import type { components } from '@/lib/apiSchema';
+import type { Role } from '@/types';
+
+/** A row of the users list: a summary, and whether the user has a live session. */
+export type UserListItem = components['schemas']['UserListItem'];
 
 export type AddUserDialogProps = {
 	open: boolean;
@@ -17,7 +21,7 @@ export type UserEdit = {
 };
 
 export type EditUserDialogProps = {
-	user: UserSummary | null;
+	user: UserListItem | null;
 	/** Your own row: the role is shown and not offered, and the confirmation warns that the change lands on your own account. */
 	mine: boolean;
 	roles: Role[];
@@ -26,4 +30,6 @@ export type EditUserDialogProps = {
 	error: string | null;
 	onOpenChange: (open: boolean) => void;
 	onSave: (edit: UserEdit) => void;
+	/** Ends the user's sessions, all but the one asking when the user is you. */
+	onRevokeSessions: () => void;
 };

@@ -13,6 +13,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -25,10 +26,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { api, ApiError, unwrap } from '@/lib/api';
 import { formatStamp } from '@/lib/utils';
-import type { Role, UserSummary } from '@/types';
+import type { Role } from '@/types';
 import AddUserDialog from './components/AddUserDialog/AddUserDialog';
 import EditUserDialog from './components/EditUserDialog/EditUserDialog';
-import type { UserEdit } from './types';
+import type { UserEdit, UserListItem } from './types';
 
 const PAGE_SIZE = 20;
 
@@ -37,7 +38,7 @@ function message(error: unknown): string {
 }
 
 function Users() {
-	const { user: me, updateUser } = useAuth();
+	const { user: me, updateUser, logout } = useAuth();
 
 	// Every cursor walked so far, the first page included as null: a keyset list only knows how to go forward, so going back is remembering.
 	const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -46,7 +47,7 @@ function Users() {
 	// Bumped to ask for the same page again, which a cursor alone cannot say.
 	const [reload, setReload] = useState(0);
 
-	const [users, setUsers] = useState<UserSummary[]>([]);
+	const [users, setUsers] = useState<UserListItem[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -63,7 +64,7 @@ function Users() {
 	const [addSession, setAddSession] = useState(0);
 
 	// The row stays set after the dialog closes, so its content does not empty while it animates out.
-	const [editing, setEditing] = useState<UserSummary | null>(null);
+	const [editing, setEditing] = useState<UserListItem | null>(null);
 	const [editOpen, setEditOpen] = useState(false);
 	const [editSaving, setEditSaving] = useState(false);
 	const [editError, setEditError] = useState<string | null>(null);
@@ -167,13 +168,13 @@ function Users() {
 	}
 
 	// One request per field; each that lands is swapped into the row and into what the dialog compares against before the next is sent, so a later failure leaves only itself to retry. Swapped in place rather than restarted: the row keeps its spot in the list, so every remembered cursor still holds.
-	async function editUser(user: UserSummary, { username, password, roleId }: UserEdit) {
+	async function editUser(user: UserListItem, { username, password, roleId }: UserEdit) {
 		setEditSaving(true);
 		setEditError(null);
 
 		let row = user;
 
-		function keep(next: UserSummary) {
+		function keep(next: UserListItem) {
 			row = next;
 			setUsers((current) => current.map((one) => (one.id === next.id ? next : one)));
 			setEditing(next);
@@ -191,10 +192,12 @@ function Users() {
 			}
 
 			if (roleId !== null) {
-				keep(await unwrap(api.PATCH('/api/users/{user_id}/role', {
+				const changed = await unwrap(api.PATCH('/api/users/{user_id}/role', {
 					params: { path: { user_id: user.id } },
 					body: { role_id: roleId },
-				})));
+				}));
+
+				keep({ ...row, ...changed });
 			}
 
 			if (password !== null) {
@@ -202,10 +205,40 @@ function Users() {
 					params: { path: { user_id: user.id } },
 					body: { new_password: password },
 				}));
+
+				// A reset ends every session of the account, so resetting your own ends this one too.
+				if (user.id === me?.id) {
+					logout();
+
+					return;
+				}
+
+				keep({ ...row, active: false });
 			}
 
 			setEditOpen(false);
 			toast.success('user saved.');
+		} catch (cause: unknown) {
+			setEditError(message(cause));
+		} finally {
+			setEditSaving(false);
+		}
+	}
+
+	async function revokeSessions(user: UserListItem) {
+		setEditSaving(true);
+		setEditError(null);
+
+		try {
+			await unwrap(api.DELETE('/api/users/{user_id}/sessions', {
+				params: { path: { user_id: user.id }, query: { keep_current: true } },
+			}));
+
+			// Your own row keeps the session doing the asking, so it is still active.
+			const next = { ...user, active: user.id === me?.id };
+			setUsers((current) => current.map((one) => (one.id === next.id ? next : one)));
+			setEditing(next);
+			toast.success('sessions revoked.');
 		} catch (cause: unknown) {
 			setEditError(message(cause));
 		} finally {
@@ -304,6 +337,9 @@ function Users() {
 									/>
 								</TableHead>
 								<TableHead>username</TableHead>
+								<TableHead className="w-[1%]">
+									<span className="sr-only">status</span>
+								</TableHead>
 								<TableHead>role</TableHead>
 								<TableHead>date created</TableHead>
 								<TableHead className="w-[1%]">
@@ -330,6 +366,10 @@ function Users() {
 									</TableCell>
 
 									<TableCell className="text-ink">{user.username}</TableCell>
+
+									<TableCell className="w-[1%]">
+										{user.active && <Badge variant="success">active</Badge>}
+									</TableCell>
 
 									<TableCell className="text-ink-muted">{user.role.name.toLowerCase()}</TableCell>
 
@@ -460,6 +500,9 @@ function Users() {
 				onOpenChange={setEditOpen}
 				onSave={(edit) => {
 					if (editing !== null) void editUser(editing, edit);
+				}}
+				onRevokeSessions={() => {
+					if (editing !== null) void revokeSessions(editing);
 				}}
 			/>
 		</div>

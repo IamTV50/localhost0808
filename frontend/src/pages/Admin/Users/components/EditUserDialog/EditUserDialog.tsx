@@ -33,12 +33,13 @@ import {
 } from '@/validation';
 import type { EditUserDialogProps } from '../../types';
 
-function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, onSave }: EditUserDialogProps) {
+function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, onSave, onRevokeSessions }: EditUserDialogProps) {
 	const [username, setUsername] = useState(user?.username ?? '');
 	const [password, setPassword] = useState('');
 	// A string because radix's select only holds strings; it becomes the id again on the way out.
 	const [roleId, setRoleId] = useState(user === null ? '' : String(user.role.id));
 	const [confirming, setConfirming] = useState(false);
+	const [revoking, setRevoking] = useState(false);
 
 	const trimmed = username.trim();
 	const nameFault = trimmed.length === 0 ? null : usernameFault(trimmed);
@@ -105,6 +106,16 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 					{nameFault !== null && <p className="text-meta text-danger">{nameFault}</p>}
 
 					{wordFault !== null && <p className="text-meta text-danger">{wordFault}</p>}
+
+					<Button
+						className="mt-3 w-full"
+						variant="outline"
+						type="button"
+						disabled={saving}
+						onClick={() => setRevoking(true)}
+					>
+						revoke all sessions
+					</Button>
 				</div>
 
 				<DialogFooter>
@@ -146,8 +157,9 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 									<span className="text-ink underline underline-offset-2">{newRole}</span>.{' '}
 								</>
 							)}
-							{resetting && (
-								'the old password stops working the moment this one takes. a session already signed in keeps running until it sits idle for an hour, or for twelve hours at most. '
+							{resetting && (mine
+								? 'the old password stops working the moment this one takes, and every session of yours ends, this one included. '
+								: 'the old password stops working the moment this one takes, and every session signed in as them ends. '
 							)}
 							{mine && (
 								<span className="text-danger">
@@ -169,6 +181,37 @@ function EditUserDialog({ user, mine, roles, open, saving, error, onOpenChange, 
 							})}
 						>
 							save
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
+			<AlertDialog open={revoking} onOpenChange={setRevoking}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>revoke all sessions</AlertDialogTitle>
+						<AlertDialogDescription>
+							{mine
+								? 'every other session of yours ends. this one stays.'
+								: <>
+									every session signed in as{' '}
+									<span className="text-ink underline underline-offset-2">{user?.username}</span>
+									{' '}ends. they log in again.
+								</>}
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+
+					<AlertDialogFooter>
+						<AlertDialogCancel>cancel</AlertDialogCancel>
+
+						<AlertDialogAction
+							variant="destructive"
+							onClick={() => {
+								setRevoking(false);
+								onRevokeSessions();
+							}}
+						>
+							revoke
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

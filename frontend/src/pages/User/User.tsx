@@ -28,6 +28,7 @@ import {
 	passwordLengthFault,
 	usernameFault,
 } from '@/validation';
+import ActiveSessions from './components/ActiveSessions/ActiveSessions';
 import type { LoadedUser } from './types';
 
 function message(error: unknown): string {
@@ -37,7 +38,7 @@ function message(error: unknown): string {
 function User() {
 	// The route cannot match without it; the default is only what the types need.
 	const { userId = '' } = useParams();
-	const { updateUser } = useAuth();
+	const { updateUser, logout } = useAuth();
 
 	// One state rather than three: it carries which id it answers for, so a different id in the url reads as loading again.
 	const [loaded, setLoaded] = useState<LoadedUser | null>(null);
@@ -163,16 +164,15 @@ function User() {
 				params: { path: { user_id: userId } },
 				body: { current_password: current, new_password: password },
 			}));
-
-			setCurrent('');
-			setPassword('');
-			setRepeated('');
-			toast.success('password changed.');
 		} catch (error: unknown) {
 			setPasswordError(message(error));
-		} finally {
 			setSaving(null);
+
+			return;
 		}
+
+		// The change ended every session of yours, this one included, so the server has already let go of it. No toast: the toaster lives in the shell, which login is outside of.
+		logout();
 	}
 
 	return (
@@ -266,6 +266,8 @@ function User() {
 				</Button>
 			</div>
 
+			<ActiveSessions userId={userId} />
+
 			<AlertDialog open={confirmUsername} onOpenChange={setConfirmUsername}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
@@ -290,8 +292,8 @@ function User() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>change password</AlertDialogTitle>
 						<AlertDialogDescription>
-							the old password stops working the moment this one takes. a session already signed in
-							keeps running until it sits idle for an hour, or for twelve hours at most.
+							the old password stops working the moment this one takes, and every session signed in as
+							you ends, this one included. you log in again with the new one.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 
