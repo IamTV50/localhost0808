@@ -197,8 +197,11 @@ global, so its every rule is scoped under one class.
   pages, and `auth/roles.ts` holds `ROLE_ID` and `isAdmin()`, the one place the frontend names a
   role; its ids mirror the backend's `RoleId` (see the Roles section of `backend/docs/auth.md`). `auth/session.ts` reads the token's own
   `exp` and `jti` claims and caches the `/auth/me` answer against that `jti`, so a page load with a
-  live token asks nobody. A stored token past its `exp` is refreshed on load rather than dropped,
-  which is what keeps a reload signed in, and the new `jti` asks `/auth/me` once.
+  live token asks nobody. A load with no live token, absent or past its `exp`, asks
+  `refreshSession()` before deciding anything, which is what keeps a reload signed in and opens a
+  new tab already signed in from the cookie; the new `jti` asks `/auth/me` once. `logout()` ends the
+  session on the server too, and is also how a page lets go of a session the server has already
+  ended, after a password change or a "revoke all".
 - The split between them is who decides what: `lib/api.ts` knows that a 401 is worth one refresh and
   that a refused refresh kills the stored token, `auth/` knows what losing that token means for what
   the user sees.
@@ -306,7 +309,8 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
   which is how a test asserts a request body. The latest handler registered wins, and any request
   nothing answers fails the test.
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.
-  Nothing mocks `/auth/refresh` by default, so a test that reaches it has to say how it answers.
+  The `api` fixture answers `/auth/refresh` with a 401 unless a test registers its own, because every
+  load without a live token asks it.
 
 `tests/fixtures/data.ts` builds rows of the generated types. A spec is named after its page in
 kebab-case, `notes.spec.ts`, `admin-users.spec.ts`. A change to a page changes its spec in the same

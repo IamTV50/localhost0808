@@ -21,7 +21,7 @@ backend/
         versions/                one file per migration, committed
     docs/                        this file and anything else explaining the backend
         structure.md             you are here
-        auth.md                  how the two JWTs work and what they deliberately do not do
+        auth.md                  sessions, the two JWTs that name them, and how a session ends
         migrations.md            how to add a migration
     app/
         __main__.py              dev server entrypoint — `uv run python -m app`
@@ -30,21 +30,23 @@ backend/
         openapi.py               writes `openapi.json` — `uv run python -m app.openapi`
         routes/                  HTTP layer — one module per resource
             __init__.py          the only place routers are mounted
-            dependencies.py      shared FastAPI dependencies (`CurrentUserDep`, `AdminUserDep`)
+            dependencies.py      shared FastAPI dependencies (`CurrentSessionDep`, `CurrentUserDep`, `AdminUserDep`)
             health.py
             users.py
+            sessions.py          a user's sessions, mounted under `/users/{user_id}/sessions`
             roles.py
             auth.py
             visitor.py
             note.py
             series.py
-        dto/                     pydantic models in and out; auth, note, roles, series, users, visitor, plus
+        dto/                     pydantic models in and out; auth, note, roles, series, sessions, users, visitor, plus
                                  `fields.py`, the field rules more than one of them states, and
                                  `errors.py`, the error body and the `responses=` every route declares
-        services/                business logic; the same six, plus `rate_limit.py`, which has no dto
+        services/                business logic; the same seven, plus `rate_limit.py`, which has no dto
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
+            session.py           `UserSession`, the `sessions` table
             role.py
             note.py
             series.py
@@ -102,6 +104,7 @@ routes  →  services  →  lib, models
 | `health` | `GET /api/health`, `GET /api/health/db` |
 | `auth` | `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | `users` | `GET` and `DELETE /api/users`, `POST /api/users/register`, `GET` and `PATCH /api/users/{user_id}`, `PATCH /api/users/{user_id}/password`, `PATCH /api/users/{user_id}/password/reset`, `PATCH /api/users/{user_id}/role` |
+| `sessions` | `GET` and `DELETE /api/users/{user_id}/sessions`, `DELETE /api/users/{user_id}/sessions/{session_id}` |
 | `roles` | `GET /api/roles` |
 | `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
 | `series` | `GET` and `POST /api/series`, `GET`, `PATCH` and `DELETE /api/series/{series_id}` |
@@ -117,8 +120,8 @@ them. A router whose every route needs a token declares the 401 once, on the `AP
 starts raising a new status adds it there in the same change.
 
 Everything except `health`, `visitor`, and login, refresh and logout under `/api/auth` needs a bearer token — registration
-included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers what the
-tokens are, and what they deliberately are not. Managing users and listing roles additionally needs an
+included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers sessions and the
+tokens that name them. Managing users and listing roles additionally needs an
 admin's token (`AdminUserDep`); its Roles section lists exactly which endpoints and how roles are
 added.
 
