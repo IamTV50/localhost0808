@@ -5,6 +5,7 @@ import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '@/auth/useAuth';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import BackButton from './components/BackButton/BackButton';
@@ -19,6 +20,7 @@ function Login() {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
 	const [showPassword, setShowPassword] = useState(false);
+	const [remember, setRemember] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
@@ -34,7 +36,7 @@ function Login() {
 		setSubmitting(true);
 
 		try {
-			await login(username, password);
+			await login(username, password, remember);
 		} catch (cause) {
 			// The backend's message is already the one to show; anything else never reached it.
 			setError(cause instanceof ApiError ? cause.message : 'server error');
@@ -89,6 +91,16 @@ function Login() {
 							: <Eye size={16} strokeWidth={1.5} />}
 					</Button>
 				</div>
+
+				<label className="flex cursor-pointer items-center gap-2 text-meta text-ink-muted">
+					<Checkbox
+						name="remember"
+						checked={remember}
+						onCheckedChange={(checked) => setRemember(checked === true)}
+						disabled={submitting}
+					/>
+					remember me for 30 days
+				</label>
 
 				{error !== null && <p className="text-meta text-danger">{error}</p>}
 

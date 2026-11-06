@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, logoutSession, refreshSession, unwrap } from '@/lib/api';
-import { clearToken, onTokenCleared, readToken, writeToken } from '@/lib/tokenStore';
+import { clearToken, onTokenCleared, writeToken } from '@/lib/tokenStore';
 import { AuthContext } from './AuthContext';
 import { clearCachedUser, readCachedUser, readClaims, writeCachedUser } from './session';
 import type { AuthProviderProps, AuthSession, AuthUser } from './types';
@@ -10,10 +10,8 @@ const LOADING: AuthSession = { status: 'loading', user: null };
 
 // A live token and the identity it was answered with is a whole answer, so the first render gives it instead of asking again.
 function initialSession(): AuthSession {
-	if (readToken() === null) return ANON;
-
 	const claims = readClaims();
-	// A dead token can still be refreshed, so it waits rather than sending someone signed in to login.
+	// No token, or a dead one, can still be traded for a live one through the cookie, so it waits rather than sending someone signed in to login.
 	const user = claims === null ? null : readCachedUser(claims);
 
 	return user === null ? LOADING : { status: 'authed', user };
@@ -21,7 +19,7 @@ function initialSession(): AuthSession {
 
 // Null when the first render already had it right.
 async function resumeSession(): Promise<AuthSession | null> {
-	// Past `exp` or malformed: the refresh cookie may still trade it for a new one, which is what keeps a reload signed in.
+	// Absent, past `exp` or malformed: the refresh cookie may still trade for a new one, which is what keeps a reload, and a new tab, signed in.
 	if (readClaims() === null && !(await refreshSession())) return ANON;
 
 	const claims = readClaims();
@@ -47,8 +45,6 @@ function AuthProvider({ children }: AuthProviderProps) {
 	}), []);
 
 	useEffect(() => {
-		if (readToken() === null) return;
-
 		let cancelled = false;
 
 		resumeSession()
@@ -65,8 +61,8 @@ function AuthProvider({ children }: AuthProviderProps) {
 		};
 	}, []);
 
-	const login = useCallback(async (username: string, password: string) => {
-		const token = await unwrap(api.POST('/api/auth/login', { body: { username, password } }));
+	const login = useCallback(async (username: string, password: string, remember: boolean) => {
+		const token = await unwrap(api.POST('/api/auth/login', { body: { username, password, remember } }));
 
 		writeToken(token.access_token);
 

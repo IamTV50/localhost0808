@@ -32,10 +32,23 @@ function drawer(page: Page) {
 }
 
 test.describe('guards', () => {
-	test('a visitor with no session is sent to login', async ({ page }) => {
+	test('a visitor with no session is sent to login', async ({ page, api }) => {
 		await page.goto('/home');
 
 		await expect(page).toHaveURL('/login');
+		expect(api.calls('post', '/api/auth/refresh')).toHaveLength(1);
+	});
+
+	test('a new tab with no token signs in from the cookie', async ({ page, api }) => {
+		renews(api);
+		api.on('get', '/api/auth/me', 200, admin());
+		home(api);
+
+		await page.goto('/home');
+
+		await expect(page.getByText('welcome, ada')).toBeVisible();
+		expect(await readToken(page)).toBe(RENEWED);
+		expect(api.calls('post', '/api/auth/refresh')).toHaveLength(1);
 	});
 
 	test('an expired token the refresh refuses is no session', async ({ page, api, signIn }) => {

@@ -70,7 +70,22 @@ test('a good login lands on home', async ({ page, api }) => {
 
 	await expect(page).toHaveURL('/home');
 	await expect(page.getByText(`welcome, ${user.username}`)).toBeVisible();
-	expect(api.calls('post', '/api/auth/login')[0].body).toEqual({ username: 'ada', password: 'correct horse' });
+	expect(api.calls('post', '/api/auth/login')[0].body).toEqual({ username: 'ada', password: 'correct horse', remember: false });
+});
+
+test('remember me asks for a thirty-day session', async ({ page, api }) => {
+	accepts(api);
+	home(api);
+
+	await page.goto('/login');
+	const { username, password, submit } = form(page);
+	await username.fill('ada');
+	await password.fill('correct horse');
+	await page.getByLabel('remember me for 30 days').check();
+	await submit.click();
+
+	await expect(page).toHaveURL('/home');
+	expect(api.calls('post', '/api/auth/login')[0].body).toEqual({ username: 'ada', password: 'correct horse', remember: true });
 });
 
 test('a login sent from a guarded page goes back to it', async ({ page, api }) => {

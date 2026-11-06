@@ -13,6 +13,8 @@ export const test = base.extend<Fixtures>({
 	// Automatic, so a test that mocks nothing still has every /api request caught and counted against it.
 	api: [async ({ page }, use) => {
 		const api = await ApiMock.attach(page);
+		// Every load without a live token asks; with no cookie to trade, that is a 401. A test that wants a session back registers its own, which wins.
+		api.fail('post', '/api/auth/refresh', 401, 'invalid or expired token');
 
 		await use(api);
 
