@@ -52,8 +52,8 @@ longer needs a token of its own, because it trades the cookie for one on load.
 
 - One extra index scan per login and refresh for the sweep, over the partial index on rows still in
   play.
-- The table only grows. Retention, a periodic delete of rows ended long enough ago, is on
-  `backend/docs/auth.md`'s later list, and its window is a decision about how long the record is worth.
+- The table only grows. Pruning rows ended long enough ago, for example nightly with `pg_cron` after 90
+  days, is `docs/code_debt/ended-sessions-are-never-pruned.md`.
 - Deleting a user cascades to their sessions, so the record of a deleted account goes with it.
 - Remember me is 30 days from login with no idle timeout, through a persistent cookie. Anyone holding
   that cookie, a stolen one included, keeps the session until it is revoked or the 30 days run out.

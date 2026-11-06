@@ -259,9 +259,9 @@ constants hold because every branch runs the same inserts in the same order.
 
 None of this is built.
 
-- **Retention** - ended rows are kept for the record and never deleted, so the table only grows. If
-  it ever matters, a periodic `DELETE FROM sessions WHERE is_expired AND date_expired < now() -
-  interval '...'` is the whole job, and the window is a decision about how long the record is worth.
+- **Retention** - ended rows are kept for the record and never deleted, so the table only grows.
+  Pruning them after a window, 90 days suggested, nightly with `pg_cron` or beside the login sweep, is
+  [code debt](../../docs/code_debt/ended-sessions-are-never-pruned.md).
 - **Rotating the refresh token** - every refresh already re-signs it. Refusing a refresh token older
   than the latest one issued for its session would also catch a stolen cookie being replayed. It needs
   the latest `jti` stored on the row.
