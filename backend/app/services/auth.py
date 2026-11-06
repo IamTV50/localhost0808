@@ -26,6 +26,7 @@ class Issued(NamedTuple):
     refresh_token: str
     # None for a session that is not remembered, so the cookie dies with the browser.
     cookie_max_age: int | None
+    session_ends: datetime
 
 
 async def authenticate(session: AsyncSession, username: str, password: str) -> User | None:
@@ -63,6 +64,7 @@ def issue_tokens(row: UserSession) -> Issued:
         expires_in=int((access_expires - at).total_seconds()),
         refresh_token=sign(REFRESH_TOKEN_TYPE, session_service.deadline(row)),
         cookie_max_age=int((row.date_expires - at).total_seconds()) if row.remember else None,
+        session_ends=session_service.deadline(row),
     )
 
 
@@ -93,9 +95,12 @@ async def _named_session(session: AsyncSession, token: str, typ: str) -> UserSes
 async def session_from_token(session: AsyncSession, token: str) -> UserSession:
     """Read on every request, which is what makes a revocation count at once rather than when the access token expires."""
     row = await _named_session(session, token, ACCESS_TOKEN_TYPE)
+    at = session_service.now()
 
-    if not session_service.is_live(row, session_service.now()):
+    if not session_service.is_live(row, at):
         raise TokenError("session ended")
+
+    await session_service.touch(session, row, at)
 
     return row
 

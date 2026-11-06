@@ -6,7 +6,7 @@ from app.dto.auth import LoginRequest, TokenResponse
 from app.dto.errors import errors
 from app.dto.users import UserRead
 from app.lib.db import SessionDep
-from app.routes.dependencies import CurrentUserDep
+from app.routes.dependencies import SESSION_EXPIRES_HEADER, CurrentUserDep
 from app.services import auth as auth_service
 from app.services import rate_limit as rate_limit_service
 from app.services import sessions as session_service
@@ -32,7 +32,9 @@ async def limit_login(request: Request) -> None:
         ) from exc
 
 
-def set_refresh_cookie(response: Response, issued: auth_service.Issued) -> None:
+def hand_over(response: Response, issued: auth_service.Issued) -> None:
+    """The refresh cookie, and when the session ends, on a login's or a refresh's answer."""
+    response.headers[SESSION_EXPIRES_HEADER] = issued.session_ends.isoformat()
     # No max_age unless remembered: a browser-session cookie, so closing the browser ends the session whatever the row says.
     response.set_cookie(
         auth_service.REFRESH_COOKIE,
@@ -83,7 +85,7 @@ async def login(payload: LoginRequest, session: SessionDep, request: Request, re
         ip=visitor_service.client_ip(request),
     )
     issued = auth_service.issue_tokens(row)
-    set_refresh_cookie(response, issued)
+    hand_over(response, issued)
 
     return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
 
@@ -101,7 +103,7 @@ async def refresh(session: SessionDep, response: Response, refresh_token: Refres
             detail="invalid or expired token",
         ) from exc
 
-    set_refresh_cookie(response, issued)
+    hand_over(response, issued)
 
     return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
 

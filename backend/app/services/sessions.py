@@ -13,6 +13,8 @@ IDLE_TIMEOUT = timedelta(minutes=60)
 SESSION_MAX_AGE = timedelta(hours=12)
 # Remembered sessions have no idle timeout: an hour of quiet would undo the remembering.
 REMEMBER_MAX_AGE = timedelta(days=30)
+# How stale `date_last_used` may get before a request writes it again: a write a minute at most, rather than one per request.
+TOUCH_INTERVAL = timedelta(minutes=1)
 
 USER_AGENT_MAX = 512
 
@@ -40,6 +42,15 @@ def deadline(row: UserSession) -> datetime:
 
 def is_live(row: UserSession, at: datetime) -> bool:
     return not row.is_expired and at < deadline(row)
+
+
+async def touch(session: AsyncSession, row: UserSession, at: datetime) -> None:
+    """Any authenticated request counts as use, so the idle timeout runs from the last request, not the last refresh."""
+    if at - row.date_last_used < TOUCH_INTERVAL:
+        return
+
+    row.date_last_used = at
+    await session.commit()
 
 
 def end(row: UserSession, at: datetime, *, revoked: bool) -> None:

@@ -293,3 +293,40 @@ def test_logout_revokes_the_session_and_clears_the_cookie(
 
 def test_logout_without_a_cookie_still_answers(client: TestClient) -> None:
     assert client.post(LOGOUT).status_code == 204
+
+
+def test_login_and_refresh_say_when_the_session_ends(client: TestClient, session: MagicMock, rows: Rows, ada: User) -> None:
+    response = log_in(client, session, ada)
+    row = stored(rows, response)
+
+    assert datetime.fromisoformat(response.headers["X-Session-Expires"]) == row.date_last_used + timedelta(hours=1)
+
+    remembered = keep(rows, user_session(ada, remember=True, age=timedelta(days=2), idle=timedelta(days=1)))
+    plant(client, token(remembered, REFRESH_TOKEN_TYPE))
+
+    assert datetime.fromisoformat(client.post(REFRESH).headers["X-Session-Expires"]) == remembered.date_expires
+
+
+def test_any_request_counts_as_use_and_moves_the_session_end(
+    client: TestClient, session: MagicMock, rows: Rows, ada: User
+) -> None:
+    row = keep(rows, user_session(ada, age=timedelta(minutes=40), idle=timedelta(minutes=40)))
+    before = datetime.now(UTC).replace(microsecond=0)
+
+    response = client.get(ME, headers=bearer(token(row, ACCESS_TOKEN_TYPE)))
+
+    assert response.status_code == 200
+    assert row.date_last_used >= before
+    session.commit.assert_awaited_once()
+    assert datetime.fromisoformat(response.headers["X-Session-Expires"]) == row.date_last_used + timedelta(hours=1)
+
+
+def test_a_request_within_a_minute_of_the_last_writes_nothing(
+    client: TestClient, session: MagicMock, rows: Rows, ada: User
+) -> None:
+    row = keep(rows, user_session(ada, idle=timedelta(seconds=20)))
+    used = row.date_last_used
+
+    assert client.get(ME, headers=bearer(token(row, ACCESS_TOKEN_TYPE))).status_code == 200
+    assert row.date_last_used == used
+    session.commit.assert_not_awaited()

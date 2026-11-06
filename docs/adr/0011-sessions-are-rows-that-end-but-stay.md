@@ -52,6 +52,8 @@ longer needs a token of its own, because it trades the cookie for one on load.
 
 - One extra index scan per login and refresh for the sweep, over the partial index on rows still in
   play.
+- Each authenticated request may write `date_last_used`, at most once a minute per session, so that the
+  idle hour runs from the last request.
 - The table only grows. Pruning rows ended long enough ago, for example nightly with `pg_cron` after 90
   days, is `docs/code_debt/ended-sessions-are-never-pruned.md`.
 - Deleting a user cascades to their sessions, so the record of a deleted account goes with it.

@@ -15,7 +15,7 @@ a password change. Why it is shaped this way is
 | `remember` | whether "remember me for 30 days" was ticked |
 | `user_agent`, `ip` | the login's `User-Agent` (cut to 512) and `client_ip()` |
 | `date_created` | the login |
-| `date_last_used` | the last refresh |
+| `date_last_used` | the last request, written at most once a minute (`TOUCH_INTERVAL`) |
 | `date_expires` | the hard deadline, fixed at login: 12 hours on, or 30 days when remembered |
 | `is_expired` | false until the session ends, however it ends |
 | `date_expired` | when it ended |
@@ -79,7 +79,19 @@ live is marked expired and refused.
 The frontend calls it when an authed request answers `401`: it refreshes once and retries, and only
 a refused refresh signs the tab out (`frontend/docs/structure.md`). It also calls it on every load
 that has no live token, which is what keeps a reload signed in and opens a new tab already signed
-in. "Active" means made an api call.
+in. "Active" means made an api call: every authenticated request moves `date_last_used`, so the idle
+hour runs from the last request, not the last refresh. It writes only when the stored value is a minute
+old or more, so a busy page costs one `UPDATE` a minute, not one per request.
+
+### When the session ends
+
+The access token's `exp` is not the end of the session. It is replaced every 15 minutes, and only when
+a request meets a 401. The session's end is its next deadline: an hour after the last request, or
+`date_expires` when remembered, whichever comes first. Every authenticated answer with a body says so in
+an `X-Session-Expires` header, an ISO timestamp, and so do login and refresh. A route that builds its own
+`Response`, like every 204 here, does not carry it, because FastAPI only merges a dependency's headers into
+a response it builds itself. The frontend keeps the latest value (`lib/sessionEnd.ts`), and the home page
+counts down to it.
 
 ### The cookie
 
