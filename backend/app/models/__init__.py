@@ -3,6 +3,7 @@
 from app.models.note import Note
 from app.models.role import Role, RoleId
 from app.models.series import Series
+from app.models.session import UserSession
 from app.models.user import User
 
-__all__ = ["Note", "Role", "RoleId", "Series", "User"]
+__all__ = ["Note", "Role", "RoleId", "Series", "User", "UserSession"]
