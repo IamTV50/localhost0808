@@ -31,7 +31,7 @@ function groupDigits(value: number): string {
 function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave, onDelete }: NoteDialogProps) {
 	const [title, setTitle] = useState(note?.title ?? '');
 	const [length, setLength] = useState(note?.content.length ?? 0);
-	const [edited, setEdited] = useState(false);
+	const [contentChanged, setContentChanged] = useState(false);
 	const [tab, setTab] = useState(note === null ? 'write' : 'preview');
 	const [preview, setPreview] = useState(note?.content ?? '');
 	const [confirmClose, setConfirmClose] = useState(false);
@@ -44,8 +44,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 	// Matches the backend, which asks for one alphanumeric character rather than merely a non-blank string.
 	const titleUnusable = !/[\p{L}\p{N}]/u.test(title);
 	const busy = saving || deleting;
-	// A new note emptied back to nothing has nothing to lose, so only an existing one remembers that it was touched.
-	const dirty = note === null ? title !== '' || length > 0 : edited;
+	const dirty = contentChanged || title !== (note?.title ?? '');
 
 	function read(): string {
 		return contentRef.current?.value ?? '';
@@ -98,10 +97,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 							maxLength={TITLE_MAX}
 							placeholder="untitled"
 							aria-label="note title"
-							onChange={(event) => {
-								setTitle(event.target.value);
-								setEdited(true);
-							}}
+							onChange={(event) => setTitle(event.target.value)}
 						/>
 
 						{note !== null && (
@@ -160,9 +156,12 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 								aria-label="note content"
 								spellCheck={false}
 								onChange={(event) => {
-									// textLength rather than value.length: reading .value would copy the whole note on every keystroke.
-									setLength(event.currentTarget.textLength);
-									setEdited(true);
+									const element = event.currentTarget;
+									const saved = note?.content ?? '';
+
+									// textLength rather than value.length: reading .value would copy the whole note on every keystroke, so it is only read when the lengths match.
+									setLength(element.textLength);
+									setContentChanged(element.textLength !== saved.length || element.value !== saved);
 								}}
 							/>
 						</TabsContent>
@@ -175,7 +174,7 @@ function NoteDialog({ open, note, saving, deleting, error, onOpenChange, onSave,
 					<div className="flex shrink-0 items-center justify-end gap-4 border-t border-line p-3">
 						{error !== null && <p className="mr-auto text-meta text-danger">{error}</p>}
 
-						<Button type="button" disabled={overLimit || titleUnusable || busy} onClick={save}>
+						<Button type="button" disabled={!dirty || overLimit || titleUnusable || busy} onClick={save}>
 							{saving
 								? <Loader2 className="animate-spinner" size={16} strokeWidth={1.5} />
 								: 'save'}

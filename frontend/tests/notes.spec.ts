@@ -193,6 +193,34 @@ test('an existing note opens on its preview and saves its edits', async ({ page,
 	await expect(cards(page)).toHaveText([/^renamed/]);
 });
 
+test('save stays off until something changes, and an edit undone turns it off again', async ({ page, api }) => {
+	const existing = note({ title: 'kept', content: 'body' });
+	api.on('get', '/api/notes', 200, listPage([summary(existing)]));
+	api.on('get', '/api/notes/{note_id}', 200, existing);
+
+	await page.goto('/notes');
+	await page.getByRole('button', { name: /^kept/ }).click();
+
+	const dialog = page.getByRole('dialog');
+	const save = dialog.getByRole('button', { name: 'save' });
+	await expect(save).toBeDisabled();
+
+	await dialog.getByLabel('note title').fill('kept!');
+	await expect(save).toBeEnabled();
+	await dialog.getByLabel('note title').fill('kept');
+	await expect(save).toBeDisabled();
+
+	await dialog.getByRole('tab', { name: 'write' }).click();
+	await dialog.getByLabel('note content').fill('bode');
+	await expect(save).toBeEnabled();
+	await dialog.getByLabel('note content').fill('body');
+	await expect(save).toBeDisabled();
+
+	await dialog.getByRole('button', { name: 'close' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('alertdialog')).toBeHidden();
+});
+
 test('a failed save stays in the dialog and says why', async ({ page, api }) => {
 	const existing = note({ title: 'kept' });
 	api.on('get', '/api/notes', 200, listPage([summary(existing)]));
