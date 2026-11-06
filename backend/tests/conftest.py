@@ -60,7 +60,8 @@ def session(rows: Rows) -> MagicMock:
 def client(session: MagicMock) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
 
-    with TestClient(app) as client:
+    # https, or the cookie jar keeps the `Secure` refresh cookie to itself.
+    with TestClient(app, base_url="https://testserver") as client:
         yield client
 
     app.dependency_overrides.clear()
@@ -87,7 +88,7 @@ def sign_in(client: TestClient) -> SignIn:
     """Sends a real token for `user` with every later request. It only verifies while the user is in `rows`."""
 
     def sign_in(user: User) -> None:
-        token, _ = auth_service.create_access_token(user)
+        token, _, _ = auth_service.issue_tokens(user)
         client.headers["Authorization"] = f"Bearer {token}"
 
     return sign_in

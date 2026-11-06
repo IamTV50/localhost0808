@@ -2,14 +2,16 @@
 
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
 
 from pwdlib import PasswordHash
 from sqlalchemy.exc import IntegrityError, OperationalError
 
+from app.config import get_settings
 from app.models import Note, Role, RoleId, Series, User
+from app.utils.token import encode
 
 Rows = dict[tuple[type, Any], Any]
 SignIn = Callable[[User], None]
@@ -31,6 +33,22 @@ def user(role: Role, username: str, **fields: Any) -> User:
         "role": role,
         "date_created": datetime.now(UTC),
     } | fields)
+
+
+def token(owner: User, typ: str, *, signed_in: timedelta = timedelta(0), expires: timedelta = timedelta(minutes=5)) -> str:
+    """A token signed like a real one, for `owner`, whose session began `signed_in` ago and which expires `expires` from now."""
+    now = datetime.now(UTC)
+    settings = get_settings()
+    claims = {
+        "sub": str(owner.id),
+        "typ": typ,
+        "jti": str(uuid.uuid4()),
+        "iat": int(now.timestamp()),
+        "exp": int((now + expires).timestamp()),
+        "auth_time": int((now - signed_in).timestamp()),
+    }
+
+    return encode(claims, settings.jwt_secret_token, settings.jwt_algorithm)
 
 
 def note(owner: User, **fields: Any) -> Note:

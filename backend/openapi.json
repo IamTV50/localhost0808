@@ -758,6 +758,20 @@
 				]
 			}
 		},
+		"/api/auth/logout": {
+			"post": {
+				"operationId": "logout_api_auth_logout_post",
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					}
+				},
+				"summary": "Logout",
+				"tags": [
+					"auth"
+				]
+			}
+		},
 		"/api/auth/me": {
 			"get": {
 				"operationId": "me_api_auth_me_get",
@@ -789,6 +803,65 @@
 					}
 				],
 				"summary": "Me",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/refresh": {
+			"post": {
+				"operationId": "refresh_api_auth_refresh_post",
+				"parameters": [
+					{
+						"in": "cookie",
+						"name": "l0808_refresh",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"title": "L0808 Refresh"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TokenResponse"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					}
+				},
+				"summary": "Refresh",
 				"tags": [
 					"auth"
 				]
