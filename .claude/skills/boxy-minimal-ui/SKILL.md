@@ -125,7 +125,9 @@ of buttons is its own row, and widening the drawer is the right answer if a thir
   so nothing reflows.
 - **Destructive:** see the palette skill. Confirmation dialogs are square and sit on the ordinary
   dialog surface — the red is carried by the button, never by a tinted panel — and the confirm
-  button carries the actual verb ("Delete project"), never "OK".
+  button carries the actual verb ("Delete project"), never "OK". That confirm button is the filled
+  `--danger` one, beside a bordered cancel: by the time the question is asked the user has already
+  chosen the loss, so the answer is the dialog's primary action, not a low-profile one.
 - **Empty:** one line of `--ink-muted` text stating what goes here, plus one action. No illustration.
 
 ## Motion
