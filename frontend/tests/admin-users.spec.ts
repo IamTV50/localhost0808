@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import type { ApiMock } from './fixtures/api';
-import { admin, guest, listPage, ROLES, stamp, user, type UserSummary } from './fixtures/data';
+import { admin, guest, listPage, ROLES, stamp, user, type UserListItem } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const USERS = '/admin/users';
 const PASSWORD = 'n3w-passw0rd!';
 
-async function visit(page: Page, api: ApiMock, me: UserSummary, others: UserSummary[]) {
+async function visit(page: Page, api: ApiMock, me: UserListItem, others: UserListItem[]) {
 	api.on('get', '/api/users', 200, listPage([me, ...others]));
 	api.on('get', '/api/roles', 200, [ROLES.admin, ROLES.guest]);
 	await page.goto(USERS);

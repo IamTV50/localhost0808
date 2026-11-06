@@ -5,6 +5,8 @@ type Schemas = components['schemas'];
 
 export type UserRead = Schemas['UserRead'];
 export type UserSummary = Schemas['UserSummary'];
+/** A row of the users list: a summary plus whether the user has a live session. */
+export type UserListItem = Schemas['UserListItem'];
 export type NoteSummary = Schemas['NoteSummary'];
 export type NoteRead = Schemas['NoteRead'];
 export type SeriesRead = Schemas['SeriesRead'];
@@ -28,15 +30,15 @@ export function stamp(minutes = 0): string {
 	return new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
 }
 
-export function user(overrides: Partial<UserSummary> = {}): UserSummary {
-	return { id: id(), username: `user${sequence}`, role: ROLES.guest, date_created: stamp(), ...overrides };
+export function user(overrides: Partial<UserListItem> = {}): UserListItem {
+	return { id: id(), username: `user${sequence}`, role: ROLES.guest, date_created: stamp(), active: false, ...overrides };
 }
 
-export function admin(overrides: Partial<UserSummary> = {}): UserSummary {
+export function admin(overrides: Partial<UserListItem> = {}): UserListItem {
 	return user({ username: 'ada', role: ROLES.admin, ...overrides });
 }
 
-export function guest(overrides: Partial<UserSummary> = {}): UserSummary {
+export function guest(overrides: Partial<UserListItem> = {}): UserListItem {
 	return user({ username: 'gus', role: ROLES.guest, ...overrides });
 }
 

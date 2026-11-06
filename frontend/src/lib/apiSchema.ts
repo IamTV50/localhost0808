@@ -277,7 +277,7 @@ export interface paths {
         head?: never;
         /**
          * Change Password
-         * @description The token is stateless, so a token issued before this call keeps working until it expires - see docs/auth.md.
+         * @description Ends every session of yours, this one included, so the next request from any of them is a 401 - see docs/auth.md.
          */
         patch: operations["change_password_api_users__user_id__password_patch"];
         trace?: never;
@@ -297,7 +297,7 @@ export interface paths {
         head?: never;
         /**
          * Reset Password
-         * @description No current password: the admin does not know it, and hands the new one over. Tokens issued before it keep working until they expire - see docs/auth.md.
+         * @description No current password: the admin does not know it, and hands the new one over. Every session of that user ends - see docs/auth.md.
          */
         patch: operations["reset_password_api_users__user_id__password_reset_patch"];
         trace?: never;
@@ -320,6 +320,47 @@ export interface paths {
          * @description Refusing the caller is also what keeps an admin alive: whoever asks is one, and nobody can demote themselves.
          */
         patch: operations["change_role_api_users__user_id__role_patch"];
+        trace?: never;
+    };
+    "/api/users/{user_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description Your own only, admins included.
+         */
+        get: operations["list_sessions_api_users__user_id__sessions_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Sessions
+         * @description Your own, or anybody's for an admin. `keep_current` only ever spares the session the request came in on.
+         */
+        delete: operations["revoke_sessions_api_users__user_id__sessions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Session */
+        delete: operations["revoke_session_api_users__user_id__sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/visitor": {
@@ -360,6 +401,11 @@ export interface components {
              * @default
              */
             password?: string;
+            /**
+             * Remember
+             * @default false
+             */
+            remember?: boolean;
             /**
              * Username
              * @default
@@ -529,6 +575,40 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** SessionRead */
+        SessionRead: {
+            /**
+             * Current
+             * @default false
+             */
+            current?: boolean;
+            /**
+             * Date Created
+             * Format: date-time
+             */
+            date_created: string;
+            /**
+             * Date Expires
+             * Format: date-time
+             */
+            date_expires: string;
+            /**
+             * Date Last Used
+             * Format: date-time
+             */
+            date_last_used: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip */
+            ip: string | null;
+            /** Remember */
+            remember: boolean;
+            /** User Agent */
+            user_agent: string | null;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -559,12 +639,33 @@ export interface components {
             ids: string[];
         };
         /**
+         * UserListItem
+         * @description A row of the users list, which alone says whether the user has a live session.
+         */
+        UserListItem: {
+            /** Active */
+            active: boolean;
+            /**
+             * Date Created
+             * Format: date-time
+             */
+            date_created: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            role: components["schemas"]["RoleRead"];
+            /** Username */
+            username: string;
+        };
+        /**
          * UserPage
          * @description One page of the list. `next_cursor` is None exactly when this page is the last.
          */
         UserPage: {
             /** Items */
-            items: components["schemas"]["UserSummary"][];
+            items: components["schemas"]["UserListItem"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -695,7 +796,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                l0808_refresh?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -705,6 +808,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -1857,6 +1969,161 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_users__user_id__sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionRead"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_sessions_api_users__user_id__sessions_delete: {
+        parameters: {
+            query?: {
+                keep_current?: boolean;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_session_api_users__user_id__sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

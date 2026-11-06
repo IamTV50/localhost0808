@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.lib.db import SessionDep
-from app.models import RoleId, User
+from app.models import RoleId, User, UserSession
 from app.services import auth as auth_service
 from app.utils.token import TokenError
 
@@ -16,15 +16,22 @@ bearer_scheme = HTTPBearer(description="Access token from POST /api/auth/login")
 BearerDep = Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]
 
 
-async def get_current_user(session: SessionDep, credentials: BearerDep) -> User:
+async def get_current_session(session: SessionDep, credentials: BearerDep) -> UserSession:
     try:
-        return await auth_service.user_from_token(session, credentials.credentials)
+        return await auth_service.session_from_token(session, credentials.credentials)
     except TokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+
+CurrentSessionDep = Annotated[UserSession, Depends(get_current_session)]
+
+
+async def get_current_user(current: CurrentSessionDep) -> User:
+    return current.user
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]

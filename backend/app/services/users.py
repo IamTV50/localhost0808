@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dto.users import UserCreate
 from app.models import RoleId, User
 from app.services import roles as role_service
+from app.services import sessions as session_service
 from app.utils import cursor as cursor_codec
 from app.utils.password import hash_password, verify_password
 
@@ -27,10 +28,10 @@ class UnknownRole(Exception):
     pass
 
 
-async def page(session: AsyncSession, limit: int, cursor: str | None) -> tuple[list[User], str | None]:
-    """One page of every user, newest first, and the cursor for the next one or None at the end."""
+async def page(session: AsyncSession, limit: int, cursor: str | None) -> tuple[list[tuple[User, bool]], str | None]:
+    """One page of every user with whether they have a live session, newest first, and the cursor for the next one or None at the end."""
     query = (
-        select(User)
+        select(User, session_service.active(session_service.now()))
         # id breaks ties so the order is total, which is what lets a single row name a position in it.
         .order_by(User.date_created.desc(), User.id.desc())
         # One more than asked for: whether another page exists is then known without a second count query.
@@ -41,13 +42,13 @@ async def page(session: AsyncSession, limit: int, cursor: str | None) -> tuple[l
         moment, identifier = cursor_codec.decode(cursor)
         query = query.where(tuple_(User.date_created, User.id) < (moment, identifier))
 
-    found = list((await session.execute(query)).scalars().all())
+    found = [(user, active) for user, active in (await session.execute(query)).all()]
     users = found[:limit]
 
     if len(found) <= limit:
         return users, None
 
-    last = users[-1]
+    last, _ = users[-1]
 
     return users, cursor_codec.encode(last.date_created, last.id)
 
@@ -117,7 +118,9 @@ async def change_password(session: AsyncSession, user: User, current_password: s
 
 
 async def reset_password(session: AsyncSession, user: User, new_password: str) -> None:
+    """Ends every session of the user, the caller's own included, in the same commit as the new hash."""
     user.password_hash = await hash_password(new_password)
+    await session_service.revoke_all(session, user.id)
     await session.commit()
 
 

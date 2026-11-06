@@ -9,6 +9,7 @@ from app.lib.db import SessionDep
 from app.routes.dependencies import CurrentUserDep
 from app.services import auth as auth_service
 from app.services import rate_limit as rate_limit_service
+from app.services import sessions as session_service
 from app.services import visitor as visitor_service
 from app.utils.token import TokenError
 
@@ -31,11 +32,12 @@ async def limit_login(request: Request) -> None:
         ) from exc
 
 
-def set_refresh_cookie(response: Response, token: str) -> None:
-    # No max_age: a session cookie, so closing the browser ends the session whatever the token's `exp`.
+def set_refresh_cookie(response: Response, issued: auth_service.Issued) -> None:
+    # No max_age unless remembered: a browser-session cookie, so closing the browser ends the session whatever the row says.
     response.set_cookie(
         auth_service.REFRESH_COOKIE,
-        token,
+        issued.refresh_token,
+        max_age=issued.cookie_max_age,
         path=REFRESH_COOKIE_PATH,
         secure=True,
         httponly=True,
@@ -46,7 +48,7 @@ def set_refresh_cookie(response: Response, token: str) -> None:
 @router.post(
     "/login", response_model=TokenResponse, responses=errors(400, 401, 429), dependencies=[Depends(limit_login)]
 )
-async def login(payload: LoginRequest, session: SessionDep, response: Response) -> TokenResponse:
+async def login(payload: LoginRequest, session: SessionDep, request: Request, response: Response) -> TokenResponse:
     if not payload.username or not payload.password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -73,10 +75,17 @@ async def login(payload: LoginRequest, session: SessionDep, response: Response) 
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token, expires_in, refresh_token = auth_service.issue_tokens(user)
-    set_refresh_cookie(response, refresh_token)
+    row = await session_service.start(
+        session,
+        user,
+        remember=payload.remember,
+        user_agent=request.headers.get("user-agent"),
+        ip=visitor_service.client_ip(request),
+    )
+    issued = auth_service.issue_tokens(row)
+    set_refresh_cookie(response, issued)
 
-    return TokenResponse(access_token=token, expires_in=expires_in)
+    return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
 
 
 @router.post("/refresh", response_model=TokenResponse, responses=errors(401))
@@ -85,20 +94,23 @@ async def refresh(session: SessionDep, response: Response, refresh_token: Refres
         if refresh_token is None:
             raise TokenError("no refresh cookie")
 
-        token, expires_in, renewed = await auth_service.refresh(session, refresh_token)
+        issued = await auth_service.refresh(session, refresh_token)
     except TokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid or expired token",
         ) from exc
 
-    set_refresh_cookie(response, renewed)
+    set_refresh_cookie(response, issued)
 
-    return TokenResponse(access_token=token, expires_in=expires_in)
+    return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(response: Response) -> None:
+async def logout(session: SessionDep, response: Response, refresh_token: RefreshCookieDep = None) -> None:
+    if refresh_token is not None:
+        await auth_service.logout(session, refresh_token)
+
     response.delete_cookie(
         auth_service.REFRESH_COOKIE,
         path=REFRESH_COOKIE_PATH,

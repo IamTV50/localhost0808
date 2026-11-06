@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ApiMock, Failure } from '../fixtures/api.ts';
-import { admin, guest, note, ROLES, series, stamp, summary, type NoteRead, type SeriesRead, type UserSummary } from '../fixtures/data.ts';
+import { admin, guest, note, ROLES, series, stamp, summary, type NoteRead, type SeriesRead, type UserListItem } from '../fixtures/data.ts';
 import { fakeToken, seedToken } from '../fixtures/session.ts';
 
 const PASSWORD = 'password1!';
@@ -9,7 +9,7 @@ const PASSWORD = 'password1!';
 export default async function initPage({ page }: { page: Page }): Promise<void> {
 	const api = await ApiMock.attach(page);
 
-	const users: UserSummary[] = [admin(), guest()];
+	const users: UserListItem[] = [admin(), guest()];
 	const notes: NoteRead[] = [
 		note({ title: 'groceries', content: '- milk\n- bread', date_last_updated: stamp(2) }),
 		note({ title: 'readme', content: '# readme\n\nsome **markdown**.', favorite: true, date_last_updated: stamp(1) }),
@@ -21,12 +21,12 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 	];
 	let clock = 10;
 	// Who the refresh cookie belongs to. The real one is httpOnly, so the mock keeps it here instead.
-	let signedIn: UserSummary | null = users[0];
+	let signedIn: UserListItem | null = users[0];
 
 	const now = () => stamp(clock++);
-	const tokenFor = (user: UserSummary) => fakeToken({ jti: user.id });
+	const tokenFor = (user: UserListItem) => fakeToken({ jti: user.id });
 
-	function caller(call: { request: { headers(): Record<string, string> } }): UserSummary | Failure<401> {
+	function caller(call: { request: { headers(): Record<string, string> } }): UserListItem | Failure<401> {
 		const token = call.request.headers().authorization?.replace('Bearer ', '') ?? '';
 		const payload = token.split('.')[1];
 		const jti = payload === undefined ? undefined : JSON.parse(Buffer.from(payload, 'base64url').toString()).jti;
@@ -34,7 +34,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		return users.find((user) => user.id === jti) ?? new Failure(401, 'invalid or expired token');
 	}
 
-	function asAdmin(call: Parameters<typeof caller>[0]): UserSummary | Failure<401 | 403> {
+	function asAdmin(call: Parameters<typeof caller>[0]): UserListItem | Failure<401 | 403> {
 		const me = caller(call);
 
 		if (me instanceof Failure || me.role.id === ROLES.admin.id) return me;
@@ -90,7 +90,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		if (users.some((one) => one.username === call.body.username)) return new Failure(409, 'username already taken');
 
 		const role = Object.values(ROLES).find((one) => one.id === call.body.role_id) ?? ROLES.guest;
-		const added = { id: crypto.randomUUID(), username: call.body.username, role, date_created: now() };
+		const added = { id: crypto.randomUUID(), username: call.body.username, role, date_created: now(), active: false };
 		users.push(added);
 
 		return { id: added.id, username: added.username, role };

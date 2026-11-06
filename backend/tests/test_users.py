@@ -12,17 +12,39 @@ from tests.data import PASSWORD, PASSWORD_HASH, SignIn, result, taken
 USERS = "/api/users"
 
 
+def ends_every_session_of(session: MagicMock, owner: User) -> bool:
+    """Whether a revoking UPDATE ran over all of `owner`'s sessions, sparing none."""
+    for call in session.execute.await_args_list:
+        statement = call.args[0]
+        text = str(statement)
+
+        if text.startswith("UPDATE sessions SET is_expired") and "date_revoked" in text:
+            return owner.id in statement.compile().params.values() and "sessions.id !=" not in text
+
+    return False
+
+
 def test_an_admin_lists_a_page_and_the_cursor_to_the_next(
     client: TestClient, session: MagicMock, sign_in: SignIn, ada: User, gus: User
 ) -> None:
     sign_in(ada)
-    session.execute.return_value = result(gus, ada)
+    session.execute.return_value = result((gus, False), (ada, True))
 
     response = client.get(USERS, params={"limit": 1})
 
     assert response.status_code == 200
-    assert [one["username"] for one in response.json()["items"]] == ["gus"]
+    assert [(one["username"], one["active"]) for one in response.json()["items"]] == [("gus", False)]
     assert response.json()["next_cursor"] == cursor.encode(gus.date_created, gus.id)
+
+
+def test_the_list_says_who_has_a_live_session(client: TestClient, session: MagicMock, sign_in: SignIn, ada: User, gus: User) -> None:
+    sign_in(ada)
+    session.execute.return_value = result((gus, False), (ada, True))
+
+    response = client.get(USERS)
+
+    assert {one["username"]: one["active"] for one in response.json()["items"]} == {"gus": False, "ada": True}
+    assert "EXISTS (SELECT sessions.id" in str(session.execute.await_args.args[0])
 
 
 def test_a_cursor_that_does_not_decode_is_a_400(client: TestClient, sign_in: SignIn, ada: User) -> None:
@@ -247,6 +269,7 @@ def test_changing_your_password_takes_the_current_one(client: TestClient, sessio
     assert response.status_code == 204
     assert gus.password_hash != PASSWORD_HASH
     session.commit.assert_awaited_once()
+    assert ends_every_session_of(session, gus)
 
 
 def test_a_wrong_current_password_is_a_400(client: TestClient, session: MagicMock, sign_in: SignIn, gus: User) -> None:
@@ -280,6 +303,7 @@ def test_an_admin_resets_a_password(client: TestClient, session: MagicMock, sign
     assert response.status_code == 204
     assert gus.password_hash != PASSWORD_HASH
     session.commit.assert_awaited_once()
+    assert ends_every_session_of(session, gus)
 
 
 def test_resetting_a_missing_user_is_a_404(client: TestClient, sign_in: SignIn, ada: User) -> None:
