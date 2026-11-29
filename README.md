@@ -79,18 +79,21 @@ to the api container, with a cloudflare tunnel in front.
 The build override builds both images locally. Without it, compose pulls them from ghcr, which needs
 access to this repo's packages. Leave `TUNNEL_TOKEN` empty locally; add it and drop the service names to
 run the tunnel too. See
-[`docs/deployment.md`](docs/deployment.md) for the deployed shape and everything still owed.
+[`docs/deployment.md`](docs/deployment.md) for the deployed shape and everything still owed. Deploying it
+somewhere new starts at [from zero](docs/deployment.md#from-zero).
 
 ## The docs
 
 | doc | what it is |
 | --- | --- |
 | [`CLAUDE.md`](CLAUDE.md) | the conventions all of this is held to |
+| [`frontend/README.md`](frontend/README.md) | running, testing and building the frontend |
 | [`frontend/docs/structure.md`](frontend/docs/structure.md) | where a frontend file goes — read before adding one |
+| [`backend/README.md`](backend/README.md) | running and testing the backend |
 | [`backend/docs/structure.md`](backend/docs/structure.md) | the backend's layers, its api surface, its database |
-| [`backend/docs/auth.md`](backend/docs/auth.md) | how the JWT works, and what it deliberately does not do |
+| [`backend/docs/auth.md`](backend/docs/auth.md) | how sessions, tokens and the login limits work |
 | [`backend/docs/migrations.md`](backend/docs/migrations.md) | how to add a migration |
-| [`docs/deployment.md`](docs/deployment.md) | the deployed shape, and the debt against it |
+| [`docs/deployment.md`](docs/deployment.md) | the deployed shape, the path to it from zero, and the debt against it |
 | [`docs/adr/`](docs/adr/) | one file per decision that needed its reasoning kept |
 | [`docs/code_debt/`](docs/code_debt/) | one file per shortcut taken on purpose, and what paying it off means |
 
