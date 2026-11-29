@@ -4,7 +4,8 @@ The site is live at `https://localhost0808.com`: a single VPS behind a Cloudflar
 GitHub Actions, Postgres on Neon. A merge to `production` builds, smoke-tests and ships with no person in the
 loop. Changing the environment is the one deliberate exception, and it takes an ssh session.
 
-This file covers how the deployment is built and why, and every command that set the box up. The box's
+This file covers how the deployment is built and why, and every command that set the box up. A new
+deployment starts at [From zero](#from-zero). The box's
 address and its deploy user are not in this repo. They live in the `VPS_HOST` and `VPS_USER` repo secrets.
 Where a command below needs them, it says `<deploy-user>@<vps-ip>`, and `<github-user>` is the account that owns
 the repo.
@@ -25,6 +26,7 @@ the repo.
 - [Rolling back](#rolling-back)
 - [Day-to-day on the box](#day-to-day-on-the-box)
 - [Rebuilding the box](#rebuilding-the-box)
+- [From zero](#from-zero)
 - [Initial VPS setup](#initial-vps-setup)
   - [The login rate limit rule](#the-login-rate-limit-rule)
   - [Another machine](#another-machine)
@@ -94,17 +96,13 @@ when something needs looking at on the server. The backend publishes nothing at 
 through caddy.
 
 The domain was bought at Porkbun. Its nameservers are delegated to a Cloudflare zone on the Free plan, which
-a token-mode tunnel needs. Porkbun's parking records were deleted. The `MX` and `v=spf1` records stay, for
-Porkbun's email forwarding. Cloudflare's CNAME flattening lets them sit beside the tunnel's apex CNAME.
+a token-mode tunnel needs. The `MX` and `v=spf1` records stay, for Porkbun's email forwarding. Cloudflare's
+CNAME flattening lets them sit beside the tunnel's apex CNAME. The steps for the zone and the tunnel are in
+[From zero](#from-zero).
 
 The tunnel is in token mode, so its ingress config lives in the Zero Trust dashboard and no tunnel config file
-lives in this repo. It has one published application:
-
-| field | value |
-| --- | --- |
-| hostname | `localhost0808.com`, the apex |
-| type | `HTTP` |
-| URL | `frontend:80` |
+lives in this repo. Its one published application sends the apex, `localhost0808.com`, to `frontend:80` over
+`HTTP`.
 
 `frontend:80` is the compose service name, resolved by docker's DNS from inside the cloudflared container.
 It is not the VPS's address. That would send the request out of the box and back at a port bound to
@@ -372,7 +370,7 @@ fails as a confusing 403.
 Moving to another provider, upgrading to a bigger box, or recovering from a factory reset all mean
 rebuilding the server. Almost nothing about it is specific to the server. The domain, the Cloudflare zone
 and its rate limit rule, the tunnel and its route, the registry, the images, the database and the ghcr PAT all live elsewhere and come
-back unchanged. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
+back unchanged. They are steps 1 to 5 of [From zero](#from-zero), and a rebuild skips them. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
 `TUNNEL_TOKEN` into the new box's `.env`, and the old connector drops off as the new one registers. Nothing
 in DNS changes, so there is no propagation to wait for.
 
@@ -380,15 +378,89 @@ What has to be redone is the [initial VPS setup](#initial-vps-setup), from the t
 something on GitHub: step 7 adds a deploy key to the repo, and step 10 replaces the runner's secrets. Remove
 the old box's key from GitHub once the new one pulls.
 
+## From zero
+
+One path, in order, from "the accounts exist" to "the site answers". The accounts are Neon, GitHub, Porkbun,
+Cloudflare and netcup, and making them is not covered. Where another section already has the steps, this one
+links it. Steps 1 to 5 are one-time and live off the box. A rebuild starts at step 6.
+
+**1. Neon.**
+
+1. Create a project on **Postgres 18**, in an EU region near the VPS. The templates' example host is AWS
+   `eu-central-1`.
+2. The project starts with one root branch. Name it `production` if it is not already.
+3. Under **Branches -> New branch**, make two children of `production`: `main` and `claudes-playground`.
+4. For each branch, copy the connection string from **Connect** with connection pooling on. The host has
+   `-pooler` in it. Paste it verbatim, `?sslmode=require` included.
+
+| branch | where its string goes |
+| --- | --- |
+| `production` | `DATABASE_URL` in the root `.env`, on the VPS and nowhere else |
+| `main` | `DATABASE_URL` in `backend/.env`, on a dev machine |
+| `claudes-playground` | `DATABASE_URL_FOR_CLAUDE` in `backend/.env`, for agents |
+
+The pooled string is the one the backend is built for. `backend/app/lib/db/session.py` turns off psycopg's
+prepared statements, because the pooler is PgBouncer in transaction mode and cannot carry them.
+
+All three branches start empty. `production` migrates when the backend container first starts in step 6,
+`main` migrates with `uv run alembic upgrade head` from the README's setup, and `claudes-playground` takes
+`production`'s schema whenever it is reset to its parent.
+
+**2. GitHub.** `main` is where pull requests land, and `production` is where a merge deploys.
+
+1. Create `production` from `main`: `git push origin main:production`. That runs `build-and-publish.yml`,
+   which pushes both images to ghcr and creates the two packages, `localhost0808-backend` and
+   `localhost0808-frontend`. `deploy-to-vps.yml` runs after it and goes red, because there is no box and no
+   secret yet. Nothing needs cleaning up.
+2. The packages are created private, like the repo, and linked to it. They are listed under the repo's
+   *Packages*. Leave them private. The box logs in to pull.
+3. Make the PAT the box pulls with: *Settings -> Developer settings -> Personal access tokens -> Tokens
+   (classic)*, scope `read:packages` only, no expiry. It goes into step 7 of the VPS setup. Why it is classic
+   is in [Day-to-day on the box](#day-to-day-on-the-box).
+4. The four secrets in [What the runner needs](#what-the-runner-needs) come from the box, so they are set in
+   step 10 of the VPS setup, not here.
+
+**3. Domain and Cloudflare zone.** Why it is set up this way is in [How traffic arrives](#how-traffic-arrives).
+
+1. In Cloudflare, add `localhost0808.com` as a domain, on the **Free** plan. It scans and imports the records
+   Porkbun already serves.
+2. Delete Porkbun's parking records from the import. Keep the `MX` records and the `TXT` record that starts
+   `v=spf1`.
+3. At Porkbun, replace the domain's *Authoritative Nameservers* with the two Cloudflare gives. The zone stays
+   pending until Cloudflare sees them.
+4. **SSL/TLS -> Overview**: **Full**, never Flexible. **SSL/TLS -> Edge Certificates**: **Always Use HTTPS**
+   on.
+
+**4. Tunnel.**
+
+1. In Zero Trust, **Networks -> Tunnels -> Create a tunnel**, type **Cloudflared**, and name it.
+2. The install screen shows a command with `--token eyJ...`. Do not run it. The token is a secret, it goes
+   into `TUNNEL_TOKEN` at step 9 of the VPS setup, and the tunnel's page shows it again later.
+3. Add the one published application. Older dashboards call it a public hostname.
+
+| field | value |
+| --- | --- |
+| hostname | `localhost0808.com`, the apex |
+| type | `HTTP` |
+| URL | `frontend:80` |
+
+Saving it creates the apex CNAME to the tunnel, so no DNS record is added by hand. The tunnel shows as down
+until step 9 of the VPS setup.
+
+**5. The login rate limit rule.** [The login rate limit rule](#the-login-rate-limit-rule), on the same zone.
+Its check needs the site up, so run that part after step 6.
+
+**6. The VPS.** [Initial VPS setup](#initial-vps-setup), from the top.
+
+**7. Check it.** [Checking it worked](#checking-it-worked). The path is done when `https://localhost0808.com`
+loads and a login goes through.
+
 ## Initial VPS setup
 
 Every command run on the box, in order, from the first root login to the site answering through the tunnel.
-It assumes the domain, the Cloudflare zone and the tunnel already exist. They are one-time, they live off the
-box, and a rebuild does not touch them. Starting from no domain means doing those first, as described in
-[How traffic arrives](#how-traffic-arrives): a Cloudflare zone on the Free plan, Porkbun's nameservers pointed
-at it, and the tunnel's one published application. Then add
-[the login rate limit rule](#the-login-rate-limit-rule) to the zone. Two steps differ from what the first
-setup ran, and say so.
+It is step 6 of [From zero](#from-zero) and assumes steps 1 to 5 are done: the Neon branch, the images and
+the PAT, the zone, the tunnel and its rate limit rule. Those are one-time, they live off the box, and a
+rebuild does not touch them. Two steps differ from what the first setup ran, and say so.
 
 **1. An ssh key, on your machine, first.** netcup authenticates the first root login with a password, so
 there is no key to log in with until you make one. Check before assuming one exists. Skipping that check
