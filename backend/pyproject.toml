@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiobotocore>=3.10.0",
     "alembic>=1.19.1",
     "fastapi[standard]>=0.141.1",
     "limits>=5.8.0",
