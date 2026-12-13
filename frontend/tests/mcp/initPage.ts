@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ApiMock, Failure } from '../fixtures/api.ts';
-import { admin, guest, note, ROLES, series, session, share, shareConfig, stamp, summary, type NoteRead, type SeriesRead, type SessionRead, type ShareRead, type UserListItem } from '../fixtures/data.ts';
+import { admin, guest, note, ROLES, series, session, share, shareConfig, sharePreview, stamp, summary, type NoteRead, type SeriesRead, type SessionRead, type ShareRead, type UserListItem } from '../fixtures/data.ts';
 import { fakeToken, seedToken } from '../fixtures/session.ts';
 
 const PASSWORD = 'password1!';
@@ -412,7 +412,7 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		if (me instanceof Failure) return me;
 		if (found === undefined) return new Failure(404, 'share not found');
 
-		return { url: PICTURE, mime_type: found.mime_type, previewable: found.mime_type !== null };
+		return sharePreview(found, { url: PICTURE });
 	});
 	api.on('delete', '/api/shares/{share_id}', 204, (call) => {
 		const me = caller(call);

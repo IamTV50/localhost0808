@@ -310,6 +310,7 @@ class TestUploading:
         assert ada.id in session.execute.await_args.args[0].compile().params.values()
 
     def test_completing_starts_the_clock(self, client: TestClient, row: FileShare, storage: FakeStorage) -> None:
+        row.is_public = True
         row.created_at, row.expiry_hours = datetime.now(UTC) - timedelta(hours=2), 48
         row.mime_type = "image/png"
         storage.uploads[row.r2_key] = {1: PNG[:PART], 2: b"tail"}
@@ -360,13 +361,16 @@ class TestListing:
     ) -> None:
         sign_in(ada)
         one = share(ada, original_filename="My Cat.PNG", is_public=False)
-        session.execute.return_value = result(one)
+        two = share(ada)
+        session.execute.return_value = result(one, two)
 
         response = client.get(SHARES)
 
         assert response.status_code == 200
+        # A private one links to the page behind the login, and does not give its public id away.
         assert [(row["filename"], row["url"], row["is_public"]) for row in response.json()] == [
-            ("My Cat.PNG", f"/f/{one.public_id}.png", False)
+            ("My Cat.PNG", f"/f-private/{one.id}", False),
+            ("cat.png", f"/f/{two.public_id}.png", True),
         ]
         statement = str(session.execute.await_args.args[0])
         assert "expires_at > " in statement

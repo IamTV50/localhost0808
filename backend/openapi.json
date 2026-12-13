@@ -613,6 +613,15 @@
 			},
 			"SharePreview": {
 				"properties": {
+					"expires_at": {
+						"format": "date-time",
+						"title": "Expires At",
+						"type": "string"
+					},
+					"filename": {
+						"title": "Filename",
+						"type": "string"
+					},
 					"mime_type": {
 						"anyOf": [
 							{
@@ -628,6 +637,10 @@
 						"title": "Previewable",
 						"type": "boolean"
 					},
+					"size_bytes": {
+						"title": "Size Bytes",
+						"type": "integer"
+					},
 					"url": {
 						"title": "Url",
 						"type": "string"
@@ -635,8 +648,11 @@
 				},
 				"required": [
 					"url",
+					"filename",
+					"size_bytes",
 					"mime_type",
-					"previewable"
+					"previewable",
+					"expires_at"
 				],
 				"title": "SharePreview",
 				"type": "object"

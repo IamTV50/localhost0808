@@ -19,7 +19,7 @@ function accept(api: ApiMock): string {
 
 	api.on('post', '/api/shares', 201, { id: share, part_size: 8, part_count: 3 });
 	api.on('put', '/api/shares/{share_id}/parts/{number}', 204);
-	api.on('post', '/api/shares/{share_id}/complete', 200, { url: '/f/abc123.mp4', expires_at: '2026-01-02T12:00:00Z' });
+	api.on('post', '/api/shares/{share_id}/complete', 200, { url: `/f-private/${share}`, expires_at: '2026-01-02T12:00:00Z' });
 	api.on('delete', '/api/shares/{share_id}', 204);
 
 	return share;
@@ -70,7 +70,7 @@ test('sends the file in parts, in order, and shows its link', async ({ page, api
 	await uploadButton(page).click();
 
 	const link = page.getByRole('textbox', { name: 'link' });
-	await expect(link).toHaveValue(/^http:\/\/localhost:\d+\/f\/abc123\.mp4$/);
+	await expect(link).toHaveValue(new URL(`/f-private/${share}`, page.url()).href);
 	await expect(page.getByText('expires 02-01-2026 12:00.')).toContainText('it is private');
 
 	expect(api.calls('post', '/api/shares').map((call) => call.body)).toEqual([
@@ -97,7 +97,7 @@ test('public and a custom expiry are sent as chosen', async ({ page, api }) => {
 	accept(api);
 	await visit(page, api);
 
-	await expect(page.getByText('off: the link returns 404 for everyone.')).toBeVisible();
+	await expect(page.getByText('off: the link only opens for you, signed in.')).toBeVisible();
 	await page.getByRole('switch', { name: 'public link' }).click();
 	await expect(page.getByText('on: anyone with the link gets the file')).toBeVisible();
 

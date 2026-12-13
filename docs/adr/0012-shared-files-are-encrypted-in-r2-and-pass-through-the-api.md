@@ -51,6 +51,8 @@ malformed still refuses to start, because that is a typo and not an absence.
   download holds one R2 connection for as long as its reader takes.
 - Expiry is checked on every read, and cleanup only frees space. It runs when the feature is used and once a
   day, because a frequent timer would keep Neon awake. R2's own lifecycle rules catch whatever it misses.
+- A private link is a page of the frontend, `/f-private/<id>`, and not a raw url. Serving the file itself to its
+  owner would need a cookie on that path, and the refresh cookie is kept to `/api/auth` on purpose (ADR-0011).
 - `owner_id` is `ON DELETE SET NULL`, where every other table here cascades. The row is the only record that an
   object exists, so it has to outlive its owner until cleanup has deleted the object.
 - The mocked tests (ADR-0010) run none of the locking. It was checked by hand against a throwaway Postgres and

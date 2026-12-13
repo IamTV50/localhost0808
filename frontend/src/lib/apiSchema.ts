@@ -796,10 +796,19 @@ export interface components {
         };
         /** SharePreview */
         SharePreview: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string;
             /** Mime Type */
             mime_type: string | null;
             /** Previewable */
             previewable: boolean;
+            /** Size Bytes */
+            size_bytes: number;
             /** Url */
             url: string;
         };

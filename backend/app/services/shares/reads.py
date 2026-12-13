@@ -43,7 +43,10 @@ def is_live(share: FileShare, at: datetime) -> bool:
 
 
 def path_of(share: FileShare) -> str:
-    """A path and not a url: nothing here knows the host it is served from. The extension is only for fetchers that guess the type by it."""
+    """A path and not a url: nothing here knows the host it is served from. A private one is a page of the frontend, because opening a link sends no bearer and only a page can. The extension is only for fetchers that guess the type by it."""
+    if not share.is_public:
+        return f"/f-private/{share.id}"
+
     extension = EXTENSIONS.get(share.mime_type or "") or filename.extension(share.original_filename)
 
     return f"/f/{share.public_id}" + (f".{extension}" if extension else "")

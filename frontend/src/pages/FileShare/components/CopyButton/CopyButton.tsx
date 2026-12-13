@@ -2,7 +2,7 @@ import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { fullLink } from '../../format';
+import { fullLink } from '@/lib/format';
 import type { CopyButtonProps } from '../../types';
 
 function CopyButton({ path, label }: CopyButtonProps) {

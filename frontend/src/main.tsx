@@ -15,6 +15,7 @@ import MoviesSeriesTracker from './pages/MoviesSeriesTracker/MoviesSeriesTracker
 import Series from './pages/MoviesSeriesTracker/Series/Series.tsx'
 import NotFound from './pages/NotFound/NotFound.tsx'
 import Notes from './pages/Notes/Notes.tsx'
+import PrivateFile from './pages/PrivateFile/PrivateFile.tsx'
 import User from './pages/User/User.tsx'
 import AdminUsers from './pages/Admin/Users/Users.tsx'
 
@@ -41,6 +42,9 @@ createRoot(document.getElementById('root')!).render(
 							<Route path="upload" element={<Upload />} />
 							<Route path="links" element={<Links />} />
 						</Route>
+
+						<Route path="/f-private" element={<Navigate to="/file-share/links" replace />} />
+						<Route path="/f-private/:shareId" element={<PrivateFile />} />
 
 						{/* Neither parent is a page: /user needs an id to mean anything, and /admin is only the group the nav draws. */}
 						<Route path="/user" element={<Navigate to="/home" replace />} />

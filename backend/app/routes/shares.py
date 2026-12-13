@@ -158,8 +158,11 @@ async def preview_share(share_id: uuid.UUID, current_user: CurrentUserDep, sessi
 
     return SharePreview(
         url=f"/api/shares/{share.id}/content?token={reads.preview_token(share)}",
+        filename=share.original_filename,
+        size_bytes=share.size_bytes,
         mime_type=share.mime_type,
         previewable=reads.is_inline(share),
+        expires_at=share.expires_at,
     )
 
 

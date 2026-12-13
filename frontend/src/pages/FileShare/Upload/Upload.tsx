@@ -9,11 +9,11 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { api, unwrap } from '@/lib/api';
+import { formatBytes, fullLink } from '@/lib/format';
 import { cn, formatStamp } from '@/lib/utils';
 import CopyButton from '../components/CopyButton/CopyButton';
 import Unavailable from '../components/Unavailable/Unavailable';
 import { message, useShareConfig } from '../config';
-import { formatBytes, fullLink } from '../format';
 import type { ShareUsage } from '../types';
 import { send } from './send';
 import type { Uploaded } from './types';
@@ -194,7 +194,7 @@ function Upload() {
 								<p className="text-meta text-ink-muted" id="public-link-help">
 									{isPublic
 										? 'on: anyone with the link gets the file, until it expires.'
-										: 'off: the link returns 404 for everyone. only you can preview it, in my links.'}
+										: 'off: the link only opens for you, signed in.'}
 								</p>
 							</div>
 						</div>
@@ -237,7 +237,7 @@ function Upload() {
 
 						<p className="text-meta text-ink-muted">
 							expires {formatStamp(uploaded.expiresAt)}.
-							{!uploaded.isPublic && ' it is private, so the link returns 404 for everyone.'}
+							{!uploaded.isPublic && ' it is private, so the link only opens for you, signed in.'}
 						</p>
 
 						<div className="mt-3 flex gap-3">

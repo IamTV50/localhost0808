@@ -57,5 +57,8 @@ class ShareUsage(BaseModel):
 
 class SharePreview(BaseModel):
     url: str
+    filename: str
+    size_bytes: int
     mime_type: str | None
     previewable: bool
+    expires_at: datetime

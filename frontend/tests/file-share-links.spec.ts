@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
 import { type ApiMock, deferred } from './fixtures/api';
-import { share, shareConfig, type ShareRead } from './fixtures/data';
+import { share, shareConfig, sharePreview, type ShareRead } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 
 const LINKS = '/file-share/links';
-const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const BROKEN = 'data:image/png;base64,AAAA';
 
 async function visit(page: Page, api: ApiMock, shares: ShareRead[]) {
@@ -141,12 +140,13 @@ test.describe('delete', () => {
 
 test.describe('preview', () => {
 	test('spins until the image is in, and asks for a fresh url per opening', async ({ page, api }) => {
-		await visit(page, api, [share({ filename: 'cat.png', is_public: true, url: '/f/cat1.png' })]);
+		const cat = share({ filename: 'cat.png', is_public: true, url: '/f/cat1.png' });
+		await visit(page, api, [cat]);
 		const held = deferred();
 		api.on('post', '/api/shares/{share_id}/preview', 200, async () => {
 			await held.promise;
 
-			return { url: PIXEL, mime_type: 'image/png', previewable: true };
+			return sharePreview(cat);
 		});
 
 		const dialog = await preview(page, 'cat.png');
@@ -163,10 +163,11 @@ test.describe('preview', () => {
 	});
 
 	test('closing takes the source away from what was playing', async ({ page, api }) => {
-		await visit(page, api, [share({ filename: 'clip.mp4', mime_type: 'video/mp4' })]);
+		const clip = share({ filename: 'clip.mp4', mime_type: 'video/mp4' });
+		await visit(page, api, [clip]);
 		// Never answers, so the video is still loading when the dialog closes.
 		await page.route('**/api/shares/*/content*', () => {});
-		api.on('post', '/api/shares/{share_id}/preview', 200, ({ params }) => ({ url: `/api/shares/${params.share_id}/content?token=t`, mime_type: 'video/mp4', previewable: true }));
+		api.on('post', '/api/shares/{share_id}/preview', 200, sharePreview(clip, { url: `/api/shares/${clip.id}/content?token=t` }));
 
 		const dialog = await preview(page, 'clip.mp4');
 		await expect(dialog.locator('video')).toHaveAttribute('src', /\/content\?token=t$/);
@@ -178,15 +179,19 @@ test.describe('preview', () => {
 	});
 
 	test('a type with no preview offers a download', async ({ page, api }) => {
-		await visit(page, api, [share({ filename: 'notes.zip', mime_type: null })]);
-		api.on('post', '/api/shares/{share_id}/preview', 200, { url: '/api/shares/x/content?token=t', mime_type: null, previewable: false });
+		const notes = share({ filename: 'notes.zip', mime_type: null });
+		await visit(page, api, [notes]);
+		api.on('post', '/api/shares/{share_id}/preview', 200, sharePreview(notes, { url: 'data:application/octet-stream,hello' }));
 
 		const dialog = await preview(page, 'notes.zip');
 
 		await expect(dialog.getByText('no preview for this file type.')).toBeVisible();
-		await expect(dialog.getByRole('link', { name: 'download' })).toHaveAttribute('download', 'notes.zip');
-		// Private, so its own link would only be a 404.
-		await expect(dialog.getByRole('link', { name: 'open in new tab' })).toHaveCount(0);
+		await expect(dialog.getByRole('link', { name: 'open in new tab' })).toHaveAttribute('href', `/f-private/${notes.id}`);
+
+		const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'download' }).click()]);
+		expect(download.suggestedFilename()).toBe('notes.zip');
+		// The url only lasts minutes, so the click asks for its own.
+		expect(api.calls('post', '/api/shares/{share_id}/preview')).toHaveLength(2);
 	});
 
 	test('a link that died since says so and reloads the list', async ({ page, api }) => {
@@ -203,8 +208,9 @@ test.describe('preview', () => {
 	});
 
 	test('a file the browser cannot show is told apart from a dead link', async ({ page, api }) => {
-		await visit(page, api, [share({ filename: 'cat.png' })]);
-		api.on('post', '/api/shares/{share_id}/preview', 200, { url: BROKEN, mime_type: 'image/png', previewable: true });
+		const cat = share({ filename: 'cat.png' });
+		await visit(page, api, [cat]);
+		api.on('post', '/api/shares/{share_id}/preview', 200, sharePreview(cat, { url: BROKEN }));
 
 		const dialog = await preview(page, 'cat.png');
 

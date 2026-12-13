@@ -1,8 +1,8 @@
 # File sharing
 
 One file in, one temporary link out. A signed-in user uploads up to 500 MiB, picks how long it lasts and
-whether the link is public, and gets `/f/<public id>.<ext>`, which answers with the raw file: no page, no
-login. The bytes sit encrypted in a private Cloudflare R2 bucket and always pass through this api. Why it is
+whether the link is public. A public link is `/f/<public id>.<ext>`, which answers with the raw file: no page,
+no login. A private one is `/f-private/<share id>`, a page that opens for the owner alone. The bytes sit encrypted in a private Cloudflare R2 bucket and always pass through this api. Why it is
 built this way is
 [ADR 12](../../docs/adr/0012-shared-files-are-encrypted-in-r2-and-pass-through-the-api.md).
 
@@ -70,6 +70,11 @@ A slow 500 MiB download would otherwise hold a pooled connection, and keep Neon 
 Both need the share to be `ready`, not expired, and its owner to exist. Everything else is one identical 404, so
 nobody can tell a private link from one that never was. The extension is ignored; it is there for fetchers that
 guess the type by it.
+
+**`/f-private/{share_id}` is a page of the frontend, not a route here.** Opening a link sends no bearer token, so
+this api could not tell who is asking. The page sits behind the same login guard as the others, asks for a
+preview as any signed-in request does, and shows its own 404 when the api has nothing for this user. That check
+is the endpoint's: `/preview` answers only the owner. On `/f/`, a private file is the same 404 as any other.
 
 `<img>` and `<video>` cannot send a bearer, so the owner's preview goes through a signed url.
 `POST /api/shares/{share_id}/preview` gives one that can start a request for five minutes. Its token is in

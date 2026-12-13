@@ -1,7 +1,4 @@
-import type { components } from '@/lib/apiSchema';
 import type { Share } from '../types';
-
-export type SharePreview = components['schemas']['SharePreview'];
 
 export type PreviewDialogProps = {
 	share: Share;
