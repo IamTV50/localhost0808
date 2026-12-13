@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 import { ApiMock, Failure } from '../fixtures/api.ts';
-import { admin, guest, note, ROLES, series, session, stamp, summary, type NoteRead, type SeriesRead, type SessionRead, type UserListItem } from '../fixtures/data.ts';
+import { admin, guest, note, ROLES, series, session, share, shareConfig, stamp, summary, type NoteRead, type SeriesRead, type SessionRead, type ShareRead, type UserListItem } from '../fixtures/data.ts';
 import { fakeToken, seedToken } from '../fixtures/session.ts';
 
 const PASSWORD = 'password1!';
+const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="gray"/></svg>')}`;
+const STORAGE_BYTES = 8 * 1024 ** 3;
 
 /** The Playwright MCP's `--init-page`: every tab it opens gets this in-memory api, so an agent can click through the app with no backend and no database. Starts signed in as the admin `ada`; `gus` is a guest, and both log in with `password1!`. */
 export default async function initPage({ page }: { page: Page }): Promise<void> {
@@ -21,6 +23,13 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		series({ title: 'severance', season: 2, episode: 1, date_last_updated: stamp(2) }),
 		series({ title: 'dark', season: 3, episode: 8, completed: true, date_last_updated: stamp(1) }),
 	];
+	const shares: ShareRead[] = [
+		share({ filename: 'a-picture-with-a-rather-long-name.png', is_public: true, size_bytes: 3_400_000 }),
+		share({ filename: 'backup.zip', mime_type: null, size_bytes: 48_000_000 }),
+	];
+	// Started and not completed yet. Set `available` to false here to see both pages without storage.
+	const uploads = new Map<string, ShareRead>();
+	const limits = shareConfig({ part_size_bytes: 1024 ** 2 });
 	let clock = 10;
 
 	const now = () => stamp(clock++);
@@ -334,6 +343,84 @@ export default async function initPage({ page }: { page: Page }): Promise<void> 
 		if (index === -1) return new Failure(404, 'series not found');
 
 		tracked.splice(index, 1);
+
+		return undefined;
+	});
+
+	api.on('get', '/api/shares/config', 200, (call) => {
+		const me = caller(call);
+
+		return me instanceof Failure ? me : limits;
+	});
+	api.on('get', '/api/shares/usage', 200, (call) => {
+		const me = caller(call);
+
+		if (me instanceof Failure) return me;
+
+		return { used_bytes: [...shares, ...uploads.values()].reduce((sum, one) => sum + one.size_bytes, 0), max_bytes: STORAGE_BYTES };
+	});
+	api.on('get', '/api/shares', 200, (call) => {
+		const me = caller(call);
+
+		return me instanceof Failure ? me : shares.toReversed();
+	});
+	api.on('post', '/api/shares', 201, (call) => {
+		const me = caller(call);
+
+		if (me instanceof Failure) return me;
+
+		const { filename, size_bytes, expiry_hours = limits.expiry_default_hours, is_public = false } = call.body;
+		const added = share({
+			filename,
+			size_bytes,
+			is_public,
+			mime_type: /\.(png|jpe?g|gif|webp)$/i.test(filename) ? 'image/png' : null,
+			created_at: new Date().toISOString(),
+			expires_at: new Date(Date.now() + expiry_hours * 3_600_000).toISOString(),
+		});
+		uploads.set(added.id, added);
+
+		return { id: added.id, part_size: limits.part_size_bytes, part_count: Math.ceil(size_bytes / limits.part_size_bytes) };
+	});
+	api.on('put', '/api/shares/{share_id}/parts/{number}', 204, async (call) => {
+		const me = caller(call);
+
+		if (me instanceof Failure) return me;
+		if (!uploads.has(call.params.share_id)) return new Failure(404, 'share not found');
+
+		// Slow enough to see the bar move and to press cancel.
+		await new Promise((resolve) => setTimeout(resolve, 300));
+
+		return undefined;
+	});
+	api.on('post', '/api/shares/{share_id}/complete', 200, (call) => {
+		const me = caller(call);
+		const found = uploads.get(call.params.share_id);
+
+		if (me instanceof Failure) return me;
+		if (found === undefined) return new Failure(404, 'share not found');
+
+		uploads.delete(found.id);
+		shares.push(found);
+
+		return { url: found.url, expires_at: found.expires_at };
+	});
+	api.on('post', '/api/shares/{share_id}/preview', 200, (call) => {
+		const me = caller(call);
+		const found = shares.find((one) => one.id === call.params.share_id);
+
+		if (me instanceof Failure) return me;
+		if (found === undefined) return new Failure(404, 'share not found');
+
+		return { url: PICTURE, mime_type: found.mime_type, previewable: found.mime_type !== null };
+	});
+	api.on('delete', '/api/shares/{share_id}', 204, (call) => {
+		const me = caller(call);
+		const index = shares.findIndex((one) => one.id === call.params.share_id);
+
+		if (me instanceof Failure) return me;
+		if (!uploads.delete(call.params.share_id) && index === -1) return new Failure(404, 'share not found');
+		if (index !== -1) shares.splice(index, 1);
 
 		return undefined;
 	});

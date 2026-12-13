@@ -5,5 +5,11 @@ export const NAV_ITEMS: NavEntry[] = [
 	{ to: '/home', label: 'home' },
 	{ label: 'admin', admin: true, open: true, children: [{ to: '/admin/users', label: 'users' }] },
 	{ to: '/notes', label: 'notes' },
+	{
+		label: 'file share',
+		children: [
+			{ to: '/file-share/links', label: 'my links' },
+		],
+	},
 	{ label: 'movies/series tracker', children: [{ to: '/movies-series-tracker/series', label: 'series' }] },
 ];
