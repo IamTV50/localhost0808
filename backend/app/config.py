@@ -1,9 +1,19 @@
 """Every environment variable the backend reads. Nothing else calls `os.environ`."""
 
 from functools import lru_cache
+from typing import Annotated, Literal
 
-from pydantic import Field, PostgresDsn
+from pydantic import Base64Bytes, BeforeValidator, Field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _blank_is_missing(value: object) -> object:
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+BlankIsMissing = BeforeValidator(_blank_is_missing)
+
+SHARING_KEYS = ("r2_account_id", "r2_access_key_id", "r2_secret_access_key", "r2_bucket", "share_master_key")
 
 
 class Settings(BaseSettings):
@@ -11,6 +21,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # A rejected secret would otherwise be echoed into the logs.
+        hide_input_in_errors=True,
     )
 
     database_url: PostgresDsn
@@ -18,6 +30,22 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     # Whether Cloudflare's edge fronts this deployment, and so whether CF-Connecting-IP can be believed.
     behind_cloudflare: bool = False
+    # Picks this deployment's share of the one R2 free tier; a missing value falls back to the smaller cap.
+    app_env: Literal["production", "development"] = "development"
+    # File sharing needs all five and is off without them - see docs/shares.md. A master key that is set but malformed still refuses to start.
+    r2_account_id: Annotated[str | None, BlankIsMissing] = None
+    r2_access_key_id: Annotated[str | None, BlankIsMissing] = None
+    r2_secret_access_key: Annotated[str | None, BlankIsMissing] = None
+    r2_bucket: Annotated[str | None, BlankIsMissing] = None
+    share_master_key: Annotated[Annotated[Base64Bytes, Field(min_length=32, max_length=32)] | None, BlankIsMissing] = None
+
+    @property
+    def missing_sharing_keys(self) -> list[str]:
+        return [key.upper() for key in SHARING_KEYS if getattr(self, key) is None]
+
+    @property
+    def sharing_enabled(self) -> bool:
+        return not self.missing_sharing_keys
 
     @property
     def sqlalchemy_url(self) -> str:
