@@ -1,4 +1,5 @@
 from app.lib.storage.r2 import (
+    Download,
     ObjectMissing,
     Part,
     StorageError,
@@ -14,6 +15,7 @@ from app.lib.storage.r2 import (
 )
 
 __all__ = [
+    "Download",
     "ObjectMissing",
     "Part",
     "StorageError",

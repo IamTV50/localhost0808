@@ -1,8 +1,10 @@
 """FastAPI dependencies shared by routers. Carries no router of its own."""
 
+import logging
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Response, status
+from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.lib.db import SessionDep
@@ -10,6 +12,8 @@ from app.models import RoleId, User, UserSession
 from app.services import auth as auth_service
 from app.services import sessions as session_service
 from app.utils.token import TokenError
+
+logger = logging.getLogger(__name__)
 
 # HTTPBearer rather than OAuth2PasswordBearer because login takes a JSON body, not a form.
 bearer_scheme = HTTPBearer(description="Access token from POST /api/auth/login")
@@ -59,3 +63,14 @@ async def get_admin_user(current_user: CurrentUserDep) -> User:
 
 
 AdminUserDep = Annotated[User, Depends(get_admin_user)]
+
+
+async def storage_failed(_: Request, exc: Exception) -> JSONResponse:
+    """Any route's answer when R2 does not cooperate. What it said goes to the log, not to the caller."""
+    logger.error("storage failed: %s", exc)
+
+    return JSONResponse(
+        {"detail": "storage is not answering, try again later"},
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        headers={"Cache-Control": "no-store"},
+    )

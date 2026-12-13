@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
-from unittest.mock import MagicMock, create_autospec
+from unittest.mock import AsyncMock, MagicMock, create_autospec
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,17 +10,49 @@ from limits.aio.strategies import MovingWindowRateLimiter
 from sqlalchemy import DateTime
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import lifespan
+from app.config import get_settings
+from app.lib import storage as r2
 from app.lib.db import get_session
 from app.main import app
 from app.models import Role, RoleId, User, UserSession
+from app.routes import shares as share_routes
 from app.services import auth as auth_service
 from app.services import rate_limit as rate_limit_service
 from tests.data import Rows, SignIn, roles, user, user_session
+from tests.storage import OPERATIONS, FakeStorage
 
 
 @pytest.fixture(autouse=True)
 def fresh_limiter(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(rate_limit_service, "_limiter", MovingWindowRateLimiter(MemoryStorage()))
+
+
+@pytest.fixture(autouse=True)
+def storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorage:
+    """Automatic, so no test can reach R2."""
+    fake = FakeStorage()
+
+    for operation in OPERATIONS:
+        monkeypatch.setattr(r2, operation, getattr(fake, operation))
+
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def cleanups(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Stands in for the cleanup that runs beside requests, which would take answers a test queued for its own."""
+    monkeypatch.setattr(lifespan, "sweep_shares", AsyncMock())
+    ran = AsyncMock()
+    monkeypatch.setattr(share_routes, "clean_up_shares", ran)
+
+    return ran
+
+
+@pytest.fixture
+def sharing_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A deployment whose R2 keys were never filled in."""
+    monkeypatch.setattr(get_settings(), "r2_bucket", None)
 
 
 @pytest.fixture

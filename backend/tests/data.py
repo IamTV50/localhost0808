@@ -10,13 +10,14 @@ from pwdlib import PasswordHash
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.config import get_settings
-from app.models import Note, Role, RoleId, Series, User, UserSession
+from app.models import FileShare, Note, Role, RoleId, Series, ShareStatus, User, UserSession
 from app.utils.token import encode
 
 Rows = dict[tuple[type, Any], Any]
 SignIn = Callable[[User], UserSession]
 
 PASSWORD = "password1!"
+PNG = b"\x89PNG\r\n\x1a\n" + bytes(24)
 PASSWORD_HASH = PasswordHash.recommended().hash(PASSWORD)
 
 
@@ -102,12 +103,40 @@ def series(owner: User, **fields: Any) -> Series:
     } | fields)
 
 
+def share(owner: User | None, **fields: Any) -> FileShare:
+    """A public png of `owner`'s with a day to go, unless `fields` say otherwise."""
+    now = datetime.now(UTC)
+    share_id = fields.get("id", uuid.uuid4())
+
+    return FileShare(**{
+        "id": share_id,
+        "public_id": "a" * 22,
+        "owner_id": None if owner is None else owner.id,
+        "original_filename": "cat.png",
+        "r2_key": f"shares/{share_id}",
+        "upload_id": None,
+        "status": ShareStatus.READY,
+        "is_public": True,
+        "size_bytes": len(PNG),
+        "mime_type": "image/png",
+        "expiry_hours": 24,
+        "created_at": now,
+        "expires_at": now + timedelta(hours=24),
+    } | fields)
+
+
+def pending(owner: User, **fields: Any) -> FileShare:
+    """A share whose parts are still on their way."""
+    return share(owner, **{"status": ShareStatus.PENDING, "upload_id": "upload", "mime_type": None, "expires_at": None} | fields)
+
+
 def result(*rows: object) -> MagicMock:
-    """What `session.execute` hands back, read through `.scalars().all()`, `.all()` or `.scalar_one_or_none()`."""
+    """What `session.execute` hands back, read through `.scalars().all()`, `.all()`, `.scalar_one()` or `.scalar_one_or_none()`."""
     found = MagicMock()
     found.scalars.return_value.all.return_value = list(rows)
     found.all.return_value = list(rows)
     found.scalar_one_or_none.return_value = rows[0] if rows else None
+    found.scalar_one.return_value = rows[0] if rows else None
 
     return found
 

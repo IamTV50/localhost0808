@@ -1,6 +1,6 @@
 """Cloudflare R2 through its S3 api. Every object is encrypted with a key the caller passes in on each call (SSE-C), which R2 uses and does not keep."""
 
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any, NamedTuple
 
@@ -30,6 +30,19 @@ class Part(NamedTuple):
     number: int
     etag: str
     size: int
+
+
+class Download:
+    """An open object. Holds one of the client's connections until it is read to the end or closed, so whoever opened it closes it."""
+
+    def __init__(self, body: Any) -> None:
+        self._body = body
+
+    def __aiter__(self) -> AsyncIterator[bytes]:
+        return self._body.iter_chunks(CHUNK_BYTES)
+
+    def close(self) -> None:
+        self._body.close()
 
 
 _client: Any = None
@@ -119,16 +132,9 @@ async def size(key: str, secret: bytes) -> int:
     return (await _call("head_object", key, **_sse(secret)))["ContentLength"]
 
 
-async def read(key: str, secret: bytes) -> AsyncGenerator[bytes]:
+async def read(key: str, secret: bytes) -> Download:
     """Opened before it returns, so a missing object raises here and not halfway through an answer."""
-    body = (await _call("get_object", key, **_sse(secret)))["Body"]
-
-    async def chunks() -> AsyncGenerator[bytes]:
-        async with body:
-            async for chunk in body.iter_chunks(CHUNK_BYTES):
-                yield chunk
-
-    return chunks()
+    return Download((await _call("get_object", key, **_sse(secret)))["Body"])
 
 
 async def delete(key: str) -> None:
