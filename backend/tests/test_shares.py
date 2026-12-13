@@ -111,6 +111,28 @@ def test_a_blank_key_counts_as_missing(monkeypatch: pytest.MonkeyPatch, blank: s
     assert Settings().missing_sharing_keys == ["SHARE_MASTER_KEY"]  # type: ignore[call-arg]
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://abc.eu.r2.cloudflarestorage.com",
+        "https://abc.eu.r2.cloudflarestorage.com/",
+        "https://abc.eu.r2.cloudflarestorage.com/the-bucket",
+    ],
+)
+def test_the_endpoint_is_taken_as_cloudflare_shows_it(monkeypatch: pytest.MonkeyPatch, url: str) -> None:
+    monkeypatch.setenv("R2_ENDPOINT_URL", url)
+
+    assert Settings().r2_endpoint == "https://abc.eu.r2.cloudflarestorage.com"  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize("url", ["abc.r2.cloudflarestorage.com", "http://abc.r2.cloudflarestorage.com"])
+def test_an_endpoint_that_is_not_an_https_url_refuses_to_start(monkeypatch: pytest.MonkeyPatch, url: str) -> None:
+    monkeypatch.setenv("R2_ENDPOINT_URL", url)
+
+    with pytest.raises(ValidationError, match="r2_endpoint_url"):
+        Settings()  # type: ignore[call-arg]
+
+
 def test_a_master_key_of_the_wrong_length_refuses_to_start_and_is_not_echoed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SHARE_MASTER_KEY", "c2hvcnQ=")
 

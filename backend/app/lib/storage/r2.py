@@ -66,7 +66,7 @@ async def connection() -> AsyncIterator[None]:
     async with get_session().create_client(
         "s3",
         region_name="auto",
-        endpoint_url=f"https://{settings.r2_account_id}.r2.cloudflarestorage.com",
+        endpoint_url=settings.r2_endpoint,
         aws_access_key_id=settings.r2_access_key_id,
         aws_secret_access_key=settings.r2_secret_access_key,
         config=config,

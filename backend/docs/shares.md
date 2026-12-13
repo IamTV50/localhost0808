@@ -22,7 +22,7 @@ built this way is
 
 ## On and off
 
-Sharing is on only when `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and
+Sharing is on only when `R2_ENDPOINT_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and
 `SHARE_MASTER_KEY` are all set. A blank one counts as missing, and one log line at startup names what is. While
 it is off:
 
@@ -34,8 +34,12 @@ it is off:
 | cleanup | does not run, so no row is dropped while its object cannot be deleted |
 
 Setting the keys and restarting brings back every link that has not expired, if the master key is the same. A
-`SHARE_MASTER_KEY` that is set but is not 32 bytes of base64 refuses to start. Where the keys come from is step 6
+`SHARE_MASTER_KEY` that is set but is not 32 bytes of base64, or an `R2_ENDPOINT_URL` that is not an https url,
+refuses to start. Where the keys come from is step 6
 of [From zero](../../docs/deployment.md#from-zero).
+
+`AccessDenied` on every call, with a token that is right, usually means the wrong endpoint. A bucket made with a
+jurisdiction answers only on its own, `https://<account id>.eu.r2.cloudflarestorage.com` for the EU.
 
 ## An upload
 

@@ -487,9 +487,10 @@ keys later. Do it once for production and once for development, in the same Clou
    payment method. The free tier is 10 GB of storage a month for the whole account, and **use past it is billed,
    not refused**. The app's own cap is what keeps it free: 9 GB in production and 500 MB in development, in
    `backend/app/services/shares/limits.py`.
-2. Create two buckets, one for production and one for development. A location hint for Western Europe is
-   fine. **Set no jurisdiction** on either. It cannot be changed later, and it moves the bucket to an endpoint
-   the app does not use. Leave both private, with no `r2.dev` URL and no custom domain.
+2. Create two buckets, one for production and one for development. A jurisdiction (EU) guarantees where the
+   files are stored, and a location hint only asks. Either works, but a jurisdiction cannot be changed later,
+   and it gives the bucket an endpoint of its own, see the table below. Leave both private, with no `r2.dev`
+   URL and no custom domain.
 3. In each bucket, under **Settings -> Object Lifecycle Rules -> Add rule**, delete objects 4 days after they
    were uploaded. Then bring the default rule, which aborts incomplete multipart uploads after 7 days, down to
    1 day. The app deletes its own files long before that. These rules catch what it could not, and they keep
@@ -501,7 +502,7 @@ keys later. Do it once for production and once for development, in the same Clou
 
 | key | value | production | development |
 | --- | --- | --- | --- |
-| `R2_ACCOUNT_ID` | the account id, which is the first part of the S3 endpoint shown with the token | root `.env` on the VPS | `backend/.env` |
+| `R2_ENDPOINT_URL` | the S3 api url: `https://<account id>.r2.cloudflarestorage.com`, or `https://<account id>.eu.r2.cloudflarestorage.com` for a bucket with the EU jurisdiction. The wrong one answers `AccessDenied` | root `.env` on the VPS | `backend/.env` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | that bucket's token | same | same |
 | `R2_BUCKET` | that bucket's name | same | same |
 | `SHARE_MASTER_KEY` | that environment's own | same | same |
@@ -692,7 +693,8 @@ nano .env
 rejected if it is under 32 characters, `BEHIND_CLOUDFLARE` is `true`, `APP_ENV` is `production`, and
 `TUNNEL_TOKEN` stays empty until step 9. The four `R2_*` keys and `SHARE_MASTER_KEY` are from step 6 of
 [From zero](#from-zero). Leaving any of them empty turns file sharing off and nothing else. A `SHARE_MASTER_KEY`
-that is set but is not 32 bytes of base64 stops the backend from starting.
+that is set but is not 32 bytes of base64 stops the backend from starting, and so does an `R2_ENDPOINT_URL`
+that is not an https url.
 
 A rebuild against the existing `production` branch already has its accounts. A fresh Neon branch has none, and
 `POST /api/users/register` needs a signed-in admin. So once step 8 has the backend up, make the first account
