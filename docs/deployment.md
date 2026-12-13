@@ -42,7 +42,7 @@ Three containers from one `docker-compose.yml` at the repo root. Nothing is buil
 | --- | --- | --- |
 | `backend` | `ghcr.io/iamtv50/localhost0808-backend` | uvicorn running `app.main:app` on :8000, published nowhere |
 | `frontend` | `ghcr.io/iamtv50/localhost0808-frontend` | caddy serving the built SPA, and proxying `/api` to `backend:8000` |
-| `cloudflared` | `cloudflare/cloudflared:latest` | the tunnel to Cloudflare's edge; no inbound ports |
+| `cloudflared` | `cloudflare/cloudflared`, pinned to a release | the tunnel to Cloudflare's edge; no inbound ports |
 
 Both built images are tagged `production`, which moves with the branch, and `sha-<short>`, which does not.
 `IMAGE_TAG` chooses between them and defaults to `production`.
@@ -788,9 +788,9 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
   keeps both small, and `build-and-publish.yml` prunes untagged versions, but nothing watches the quota.
 - Neither the ghcr PAT nor the checkout's ssh key expires. Nothing breaks on a date, and a leaked copy of
   either keeps working until it is revoked on GitHub.
-- `cloudflare/cloudflared:latest` is unpinned, so a `docker compose pull` can change it underneath you.
-  The two built images pin their bases by tag (`node:22-alpine`, `caddy:2-alpine`,
-  `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a digest, but it is not `latest`.
+- Every image is pinned by tag: cloudflared in `docker-compose.yml`, and the bases of the two built ones
+  (`node:22-alpine`, `caddy:2-alpine`, `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a
+  digest, and nothing bumps cloudflared on its own.
 - Secrets are plaintext in `.env`, with no rotation story and no secret manager.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
