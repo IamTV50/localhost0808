@@ -1,7 +1,7 @@
 # Deployment
 
 The site is live at `https://localhost0808.com`: a single VPS behind a Cloudflare Tunnel, images built in
-GitHub Actions, Postgres on Neon. A merge to `production` builds, smoke-tests and ships with no person in the
+GitHub Actions, Postgres on Neon, shared files on Cloudflare R2. A merge to `production` builds, smoke-tests and ships with no person in the
 loop. Changing the environment is the one deliberate exception, and it takes an ssh session.
 
 This file covers how the deployment is built and why, and every command that set the box up. A new
@@ -41,7 +41,7 @@ Three containers from one `docker-compose.yml` at the repo root. Nothing is buil
 | service | image | what it is |
 | --- | --- | --- |
 | `backend` | `ghcr.io/iamtv50/localhost0808-backend` | uvicorn running `app.main:app` on :8000, published nowhere |
-| `frontend` | `ghcr.io/iamtv50/localhost0808-frontend` | caddy serving the built SPA, and proxying `/api` to `backend:8000` |
+| `frontend` | `ghcr.io/iamtv50/localhost0808-frontend` | caddy serving the built SPA, and proxying `/api` and `/f` to `backend:8000` |
 | `cloudflared` | `cloudflare/cloudflared`, pinned to a release | the tunnel to Cloudflare's edge; no inbound ports |
 
 Both built images are tagged `production`, which moves with the branch, and `sha-<short>`, which does not.
@@ -50,6 +50,11 @@ Both built images are tagged `production`, which moves with the branch, and `sha
 The database is not one of them. Postgres lives on Neon and is reached over the network, so there is no
 volume, no backup job, and nothing on the box holding state. The box talks to Neon's `production` branch;
 development uses `main`.
+
+Files shared by a link are not on the box either. They sit encrypted in a private Cloudflare R2 bucket, one
+for production and one for development, and every byte passes through the backend in both directions. R2 is
+optional: without its keys the stack runs with file sharing off. How it works is in
+[backend/docs/shares.md](../backend/docs/shares.md).
 
 ## Where it runs
 
@@ -84,9 +89,10 @@ OS 150. The shipped images are about 50 MB for the frontend and 330 MB for the b
 browser
   -> cloudflare edge          tls, dns, sets CF-Connecting-IP
   -> cloudflared              outbound tunnel, no inbound port on the vps; does not pass X-Forwarded-For on
-  -> caddy      :80           static files, or /api/* onward
+  -> caddy      :80           static files, or /api/* and /f/* onward
   -> uvicorn    :8000         fastapi
   -> neon                     postgres, over tls
+  -> r2                       shared files, over tls
 ```
 
 There is nothing to firewall beyond ssh. cloudflared dials out to Cloudflare and the tunnel runs over that
@@ -120,6 +126,10 @@ box. Its exact settings, and how to create and check it, are in
 [The login rate limit rule](#the-login-rate-limit-rule). The longer limits are in the app, in
 `backend/docs/auth.md`.
 
+Two more zone settings exist for the public file links under `/f/`, which are fetched by servers and not only
+by browsers. A cache rule keeps the edge from storing them, and Bot Fight Mode is off, because a server cannot
+solve its challenge. Both are in step 6 of [From zero](#from-zero).
+
 ## Why there is one origin and no CORS
 
 The SPA calls the API at a relative `/api` path, and the backend has no CORS middleware. Caddy makes that
@@ -137,7 +147,7 @@ Four workflows in `.github/workflows/`, and a dependabot config beside them:
 | `checks.yml` | every PR, every push to `main`, and called before a publish | on a PR, each half's tests first (`pnpm test`, `uv run pytest`) and a check that the committed spec and generated types are current; then, everywhere, lint, typecheck and build the frontend, and `uv sync --frozen` plus a single-alembic-head check for the backend |
 | `build-and-publish.yml` | push to `production`, or by hand | runs `checks.yml` in full, builds both images, pushes them to ghcr as `production` and `sha-<short>`, prunes untagged versions |
 | `deploy-to-vps.yml` | a successful `build-and-publish` on `production`, or by hand | calls `smoke.yml` on the exact `sha-` tag, then ssh's to the box, deploys it and prunes the images it replaced |
-| `smoke.yml` | called by the deploy | starts that tag against a throwaway postgres and asks it for `/api/health`, `/api/health/db`, `/` and `/notes` |
+| `smoke.yml` | called by the deploy | starts that tag against a throwaway postgres and asks it for `/api/health`, `/api/health/db`, `/`, `/notes` and a file link that does not exist |
 | `dependabot.yml` | monthly | one grouped PR for frontend dependencies; tailwind and typescript majors held back for a manual upgrade |
 
 On PRs and `main`, `checks.yml` runs only the half a change touches. It gates with a job-level `if:` rather
@@ -149,7 +159,7 @@ Playwright run uploads its report as an artifact. A change to `backend/openapi.j
 frontend change too, because the frontend's types and mocks are generated from it.
 
 **Merging to `production` is the whole deploy procedure.** The VPS is not told to pull until the smoke test
-has started those exact images and got a 200 from each URL. The tag it tested is the tag the deploy pins,
+has started those exact images and got the expected answer from each URL. The tag it tested is the tag the deploy pins,
 and that tag is also named in the run summary, so the sha to pin during an incident is readable without an
 ssh session. The last hop runs this on the box:
 
@@ -271,7 +281,10 @@ different machines and never coexist. A dev machine has the bottom two; the serv
 | `frontend/.env` | `loadEnv` in `vite.config.ts` | `pnpm dev` |
 
 Where the names do overlap, the values cannot match anyway. `BEHIND_CLOUDFLARE` is `false` on a dev machine
-and `true` on the VPS, and `DATABASE_URL` names whichever Neon branch that environment talks to.
+and `true` on the VPS, and `DATABASE_URL` names whichever Neon branch that environment talks to. `APP_ENV`
+picks how much of R2's free tier the environment may fill. The `R2_*` keys and `SHARE_MASTER_KEY` are different
+in each file too: the dev bucket, its own token and its own master key on a dev machine, and production's on
+the VPS alone.
 
 Two keys are deliberately one-sided. `DATABASE_URL_FOR_CLAUDE` is in `backend/.env` and absent from the root
 template. It is an agent-only Neon branch the app never reads and has no business on a server, which is also
@@ -319,9 +332,21 @@ curl localhost:8080/api/health        # the app is up
 curl localhost:8080/api/health/db     # neon is reachable; 503 if not
 ```
 
+With the R2 keys set, the backend's log has no `file sharing is off` line. That line names the missing keys
+when there are any.
+
 Then load `https://localhost0808.com` and log in. Logging in is the only check that exercises the whole
 chain end to end. A deep link like `/notes` should reload without a 404, which proves caddy's `try_files`
 fallback.
+
+For file sharing, upload a picture with **public link** on and fetch the link from your own machine, twice:
+
+```sh
+curl -sI https://localhost0808.com/f/<public-id>.png    # 200, image/png, cache-control: no-store
+```
+
+`cf-cache-status` must never say `HIT`. Delete the link on the my links page and the same command answers 404.
+An HTML page with a challenge instead of the file means Bot Fight Mode is still on.
 
 ## Rolling back
 
@@ -369,8 +394,13 @@ fails as a confusing 403.
 
 Moving to another provider, upgrading to a bigger box, or recovering from a factory reset all mean
 rebuilding the server. Almost nothing about it is specific to the server. The domain, the Cloudflare zone
-and its rate limit rule, the tunnel and its route, the registry, the images, the database and the ghcr PAT all live elsewhere and come
-back unchanged. They are steps 1 to 5 of [From zero](#from-zero), and a rebuild skips them. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
+and its rules, the tunnel and its route, the registry, the images, the database, the R2 buckets and the ghcr
+PAT all live elsewhere and come back unchanged. They are steps 1 to 6 of [From zero](#from-zero), and a rebuild
+skips them.
+
+`SHARE_MASTER_KEY` is the one value to carry over from the old `.env`. With a new one the api starts, but every
+file uploaded before it is unreadable, and those links are dead until they expire. R2 shows a token's secret only
+once, so copy `R2_SECRET_ACCESS_KEY` too, or make a new token. The tunnel's route names `frontend:80` on a docker network, not a machine. Paste the same
 `TUNNEL_TOKEN` into the new box's `.env`, and the old connector drops off as the new one registers. Nothing
 in DNS changes, so there is no propagation to wait for.
 
@@ -382,7 +412,7 @@ the old box's key from GitHub once the new one pulls.
 
 One path, in order, from "the accounts exist" to "the site answers". The accounts are Neon, GitHub, Porkbun,
 Cloudflare and netcup, and making them is not covered. Where another section already has the steps, this one
-links it. Steps 1 to 5 are one-time and live off the box. A rebuild starts at step 6.
+links it. Steps 1 to 6 are one-time and live off the box. A rebuild starts at step 7.
 
 **1. Neon.**
 
@@ -402,7 +432,7 @@ links it. Steps 1 to 5 are one-time and live off the box. A rebuild starts at st
 The pooled string is the one the backend is built for. `backend/app/lib/db/session.py` turns off psycopg's
 prepared statements, because the pooler is PgBouncer in transaction mode and cannot carry them.
 
-All three branches start empty. `production` migrates when the backend container first starts in step 6,
+All three branches start empty. `production` migrates when the backend container first starts in step 7,
 `main` migrates with `uv run alembic upgrade head` from the README's setup, and `claudes-playground` takes
 `production`'s schema whenever it is reset to its parent.
 
@@ -448,18 +478,61 @@ Saving it creates the apex CNAME to the tunnel, so no DNS record is added by han
 until step 9 of the VPS setup.
 
 **5. The login rate limit rule.** [The login rate limit rule](#the-login-rate-limit-rule), on the same zone.
-Its check needs the site up, so run that part after step 6.
+Its check needs the site up, so run that part after step 7.
 
-**6. The VPS.** [Initial VPS setup](#initial-vps-setup), from the top.
+**6. R2, for file sharing.** Optional. Skip it and the site runs with file sharing off, and can be given the
+keys later. Do it once for production and once for development, in the same Cloudflare account.
 
-**7. Check it.** [Checking it worked](#checking-it-worked). The path is done when `https://localhost0808.com`
+1. Add the subscription: **Build -> Storage & databases -> R2 object storage -> Overview**. It asks for a
+   payment method. The free tier is 10 GB of storage a month for the whole account, and **use past it is billed,
+   not refused**. The app's own cap is what keeps it free: 9 GB in production and 500 MB in development, in
+   `backend/app/services/shares/limits.py`.
+2. Create two buckets, one for production and one for development. A location hint for Western Europe is
+   fine. **Set no jurisdiction** on either. It cannot be changed later, and it moves the bucket to an endpoint
+   the app does not use. Leave both private, with no `r2.dev` URL and no custom domain.
+3. In each bucket, under **Settings -> Object Lifecycle Rules -> Add rule**, delete objects 4 days after they
+   were uploaded. Then bring the default rule, which aborts incomplete multipart uploads after 7 days, down to
+   1 day. The app deletes its own files long before that. These rules catch what it could not, and they keep
+   running when it does not. The app's token cannot manage them, so they exist only in the dashboard.
+4. Back on **R2 object storage -> Overview**, under **Account Details**, open **Manage** next to **API Tokens**
+   and choose **Create Account API token**. Make one per bucket, with the permission **Object Read & Write**
+   and scoped to that bucket alone. The secret is shown once.
+5. Make a master key per environment with `openssl rand -base64 32`. Never use one on both.
+
+| key | value | production | development |
+| --- | --- | --- | --- |
+| `R2_ACCOUNT_ID` | the account id, which is the first part of the S3 endpoint shown with the token | root `.env` on the VPS | `backend/.env` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | that bucket's token | same | same |
+| `R2_BUCKET` | that bucket's name | same | same |
+| `SHARE_MASTER_KEY` | that environment's own | same | same |
+| `APP_ENV` | which storage cap applies | `production` | `development` |
+
+Production's values go nowhere but the VPS. Two zone settings finish it:
+
+1. On the zone's **Cache Rules** page, **Create rule**, name it `file links`, and use this as the custom filter
+   expression. Under **Cache eligibility** pick **Bypass cache**, then **Deploy**.
+
+   ```
+   starts_with(http.request.uri.path, "/f/") or (http.request.uri.path wildcard "/api/shares/*/content")
+   ```
+
+   Cloudflare caches by file extension, so without `no-store` from the app a deleted picture would live on at
+   the edge. The rule is the second lock on the same door.
+2. On the zone's **Security -> Settings** page, filter by **Bot traffic** and turn **Bot fight mode** off. It
+   is off for the whole zone, because it
+   [cannot be skipped for one path](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/). The
+   services that fetch a file link are servers, and it would hand them a challenge page instead of the file.
+
+**7. The VPS.** [Initial VPS setup](#initial-vps-setup), from the top.
+
+**8. Check it.** [Checking it worked](#checking-it-worked). The path is done when `https://localhost0808.com`
 loads and a login goes through.
 
 ## Initial VPS setup
 
 Every command run on the box, in order, from the first root login to the site answering through the tunnel.
-It is step 6 of [From zero](#from-zero) and assumes steps 1 to 5 are done: the Neon branch, the images and
-the PAT, the zone, the tunnel and its rate limit rule. Those are one-time, they live off the box, and a
+It is step 7 of [From zero](#from-zero) and assumes steps 1 to 6 are done: the Neon branch, the images and
+the PAT, the zone, the tunnel, the rate limit rule and, if files are to be shared, R2. Those are one-time, they live off the box, and a
 rebuild does not touch them. Two steps differ from what the first setup ran, and say so.
 
 **1. An ssh key, on your machine, first.** netcup authenticates the first root login with a password, so
@@ -616,8 +689,10 @@ nano .env
 ```
 
 `.env.template` explains each key. `DATABASE_URL` is Neon's `production` branch, `JWT_SECRET_TOKEN` is
-rejected if it is under 32 characters, `BEHIND_CLOUDFLARE` is `true`, and `TUNNEL_TOKEN` stays empty until
-step 9.
+rejected if it is under 32 characters, `BEHIND_CLOUDFLARE` is `true`, `APP_ENV` is `production`, and
+`TUNNEL_TOKEN` stays empty until step 9. The four `R2_*` keys and `SHARE_MASTER_KEY` are from step 6 of
+[From zero](#from-zero). Leaving any of them empty turns file sharing off and nothing else. A `SHARE_MASTER_KEY`
+that is set but is not 32 bytes of base64 stops the backend from starting.
 
 A rebuild against the existing `production` branch already has its accounts. A fresh Neon branch has none, and
 `POST /api/users/register` needs a signed-in admin. So once step 8 has the backend up, make the first account
@@ -766,6 +841,9 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 
 **Still to do**
 
+- **File sharing needs its R2 setup and five keys on the box before it does anything in production.** Until
+  then it ships switched off. The steps are step 6 of [From zero](#from-zero). Two things can only be proven on
+  the real domain: a 500 MiB upload through Cloudflare, and an AI API fetching a public link.
 - **The checkout on the box pulls with an ssh key on the GitHub account**, which can push to every repo
   the account can. A rebuilt box gets a read-only deploy key instead (step 7 of the
   [initial VPS setup](#initial-vps-setup)). To move this box over, delete its key from the account's
@@ -791,12 +869,15 @@ The cost is that this endpoint is now only correct behind Cloudflare. See
 - Every image is pinned by tag: cloudflared in `docker-compose.yml`, and the bases of the two built ones
   (`node:22-alpine`, `caddy:2-alpine`, `python:3.12-slim-bookworm`, uv `0.9.26`). That is looser than a
   digest, and nothing bumps cloudflared on its own.
-- Secrets are plaintext in `.env`, with no rotation story and no secret manager.
+- Secrets are plaintext in `.env`, with no rotation story and no secret manager. Whoever holds that file can
+  read every shared file, because the master key and the R2 token sit in it together.
+- R2 bills what goes over its free tier instead of refusing it. The app's storage cap is the only guard, each
+  environment counts only its own database, and nothing watches the bill.
 - There is no log aggregation and no alerting. `docker compose logs` is the whole story.
 - There is no uptime monitoring, though `/api/health/db` is a ready-made endpoint for one.
 - No automated test touches a database. `checks.yml` gates a PR on the frontend e2e tests against a mocked
   api and the backend tests against a mocked session, and a publish on lint, typecheck, a build and a
   single-migration-head check. `smoke.yml` gates a deploy on the images starting, migrating and answering
-  four URLs. Nothing checks that a query returns the right rows; that is
+  five URLs. Nothing checks that a query returns the right rows; that is
   `docs/code_debt/tests-need-a-database-branch.md`.
 - Backups are whatever Neon's plan provides. Nobody has confirmed the retention window or tried a restore.

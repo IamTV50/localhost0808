@@ -2,9 +2,9 @@
 
 You're not local anymore.
 
-A monorepo: a React SPA in `frontend/`, a FastAPI api in `backend/`, Postgres on Neon behind it. The
-two halves are served from one origin, so the SPA calls the api at a relative `/api` path and no
-part of this has any CORS configuration.
+A monorepo: a React SPA in `frontend/`, a FastAPI api in `backend/`, Postgres on Neon and, for shared
+files, Cloudflare R2 behind it. The two halves are served from one origin, so the SPA calls the api at a
+relative `/api` path and no part of this has any CORS configuration.
 
 ## Stack
 
@@ -14,6 +14,7 @@ part of this has any CORS configuration.
 | Backend | FastAPI, SQLAlchemy 2 async over psycopg 3, Alembic, pydantic-settings |
 | Auth | JWT via pyjwt, argon2 password hashing via pwdlib |
 | Database | Postgres on Neon |
+| File storage | Cloudflare R2, encrypted with a key per file; optional |
 | Packaging | docker compose — caddy serving the built SPA, uvicorn behind it, a cloudflare tunnel in front |
 
 ## Requirements
@@ -43,7 +44,7 @@ Then, in a second terminal:
 ```sh
 cd frontend
 pnpm install
-pnpm dev                         # :5173, proxying /api to :8000
+pnpm dev                         # :5173, proxying /api and /f to :8000
 ```
 
 Two things that will stop you otherwise:
@@ -53,6 +54,10 @@ Two things that will stop you otherwise:
 - Registration is behind authentication, so a fresh database has nobody who can sign in.
   [`backend/docs/auth.md`](backend/docs/auth.md) carries the one-off command that seeds the first
   account.
+
+File sharing is the one feature that needs more: an R2 bucket and five keys. Without them the api still
+starts, and the file share pages say it is not available. Getting a dev bucket is step 6 of
+[from zero](docs/deployment.md#from-zero).
 
 Each package's README goes further: [`frontend/README.md`](frontend/README.md) and
 [`backend/README.md`](backend/README.md).
@@ -69,7 +74,7 @@ values still differ, is the table in
 ## Or run with docker
 
 The whole stack, the way it is meant to be deployed: caddy serving the built spa and proxying `/api`
-to the api container, with a cloudflare tunnel in front.
+and `/f` to the api container, with a cloudflare tunnel in front.
 
 - `cp .env.template .env` and fill it in (neon url, jwt secret), with `BEHIND_CLOUDFLARE=false`
 - `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait backend frontend`
@@ -92,6 +97,7 @@ somewhere new starts at [from zero](docs/deployment.md#from-zero).
 | [`backend/README.md`](backend/README.md) | running and testing the backend |
 | [`backend/docs/structure.md`](backend/docs/structure.md) | the backend's layers, its api surface, its database |
 | [`backend/docs/auth.md`](backend/docs/auth.md) | how sessions, tokens and the login limits work |
+| [`backend/docs/shares.md`](backend/docs/shares.md) | how file sharing stores, serves and deletes a file |
 | [`backend/docs/migrations.md`](backend/docs/migrations.md) | how to add a migration |
 | [`docs/deployment.md`](docs/deployment.md) | the deployed shape, the path to it from zero, and the debt against it |
 | [`docs/adr/`](docs/adr/) | one file per decision that needed its reasoning kept |
