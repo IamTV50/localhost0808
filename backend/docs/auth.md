@@ -93,6 +93,20 @@ an `X-Session-Expires` header, an ISO timestamp, and so do login and refresh. A 
 a response it builds itself. The frontend keeps the latest value (`lib/sessionEnd.ts`), and the home page
 counts down to it.
 
+### The preview token
+
+A third JWT, signed with the same key, and not a login. `<img>` and `<video>` cannot send a bearer, so
+`POST /api/shares/{share_id}/preview` puts one in a url instead:
+
+```json
+{ "aud": "share-preview", "sub": "<share uuid>", "uid": "<owner uuid>", "exp": 0 }
+```
+
+It opens one share's `/content`, for its owner, for five minutes, and anything wrong with it is the share's
+ordinary 404. `aud` keeps it apart from the other two in both directions: PyJWT refuses a token that carries an
+audience nobody asked for, and the preview check asks for this one. It names no session, so revoking one does not
+end it early. `docs/shares.md` covers the rest.
+
 ### The cookie
 
 `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`, plus `Max-Age` for a remembered session only.
@@ -228,6 +242,8 @@ everything except the admin pages and the endpoints behind them.
 | `PATCH /api/users/{user_id}` | yourself, or anybody for an admin |
 | `DELETE /api/users/{user_id}/sessions` | yourself, or anybody for an admin |
 | `GET /api/users/{user_id}/sessions`, `DELETE .../sessions/{session_id}` | yourself only, admins included |
+| `/api/shares/{share_id}` and everything under it | its owner only, admins included; anybody else gets `404` |
+| `GET /f/{public_id}` | anybody at all, with no login, when its owner made it public |
 | everything else that needs a token | any signed-in user |
 
 `GET /api/users/{user_id}` is your own account only, admins included. Anybody else's

@@ -7,4 +7,5 @@ PyJWT
 pwdlib[argon2]
 alembic
 limits
+aiobotocore
 pytest

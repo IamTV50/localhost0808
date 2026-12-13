@@ -1,6 +1,6 @@
 # Backend structure
 
-FastAPI, managed by `uv`. Postgres on Neon through SQLAlchemy.
+FastAPI, managed by `uv`. Postgres on Neon through SQLAlchemy, shared files in Cloudflare R2.
 
 ```
 backend/
@@ -22,15 +22,17 @@ backend/
     docs/                        this file and anything else explaining the backend
         structure.md             you are here
         auth.md                  sessions, the two JWTs that name them, and how a session ends
+        shares.md                file sharing: storage, encryption, links, cleanup
         migrations.md            how to add a migration
     app/
         __main__.py              dev server entrypoint — `uv run python -m app`
         main.py                  the ASGI app: config + routers, no logic
         config.py                every environment variable, read exactly once
+        lifespan.py              what runs beside the requests: the storage client, the daily sweep of dead shares
         openapi.py               writes `openapi.json` — `uv run python -m app.openapi`
         routes/                  HTTP layer — one module per resource
             __init__.py          the only place routers are mounted
-            dependencies.py      shared FastAPI dependencies (`CurrentSessionDep`, `CurrentUserDep`, `AdminUserDep`)
+            dependencies.py      shared FastAPI dependencies (`CurrentSessionDep`, `CurrentUserDep`, `AdminUserDep`), and the 502 for a storage that fails
             health.py
             users.py
             sessions.py          a user's sessions, mounted under `/users/{user_id}/sessions`
@@ -39,10 +41,13 @@ backend/
             visitor.py
             note.py
             series.py
-        dto/                     pydantic models in and out; auth, note, roles, series, sessions, users, visitor, plus
+            shares.py
+            files.py             the public file links, `/f/...`; the one router outside `/api`
+        dto/                     pydantic models in and out; auth, note, roles, series, sessions, shares, users, visitor, plus
                                  `fields.py`, the field rules more than one of them states, and
                                  `errors.py`, the error body and the `responses=` every route declares
-        services/                business logic; the same seven, plus `rate_limit.py`, which has no dto
+        services/                business logic; the same names, plus `rate_limit.py`, which has no dto
+            shares/              a package: `limits.py`, `uploads.py`, `reads.py`, `cleanup.py` - see docs/shares.md
         models/                  SQLAlchemy ORM models — the tables, one file each
             __init__.py          imports every model; this is what alembic reads
             user.py
@@ -50,19 +55,26 @@ backend/
             role.py
             note.py
             series.py
+            file_share.py
         lib/                     adapters for systems outside this process
             db/
-                __init__.py      re-exports `Base`, `engine`, `session_factory` and `SessionDep`
+                __init__.py      re-exports `Base`, `engine`, `session_factory`, `SessionDep` and `BriefSessionDep`
                 base.py          the declarative base every model inherits
-                session.py       engine, session factory, `SessionDep`
+                session.py       engine, session factory, `SessionDep`, `BriefSessionDep`
+            storage/
+                r2.py            Cloudflare R2 through its S3 api, every object encrypted with the caller's key
         utils/                   pure helpers
             password.py          argon2 hash and verify
             token.py             JWT encode and decode
             cursor.py            pagination cursor encode and decode
+            hkdf.py              a key derived from a master key
+            mime.py              a file's type from its first bytes, for the types safe to show inline
+            filename.py          an uploaded file's name, made safe to store
     tests/                       pytest, one module per router - see Tests below
         __init__.py              the environment, set before anything imports `app`
         conftest.py              the mocked session, the client, `ada`, `gus` and `sign_in`
         data.py                  rows of the models, and what the database answers with
+        storage.py               the in-memory storage every test gets instead of R2
         test_<router>.py         `test_notes.py` tests `routes/note.py`, and so on
 ```
 
@@ -90,14 +102,14 @@ routes  →  services  →  lib, models
 - **`dto/`** is pydantic only. Separate models per direction when they differ
   (`ThingCreate`, `ThingRead`); never reuse an ORM model as a response type.
 - **`lib/`** wraps a system outside this process, and holds only the plumbing to reach it:
-  `lib/db` today, `lib/storage` or `lib/mail` tomorrow. Changing vendor should touch one folder
+  `lib/db` and `lib/storage` today, `lib/mail` tomorrow. Changing vendor should touch one folder
   and no domain code.
 - **`utils/`** imports nothing from the app. If a helper needs a session or a request, it is a
   service, not a util.
 
 ## The API surface
 
-`routes/__init__.py` mounts every router under `/api`. What that comes to:
+`routes/__init__.py` mounts every router under `/api`, and `files` at the root. What that comes to:
 
 | router | endpoints |
 | --- | --- |
@@ -108,6 +120,8 @@ routes  →  services  →  lib, models
 | `roles` | `GET /api/roles` |
 | `notes` | `GET` and `POST /api/notes`, `GET`, `PATCH` and `DELETE /api/notes/{note_id}` |
 | `series` | `GET` and `POST /api/series`, `GET`, `PATCH` and `DELETE /api/series/{series_id}` |
+| `shares` | `GET` and `POST /api/shares`, `GET /api/shares/config`, `GET /api/shares/usage`, `DELETE /api/shares/{share_id}`, `PUT /api/shares/{share_id}/parts/{number}`, `POST /api/shares/{share_id}/complete`, `POST /api/shares/{share_id}/preview`, `GET /api/shares/{share_id}/content` |
+| `files` | `GET` and `HEAD /f/{public_id}`, with any extension after it |
 | `visitor` | `GET /api/visitor` |
 
 `openapi.json` is that surface as FastAPI states it, and it is the contract the frontend is typed
@@ -119,7 +133,10 @@ statuses with `responses=errors(...)`, so the spec carries them and the frontend
 them. A router whose every route needs a token declares the 401 once, on the `APIRouter`. A route that
 starts raising a new status adds it there in the same change.
 
-Everything except `health`, `visitor`, and login, refresh and logout under `/api/auth` needs a bearer token — registration
+`files` is not in the spec, because the frontend never calls it. Whoever does was handed the url.
+
+Everything except `health`, `visitor`, `files`, a share's `/content`, and login, refresh and logout under
+`/api/auth` needs a bearer token — registration
 included, which is why a fresh database has nobody who can sign in. `docs/auth.md` covers sessions and the
 tokens that name them. Managing users and listing roles additionally needs an
 admin's token (`AdminUserDep`); its Roles section lists exactly which endpoints and how roles are
@@ -162,6 +179,8 @@ Postgres on Neon, reached with SQLAlchemy 2.0 async over psycopg 3.
 - A route asks for a session by annotating a parameter `SessionDep`. The session is opened per
   request and closed with it; **nothing commits for you** — the service that made the change calls
   `await session.commit()`.
+- A route that streams asks for `BriefSessionDep` instead. FastAPI closes a `SessionDep` only after the answer
+  has been sent, which for a 500 MiB file would hold a connection, and keep Neon awake, for minutes.
 - `GET /api/health/db` runs `SELECT 1` and is the fastest way to tell whether the connection works.
   A 503 there means the query raised — on Windows the usual cause is the event loop, not Neon (see
   *Running it*).
@@ -212,6 +231,8 @@ a real branch even by accident.
   defaults, timestamps and a user's role.
 - `client`, the `TestClient`. `ada` is an admin and `gus` a guest, both already in `rows`.
   `sign_in(user)` sends a real token for that user with every later request.
+- `storage`, an in-memory stand-in for `lib/storage`, for every test. It refuses a read with the wrong key, the
+  way R2 does, and `broken` holds the keys whose calls fail. The startup sweep is recorded, not run.
 - The login limiter is fresh for every test.
 
 A module is named after its router, `test_notes.py` for `routes/note.py`. A change to a route or a
@@ -222,7 +243,8 @@ service changes its module in the same commit.
 The commands are in [the README](../README.md). What belongs here is why one of them is what it is.
 
 The app refuses to start without `DATABASE_URL` or a 32-character `JWT_SECRET_TOKEN` — that is
-deliberate; a config error should surface at boot, not on the first request.
+deliberate; a config error should surface at boot, not on the first request. The `R2_*` keys and
+`SHARE_MASTER_KEY` are the exception: without them it starts with file sharing off (`docs/shares.md`).
 
 **On Windows the dev server has to reload.** psycopg's async mode refuses the
 `ProactorEventLoop` Windows defaults to, and raises `InterfaceError: Psycopg cannot use the
