@@ -4,8 +4,9 @@
 }
 
 :80 {
-	# handle, not handle_path: the api mounts its routers at /api and needs the prefix left on.
-	handle /api/* {
+	# handle, not handle_path: the api mounts its routers at /api and needs the prefix left on. /f/* is the public file links, which the api serves too.
+	@backend path /api/* /f/*
+	handle @backend {
 		reverse_proxy backend:8000
 	}
 
