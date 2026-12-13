@@ -515,6 +515,248 @@
 				"title": "SessionRead",
 				"type": "object"
 			},
+			"ShareConfig": {
+				"description": "`available` is false on a deployment with no storage set up; the routes that need it then answer 503.",
+				"properties": {
+					"available": {
+						"title": "Available",
+						"type": "boolean"
+					},
+					"expiry_default_hours": {
+						"title": "Expiry Default Hours",
+						"type": "integer"
+					},
+					"expiry_max_hours": {
+						"title": "Expiry Max Hours",
+						"type": "integer"
+					},
+					"expiry_presets_hours": {
+						"items": {
+							"type": "integer"
+						},
+						"title": "Expiry Presets Hours",
+						"type": "array"
+					},
+					"max_file_bytes": {
+						"title": "Max File Bytes",
+						"type": "integer"
+					},
+					"part_size_bytes": {
+						"title": "Part Size Bytes",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"available",
+					"max_file_bytes",
+					"part_size_bytes",
+					"expiry_default_hours",
+					"expiry_presets_hours",
+					"expiry_max_hours"
+				],
+				"title": "ShareConfig",
+				"type": "object"
+			},
+			"ShareCreate": {
+				"properties": {
+					"expiry_hours": {
+						"default": 24,
+						"maximum": 72.0,
+						"minimum": 1.0,
+						"title": "Expiry Hours",
+						"type": "integer"
+					},
+					"filename": {
+						"maxLength": 4096,
+						"minLength": 1,
+						"title": "Filename",
+						"type": "string"
+					},
+					"is_public": {
+						"default": false,
+						"title": "Is Public",
+						"type": "boolean"
+					},
+					"size_bytes": {
+						"maximum": 524288000.0,
+						"minimum": 1.0,
+						"title": "Size Bytes",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"filename",
+					"size_bytes"
+				],
+				"title": "ShareCreate",
+				"type": "object"
+			},
+			"ShareLink": {
+				"description": "`url` is a path on this origin.",
+				"properties": {
+					"expires_at": {
+						"format": "date-time",
+						"title": "Expires At",
+						"type": "string"
+					},
+					"url": {
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": [
+					"url",
+					"expires_at"
+				],
+				"title": "ShareLink",
+				"type": "object"
+			},
+			"SharePreview": {
+				"properties": {
+					"expires_at": {
+						"format": "date-time",
+						"title": "Expires At",
+						"type": "string"
+					},
+					"filename": {
+						"title": "Filename",
+						"type": "string"
+					},
+					"mime_type": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Mime Type"
+					},
+					"previewable": {
+						"title": "Previewable",
+						"type": "boolean"
+					},
+					"size_bytes": {
+						"title": "Size Bytes",
+						"type": "integer"
+					},
+					"url": {
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": [
+					"url",
+					"filename",
+					"size_bytes",
+					"mime_type",
+					"previewable",
+					"expires_at"
+				],
+				"title": "SharePreview",
+				"type": "object"
+			},
+			"ShareRead": {
+				"properties": {
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"expires_at": {
+						"format": "date-time",
+						"title": "Expires At",
+						"type": "string"
+					},
+					"filename": {
+						"title": "Filename",
+						"type": "string"
+					},
+					"id": {
+						"format": "uuid",
+						"title": "Id",
+						"type": "string"
+					},
+					"is_public": {
+						"title": "Is Public",
+						"type": "boolean"
+					},
+					"mime_type": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Mime Type"
+					},
+					"size_bytes": {
+						"title": "Size Bytes",
+						"type": "integer"
+					},
+					"url": {
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"filename",
+					"url",
+					"is_public",
+					"size_bytes",
+					"mime_type",
+					"created_at",
+					"expires_at"
+				],
+				"title": "ShareRead",
+				"type": "object"
+			},
+			"ShareUpload": {
+				"properties": {
+					"id": {
+						"format": "uuid",
+						"title": "Id",
+						"type": "string"
+					},
+					"part_count": {
+						"title": "Part Count",
+						"type": "integer"
+					},
+					"part_size": {
+						"title": "Part Size",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"id",
+					"part_size",
+					"part_count"
+				],
+				"title": "ShareUpload",
+				"type": "object"
+			},
+			"ShareUsage": {
+				"properties": {
+					"max_bytes": {
+						"title": "Max Bytes",
+						"type": "integer"
+					},
+					"used_bytes": {
+						"title": "Used Bytes",
+						"type": "integer"
+					}
+				},
+				"required": [
+					"used_bytes",
+					"max_bytes"
+				],
+				"title": "ShareUsage",
+				"type": "object"
+			},
 			"TokenResponse": {
 				"properties": {
 					"access_token": {
@@ -1851,6 +2093,669 @@
 				"summary": "Update Series",
 				"tags": [
 					"series"
+				]
+			}
+		},
+		"/api/shares": {
+			"get": {
+				"operationId": "list_shares_api_shares_get",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/ShareRead"
+									},
+									"title": "Response List Shares Api Shares Get",
+									"type": "array"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "List Shares",
+				"tags": [
+					"shares"
+				]
+			},
+			"post": {
+				"operationId": "start_upload_api_shares_post",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ShareCreate"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShareUpload"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Gateway"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					},
+					"507": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Insufficient Storage"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Start Upload",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/config": {
+			"get": {
+				"operationId": "read_config_api_shares_config_get",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShareConfig"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Read Config",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/usage": {
+			"get": {
+				"operationId": "read_usage_api_shares_usage_get",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShareUsage"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Read Usage",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/{share_id}": {
+			"delete": {
+				"operationId": "delete_share_api_shares__share_id__delete",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "share_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Share Id",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Gateway"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Delete Share",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/{share_id}/complete": {
+			"post": {
+				"operationId": "complete_upload_api_shares__share_id__complete_post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "share_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Share Id",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShareLink"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Gateway"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Complete Upload",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/{share_id}/content": {
+			"get": {
+				"operationId": "read_content_api_shares__share_id__content_get",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "share_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Share Id",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "token",
+						"required": true,
+						"schema": {
+							"title": "Token",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/octet-stream": {}
+						},
+						"description": "Successful Response"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Gateway"
+					}
+				},
+				"summary": "Read Content",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/{share_id}/parts/{number}": {
+			"put": {
+				"operationId": "upload_part_api_shares__share_id__parts__number__put",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "share_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Share Id",
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {
+							"minimum": 1,
+							"title": "Number",
+							"type": "integer"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/octet-stream": {
+							"schema": {
+								"format": "binary",
+								"type": "string"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"204": {
+						"description": "Successful Response"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Conflict"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Bad Gateway"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Upload Part",
+				"tags": [
+					"shares"
+				]
+			}
+		},
+		"/api/shares/{share_id}/preview": {
+			"post": {
+				"operationId": "preview_share_api_shares__share_id__preview_post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "share_id",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"title": "Share Id",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SharePreview"
+								}
+							}
+						},
+						"description": "Successful Response"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPValidationError"
+								}
+							}
+						},
+						"description": "Validation Error"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HTTPError"
+								}
+							}
+						},
+						"description": "Service Unavailable"
+					}
+				},
+				"security": [
+					{
+						"HTTPBearer": []
+					}
+				],
+				"summary": "Preview Share",
+				"tags": [
+					"shares"
 				]
 			}
 		},

@@ -85,6 +85,50 @@ async function send(request: Request): Promise<Response> {
 // The spec's paths already start with /api, so the client stays relative: vite proxies /api in dev and both halves share an origin in production.
 export const api = createClient<paths>({ fetch: authedFetch });
 
+type PartOptions = {
+	signal: AbortSignal;
+	onProgress: (sentBytes: number) => void;
+};
+
+// XMLHttpRequest because fetch has no upload progress. The answer comes back as a Response, so the rest of this file reads it like any other.
+function putBytes(url: string, body: Blob, { signal, onProgress }: PartOptions): Promise<Response> {
+	return new Promise((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		const token = readToken();
+		const abort = () => request.abort();
+
+		request.open('PUT', url);
+		request.setRequestHeader('Content-Type', 'application/octet-stream');
+		if (token !== null) request.setRequestHeader('Authorization', `Bearer ${token}`);
+
+		request.upload.onprogress = (event) => onProgress(event.loaded);
+		request.onload = () => resolve(new Response(request.status === 204 ? null : request.responseText, {
+			status: request.status,
+			statusText: request.statusText,
+		}));
+		request.onerror = () => reject(new TypeError('network error'));
+		request.onabort = () => reject(new DOMException('aborted', 'AbortError'));
+		request.onloadend = () => signal.removeEventListener('abort', abort);
+
+		signal.throwIfAborted();
+		signal.addEventListener('abort', abort);
+		request.send(body);
+	});
+}
+
+/** Sends one part of a file share, refreshing the session once if it has to. Throws `ApiError` like `unwrap` does. */
+export async function uploadPart(shareId: string, number: number, body: Blob, options: PartOptions): Promise<void> {
+	const url = `/api/shares/${shareId}/parts/${number}`;
+	const sent = readToken();
+	let response = await putBytes(url, body, options);
+
+	if (response.status === 401 && (readToken() !== sent || await refreshSession())) {
+		response = await putBytes(url, body, options);
+	}
+
+	if (!response.ok) throw new ApiError(response.status, describe(response, await response.json().catch(() => undefined)));
+}
+
 function describe(response: Response, error: unknown): string {
 	const detail = typeof error === 'object' && error !== null && 'detail' in error ? error.detail : undefined;
 

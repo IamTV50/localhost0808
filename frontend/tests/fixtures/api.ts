@@ -1,7 +1,7 @@
 import type { Page, Request, Route } from '@playwright/test';
 import type { paths } from '@/lib/apiSchema';
 
-export type Method = 'get' | 'post' | 'patch' | 'delete';
+export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 type Operation<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
 
@@ -29,6 +29,7 @@ export type Call<P extends keyof paths, M extends Method> = {
 	/** The path's `{name}` segments, decoded. */
 	params: Record<string, string>;
 	query: URLSearchParams;
+	/** Parsed json. Bytes, as a file part sends, are left to `request.postDataBuffer()`. */
 	body: RequestBody<P, M>;
 	request: Request;
 };
@@ -144,7 +145,7 @@ export class ApiMock {
 			if (match === null) continue;
 
 			const params = Object.fromEntries(handler.names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
-			const raw = request.postData();
+			const raw = request.headers()['content-type']?.startsWith('application/json') ? request.postData() : null;
 			const call = { params, query: url.searchParams, body: raw === null ? undefined : JSON.parse(raw), request };
 
 			this.recorded.push({ method, template: handler.template, call });

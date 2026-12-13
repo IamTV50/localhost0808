@@ -27,3 +27,6 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+# Closed when the route returns rather than when its answer has been sent, so a file streaming for minutes does not hold a connection for as long.
+BriefSessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]

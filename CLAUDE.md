@@ -1,7 +1,7 @@
 # localhost0808
 
 Monorepo. `frontend/` is a Vite + React + TypeScript SPA (react-router). `backend/` is a FastAPI
-API (SQLAlchemy, Postgres on Neon) managed by `uv`. `.gitignore` and `.editorconfig` live at the
+API (SQLAlchemy, Postgres on Neon, shared files on Cloudflare R2) managed by `uv`. `.gitignore` and `.editorconfig` live at the
 repo root.
 
 ## Design
@@ -69,6 +69,10 @@ fixture users, no end-to-end script that POSTs its way through an API. `main` is
 database, and cleaning an agent's leftovers out of it by hand is the thing this rule exists to
 prevent. Anything that writes rows goes to `claudes-playground`, pointed at by overriding the
 variable for that one process, never by editing `.env`.
+
+Shared files live in Cloudflare R2, in one bucket per environment. The production bucket is off limits in the
+same way as the `production` branch: no reads, no writes, and none of its keys in any local file. The dev
+bucket is the one `backend/.env` names, when it names one. How it all works is `backend/docs/shares.md`.
 
 ## Tests
 

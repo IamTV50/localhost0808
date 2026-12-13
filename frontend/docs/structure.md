@@ -10,10 +10,10 @@ from `.claude/skills/boxy-minimal-ui`; color and type from `.claude/skills/warm-
 ```
 frontend/
 	index.html                   the only html file; vite injects the bundle
-	vite.config.ts               dev server, the `/api` proxy to the backend, and the tailwind plugin
+	vite.config.ts               dev server, the `/api` and `/f` proxy to the backend, and the tailwind plugin
 	playwright.config.ts         the e2e tests: a production build of their own, desktop and 400px projects
 	Dockerfile                   builds `dist/` with node, then serves it from caddy
-	Caddyfile                    the container's static server and its `/api` proxy to the backend
+	Caddyfile                    the container's static server and its `/api` and `/f` proxy to the backend
 	.dockerignore                keeps `node_modules/`, `dist/` and any `.env` out of the build context
 	.env.template                `VITE_DEV_API_TARGET`, read by the dev server only
 	eslint.config.js             flat config; `@stylistic/indent` enforces tabs
@@ -68,7 +68,8 @@ they reach:
 
 `eslint.config.js` rejects any import climbing three or more levels. Inside a branch that deep a
 climb is reaching into another page's folder, which is the signal to promote the file, not to
-lengthen the path.
+lengthen the path. The exception is a subpage's component using what its parent page holds, which is
+allowed and still three levels up: that goes through `@/pages/FileShare/...`.
 
 ## Reach for a component before writing one
 
@@ -181,15 +182,17 @@ global, so its every rule is scoped under one class.
   The client's `fetch` attaches the bearer, and when an authed request answers `401` it calls
   `refreshSession()` once and sends the request again; requests that 401 together share one refresh,
   and the refresh call goes through a second, bare client, so it is never itself retried.
-  `refreshSession()` and `logoutSession()` are exported for `auth/`.
+  `refreshSession()` and `logoutSession()` are exported for `auth/`. `uploadPart()` is the one call that
+  goes through `XMLHttpRequest`, because `fetch` reports no upload progress. It refreshes and throws the same way.
   `lib/tokenStore.ts` owns the storage key and the `onTokenCleared` listener that both `auth/` and
   `pages/Notes/cache.ts` subscribe to, so nothing else touches the token's `sessionStorage` key.
   `lib/sessionEnd.ts` keeps when the session ends, as the last api answer's `X-Session-Expires` header
   said, for the home page's countdown. The access token's `exp` is not that: the token is replaced
   every 15 minutes, long before the session ends. `lib/utils.ts` holds
   shadcn's `cn()` helper, which the cli expects to find there, and `formatStamp()`, the one way an
-  api timestamp becomes text — it reads the browser's locale and timezone, which is the outside this
-  folder is for. `lib/theme.ts` reads and writes the chosen theme as `data-theme` on `<html>` and
+  api timestamp becomes a date — it reads the browser's locale and timezone, which is the outside this
+  folder is for. `lib/format.ts` has the rest of that kind: sizes, "in 5 h", and a path from the api as a whole
+  link. `lib/theme.ts` reads and writes the chosen theme as `data-theme` on `<html>` and
   under one `localStorage` key, which `index.html` also reads in an inline script before the bundle
   loads, so a dark page never paints light first. With nothing stored the theme is light, whatever
   the system prefers.
@@ -249,7 +252,7 @@ mirroring the back button on `Login`.
 ## Current pages
 
 `Index` (index route), `Login`, `Home`, `Notes`, `User` (`/user/:userId`), `Admin/Users`
-(`/admin/users`), `MoviesSeriesTracker` (`/movies-series-tracker`) and `MoviesSeriesTracker/Series`
+(`/admin/users`), `FileShare/Upload` (`/file-share/upload`), `FileShare/Links` (`/file-share/links`), `PrivateFile` (`/f-private/:shareId`), `MoviesSeriesTracker` (`/movies-series-tracker`) and `MoviesSeriesTracker/Series`
 (`/movies-series-tracker/series`) — everything but `Index` and `Login` behind `RequireAuth` and
 inside the shell — plus `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and
 so does the 404 page's way out, and so do `/user` and `/admin`, which are redirects rather than
@@ -266,6 +269,19 @@ your own account and nobody else's: the api answers anybody else's id with a 404
 answers an id that does not exist, and the page answers both, and an id that is not a uuid at all,
 with a 404 of its own inside the shell, set like `NotFound`.
 
+`FileShare` is a group like `Admin`: `/file-share` redirects to `upload`. Both pages ask
+`/api/shares/config` first and take every limit from it. When it says sharing is not available they show a
+box saying so and call nothing else. `Upload` sends one file in parts with a progress bar, tries a part three
+times, and deletes what arrived when it is cancelled, fails or is left halfway. The public switch goes back to
+off after every upload. `Links` lists what has not expired, and drops a link as it runs out.
+
+`PrivateFile` is what a private link opens. It is a page and not the file itself, because a link opened in the
+browser carries no bearer token; `/f/`, the public ones, go straight to the backend. Being signed out sends you
+to login and back, and a file that is gone or somebody else's reads as a 404, like `User`. `/f-private` alone
+redirects to `Links`. The page and the dialog on `Links` share `components/FilePreview/`, which asks for a fresh
+url every time it mounts and takes the media's source away when it unmounts, because an element removed from the
+page goes on downloading. `components/DownloadButton/` asks for its url on the click, since one only lasts minutes.
+
 `MoviesSeriesTracker` is a real page under its own url, unlike `/admin`: two buttons, `series` and
 `movies`, the second only a toast until movies exist. The nav reaches `Series` through a group of
 the same name. `Series` is a table of the signed-in user's series, searched by title on the server
@@ -278,7 +294,8 @@ each pass a confirmation first. The bookmark toggles from the row without openin
 The API is reached at a relative `/api` path, so there is no base URL anywhere in the app and no
 CORS setup. Something has to make that one origin true, and it is a different thing in each place:
 in dev `vite.config.ts` proxies `/api` to the backend on :8000, and in a container the `Caddyfile`
-proxies it to `backend:8000`. The dev target is the only one that varies, through
+proxies it to `backend:8000`. Both send `/f/`, the public file links, the same way. The vite one is a regex,
+because a plain `/f` would take `/favicon`, `/file-share` and `/f-private` along. The dev target is the only one that varies, through
 `VITE_DEV_API_TARGET`; a build never reads it. Why it works this way is ADR-0003, and the deployed
 shape is in `docs/deployment.md`. Endpoints are listed in `backend/docs/structure.md`; how the
 token works is in `backend/docs/auth.md`.
@@ -314,6 +331,8 @@ Every spec imports `test` and `expect` from `tests/fixtures/test.ts`, which hand
 - `signIn(user?)` stores an unsigned token and mocks `/auth/me`; the frontend never checks a signature.
   The `api` fixture answers `/auth/refresh` with a 401 unless a test registers its own, because every
   load without a live token asks it.
+
+A file part's body is not json, so `body` is undefined for it and a test reads `request.postDataBuffer()`.
 
 `tests/fixtures/data.ts` builds rows of the generated types. A spec is named after its page in
 kebab-case, `notes.spec.ts`, `admin-users.spec.ts`. A change to a page changes its spec in the same

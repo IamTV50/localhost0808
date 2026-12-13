@@ -74,6 +74,13 @@ jobs:
           curl -fsS -o /dev/null localhost:8080/
           curl -fsS -o /dev/null localhost:8080/notes
 
+      # The stack has no r2 keys here, so this also proves it starts without them. A 200 would be caddy
+      # answering with the shell, which is what every public link would be if /f/* lost its route.
+      - name: a file link reaches the api, not the spa
+        run: |
+          set -euo pipefail
+          test "$(curl -sS -o /dev/null -w '%{http_code}' localhost:8080/f/nope)" = 404
+
       - name: summary
         run: echo "smoke passed on \`${{ inputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
 

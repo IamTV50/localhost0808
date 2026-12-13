@@ -27,8 +27,9 @@ so there is no TLS or public port to manage on the box, and one hostname is as c
 
 ## Decision outcome
 
-Option 1. The frontend image is Caddy with `dist/` in `/srv`; `handle /api/*` reverse-proxies to
+Option 1. The frontend image is Caddy with `dist/` in `/srv`; `/api/*` and `/f/*` are reverse-proxied to
 `backend:8000` on the compose network, and everything else falls through to `try_files {path} /index.html`.
+`/f/*` is the public file links, which live outside `/api` because the link is what a person hands on.
 
 Option 3 was the one seriously weighed against it, and it was rejected on cost rather than taste. It is not
 one mechanism but four: CORS middleware and an allowed-origins list, a second public hostname and tunnel
@@ -48,8 +49,13 @@ server for the SPA, so it does not remove the component it was meant to remove.
   origin it would be dead configuration, which is worse than none.
 - The SPA has no runtime configuration mechanism whatsoever, and needs none. Nothing in the browser bundle
   varies per environment, so the same image is correct on any host.
-- `vite.config.ts`'s proxy is now the dev-only half of a rule enforced in two places. `VITE_DEV_API_TARGET`
+- `vite.config.ts`'s proxy, for the same two prefixes, is now the dev-only half of a rule enforced in two places. `VITE_DEV_API_TARGET`
   makes the dev target configurable; a build never reads it.
+- Uploaded files are served from the app's own origin, so one that runs scripts would run them as the app.
+  `/f/*` and the preview therefore render only an allowlist of types inline, and send everything else, SVG and
+  HTML included, as a download (`backend/docs/shares.md`).
+- The backend does not know the host it is reached at, so a file link leaves the api as a path and the page
+  puts its own origin in front.
 - The backend is reachable only through Caddy. It publishes no port, which is why it is safe for it to have
   no auth on `/api/health`.
 - Every request now arrives from a container, so the socket peer is never the client and `/api/visitor`

@@ -11,11 +11,16 @@ export type NoteSummary = Schemas['NoteSummary'];
 export type NoteRead = Schemas['NoteRead'];
 export type SeriesRead = Schemas['SeriesRead'];
 export type SessionRead = Schemas['SessionRead'];
+export type ShareConfig = Schemas['ShareConfig'];
+export type ShareRead = Schemas['ShareRead'];
+export type SharePreview = Schemas['SharePreview'];
 
 export const ROLES = {
 	admin: { id: ROLE_ID.ADMIN, name: 'ADMIN' },
 	guest: { id: ROLE_ID.GUEST, name: 'GUEST' },
 } satisfies Record<string, Schemas['RoleRead']>;
+
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 let sequence = 0;
 
@@ -83,6 +88,43 @@ export function session(overrides: Partial<SessionRead> = {}): SessionRead {
 		date_last_used: stamp(5),
 		date_expires: stamp(720),
 		current: false,
+		...overrides,
+	};
+}
+
+/** Expires tomorrow by the real clock, unlike the fixed stamps elsewhere: the page drops a link that has run out. */
+export function share(overrides: Partial<ShareRead> = {}): ShareRead {
+	const shareId = id();
+
+	return {
+		id: shareId,
+		filename: `file${sequence}.png`,
+		url: overrides.is_public === true ? `/f/public${sequence}.png` : `/f-private/${shareId}`,
+		is_public: false,
+		size_bytes: 2048,
+		mime_type: 'image/png',
+		created_at: stamp(),
+		expires_at: new Date(Date.now() + 24 * 3_600_000 + 60_000).toISOString(),
+		...overrides,
+	};
+}
+
+/** What the api answers for a preview of `of`. `url` defaults to a one-pixel png, so nothing is fetched. */
+export function sharePreview(of: ShareRead, overrides: Partial<SharePreview> = {}): SharePreview {
+	const { filename, size_bytes, mime_type, expires_at } = of;
+
+	return { url: PIXEL, filename, size_bytes, mime_type, previewable: mime_type !== null, expires_at, ...overrides };
+}
+
+/** The limits the backend ships with, part size aside: small, so a test file of a few bytes still goes up in several parts. */
+export function shareConfig(overrides: Partial<ShareConfig> = {}): ShareConfig {
+	return {
+		available: true,
+		max_file_bytes: 500 * 1024 * 1024,
+		part_size_bytes: 8,
+		expiry_default_hours: 24,
+		expiry_presets_hours: [24, 48],
+		expiry_max_hours: 72,
 		...overrides,
 	};
 }
