@@ -34,6 +34,7 @@ test('says so when the server has no storage, and asks for nothing else', async 
 	await page.goto(LINKS);
 
 	await expect(page.getByRole('alert')).toContainText('this server has no storage set up.');
+	await expect(page.getByRole('link', { name: 'new link' })).toHaveCount(0);
 	expect(api.calls('get', '/api/shares')).toHaveLength(0);
 });
 
@@ -55,6 +56,16 @@ test('no links is a sentence', async ({ page, api }) => {
 	await visit(page, api, []);
 
 	await expect(page.getByText('no links yet.')).toBeVisible();
+});
+
+test('new link goes to the upload page', async ({ page, api }) => {
+	await visit(page, api, []);
+	api.on('get', '/api/shares/usage', 200, { used_bytes: 0, max_bytes: 1024 });
+
+	await page.getByRole('link', { name: 'new link' }).click();
+
+	await expect(page).toHaveURL('/file-share/upload');
+	await expect(page.getByRole('heading', { name: 'upload' })).toBeVisible();
 });
 
 test('shows the error the api gives', async ({ page, api }) => {

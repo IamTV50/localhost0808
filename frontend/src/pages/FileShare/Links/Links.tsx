@@ -1,5 +1,6 @@
-import { Eye, Loader2, Trash2 } from 'lucide-react';
+import { Eye, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import {
@@ -83,7 +84,18 @@ function Links() {
 
 	return (
 		<div className="mx-auto max-w-5xl px-6 pt-10 pb-6">
-			<h1 className="mb-6 text-body text-ink">my links</h1>
+			<div className="mb-6 flex items-center justify-between gap-4">
+				<h1 className="text-body text-ink">my links</h1>
+
+				{available && (
+					<Button asChild>
+						<Link to="/file-share/upload">
+							<Plus size={16} strokeWidth={1.5} />
+							new link
+						</Link>
+					</Button>
+				)}
+			</div>
 
 			{loading && <Loader2 className="animate-spinner text-ink-muted" size={20} strokeWidth={1.5} />}
 
