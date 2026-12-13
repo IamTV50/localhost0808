@@ -8,6 +8,7 @@ export const NAV_ITEMS: NavEntry[] = [
 	{
 		label: 'file share',
 		children: [
+			{ to: '/file-share/upload', label: 'upload' },
 			{ to: '/file-share/links', label: 'my links' },
 		],
 	},

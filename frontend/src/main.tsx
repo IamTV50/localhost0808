@@ -7,6 +7,7 @@ import RequireAdmin from '@/auth/RequireAdmin.tsx'
 import RequireAuth from '@/auth/RequireAuth.tsx'
 import AppShell from '@/components/AppShell/AppShell.tsx'
 import Links from './pages/FileShare/Links/Links.tsx'
+import Upload from './pages/FileShare/Upload/Upload.tsx'
 import Home from './pages/Home/Home.tsx'
 import Index from './pages/Index/Index.tsx'
 import Login from './pages/Login/Login.tsx'
@@ -36,6 +37,8 @@ createRoot(document.getElementById('root')!).render(
 						</Route>
 
 						<Route path="/file-share">
+							<Route index element={<Navigate to="/file-share/upload" replace />} />
+							<Route path="upload" element={<Upload />} />
 							<Route path="links" element={<Links />} />
 						</Route>
 
