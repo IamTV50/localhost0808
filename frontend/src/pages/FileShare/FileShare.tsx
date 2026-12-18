@@ -1,6 +1,5 @@
 import { Eye, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import {
@@ -20,16 +19,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { api, unwrap } from '@/lib/api';
 import { formatBytes, formatLeft } from '@/lib/format';
 import { formatStamp } from '@/lib/utils';
-import CopyButton from '../components/CopyButton/CopyButton';
-import Unavailable from '../components/Unavailable/Unavailable';
-import { message, useShareConfig } from '../config';
-import type { Share } from '../types';
+import CopyButton from './components/CopyButton/CopyButton';
 import PreviewDialog from './components/PreviewDialog/PreviewDialog';
 import TypeIcon from './components/TypeIcon/TypeIcon';
+import Unavailable from './components/Unavailable/Unavailable';
+import UploadDialog from './components/UploadDialog/UploadDialog';
+import { message, useShareConfig } from './config';
+import type { Share } from './types';
 
 const TICK_MS = 30_000;
 
-function Links() {
+function FileShare() {
 	const { config, error: configError } = useShareConfig();
 	const available = config?.available === true;
 
@@ -37,6 +37,7 @@ function Links() {
 	const [listError, setListError] = useState<string | null>(null);
 	const [now, setNow] = useState(() => Date.now());
 
+	const [adding, setAdding] = useState(false);
 	const [previewing, setPreviewing] = useState<Share | null>(null);
 	const [deleting, setDeleting] = useState<string | null>(null);
 	// Kept apart from whether the question is open, so its text does not empty as it closes.
@@ -85,14 +86,12 @@ function Links() {
 	return (
 		<div className="mx-auto max-w-5xl px-6 pt-10 pb-6">
 			<div className="mb-6 flex items-center justify-between gap-4">
-				<h1 className="text-body text-ink">my links</h1>
+				<h1 className="text-body text-ink">file share</h1>
 
 				{available && (
-					<Button asChild>
-						<Link to="/file-share/upload">
-							<Plus size={16} strokeWidth={1.5} />
-							new link
-						</Link>
+					<Button type="button" onClick={() => setAdding(true)}>
+						<Plus size={16} strokeWidth={1.5} />
+						new link
 					</Button>
 				)}
 			</div>
@@ -193,6 +192,10 @@ function Links() {
 				</Table>
 			)}
 
+			{adding && config !== null && (
+				<UploadDialog config={config} onClose={() => setAdding(false)} onUploaded={load} />
+			)}
+
 			{previewing !== null && (
 				<PreviewDialog key={previewing.id} share={previewing} onClose={() => setPreviewing(null)} onGone={load} />
 			)}
@@ -220,4 +223,4 @@ function Links() {
 	);
 }
 
-export default Links;
+export default FileShare;

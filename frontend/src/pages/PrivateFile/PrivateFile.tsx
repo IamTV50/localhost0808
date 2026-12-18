@@ -28,7 +28,7 @@ function PrivateFile() {
 				<p className="mb-10 text-body text-ink-muted">or it expired, or it is not yours.</p>
 
 				<Button asChild size="wide">
-					<NavLink to="/file-share/links">my links</NavLink>
+					<NavLink to="/file-share">file share</NavLink>
 				</Button>
 			</div>
 		);

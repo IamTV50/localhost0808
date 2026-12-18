@@ -67,12 +67,12 @@ test('download asks for a fresh url', async ({ page, api, signIn }) => {
 	expect(api.calls('post', '/api/shares/{share_id}/preview')).toHaveLength(2);
 });
 
-test('/f-private on its own is my links', async ({ page, api, signIn }) => {
+test('/f-private on its own is the file share page', async ({ page, api, signIn }) => {
 	await signIn();
 	api.on('get', '/api/shares/config', 200, shareConfig());
 	api.on('get', '/api/shares', 200, []);
 
 	await page.goto('/f-private');
 
-	await expect(page).toHaveURL('/file-share/links');
+	await expect(page).toHaveURL('/file-share');
 });

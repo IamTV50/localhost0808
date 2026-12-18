@@ -28,7 +28,7 @@ it is off:
 
 | | answer |
 | --- | --- |
-| `GET /api/shares/config` | 200 with `available: false`, which is how the pages know |
+| `GET /api/shares/config` | 200 with `available: false`, which is how the page knows |
 | every other `/api/shares` route | `503 file sharing is not available` |
 | `/f/...` and `/content`, existing links included | the ordinary 404 |
 | cleanup | does not run, so no row is dropped while its object cannot be deleted |
