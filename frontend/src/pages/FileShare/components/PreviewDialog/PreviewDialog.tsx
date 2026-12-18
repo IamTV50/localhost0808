@@ -4,8 +4,8 @@ import FilePreview from '@/components/FilePreview/FilePreview';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatBytes, formatLeft } from '@/lib/format';
-import CopyButton from '@/pages/FileShare/components/CopyButton/CopyButton';
 import type { PreviewDialogProps } from '../../types';
+import CopyButton from '../CopyButton/CopyButton';
 
 function PreviewDialog({ share, onClose, onGone }: PreviewDialogProps) {
 	const [gone, setGone] = useState(false);

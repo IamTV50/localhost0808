@@ -345,7 +345,7 @@ For file sharing, upload a picture with **public link** on and fetch the link fr
 curl -sI https://localhost0808.com/f/<public-id>.png    # 200, image/png, cache-control: no-store
 ```
 
-`cf-cache-status` must never say `HIT`. Delete the link on the my links page and the same command answers 404.
+`cf-cache-status` must never say `HIT`. Delete the link on the file share page and the same command answers 404.
 An HTML page with a challenge instead of the file means Bot Fight Mode is still on.
 
 ## Rolling back

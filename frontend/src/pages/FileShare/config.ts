@@ -7,7 +7,7 @@ export function message(error: unknown): string {
 	return error instanceof ApiError ? error.message : 'something went wrong';
 }
 
-/** What both pages ask before anything else: the limits, and whether sharing is on. */
+/** What the page asks before anything else: the limits, and whether sharing is on. */
 export function useShareConfig(): { config: ShareConfig | null; error: string | null } {
 	const [config, setConfig] = useState<ShareConfig | null>(null);
 	const [error, setError] = useState<string | null>(null);

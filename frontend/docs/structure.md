@@ -69,7 +69,7 @@ they reach:
 `eslint.config.js` rejects any import climbing three or more levels. Inside a branch that deep a
 climb is reaching into another page's folder, which is the signal to promote the file, not to
 lengthen the path. The exception is a subpage's component using what its parent page holds, which is
-allowed and still three levels up: that goes through `@/pages/FileShare/...`.
+allowed and still three levels up: that goes through `@/pages/PageName/...`.
 
 ## Reach for a component before writing one
 
@@ -252,7 +252,7 @@ mirroring the back button on `Login`.
 ## Current pages
 
 `Index` (index route), `Login`, `Home`, `Notes`, `User` (`/user/:userId`), `Admin/Users`
-(`/admin/users`), `FileShare/Upload` (`/file-share/upload`), `FileShare/Links` (`/file-share/links`), `PrivateFile` (`/f-private/:shareId`), `MoviesSeriesTracker` (`/movies-series-tracker`) and `MoviesSeriesTracker/Series`
+(`/admin/users`), `FileShare` (`/file-share`), `PrivateFile` (`/f-private/:shareId`), `MoviesSeriesTracker` (`/movies-series-tracker`) and `MoviesSeriesTracker/Series`
 (`/movies-series-tracker/series`) — everything but `Index` and `Login` behind `RequireAuth` and
 inside the shell — plus `NotFound` (catch-all). `Home` is where a signed-in visitor lands: logging in goes there, and
 so does the 404 page's way out, and so do `/user` and `/admin`, which are redirects rather than
@@ -269,16 +269,17 @@ your own account and nobody else's: the api answers anybody else's id with a 404
 answers an id that does not exist, and the page answers both, and an id that is not a uuid at all,
 with a 404 of its own inside the shell, set like `NotFound`.
 
-`FileShare` is a group like `Admin`: `/file-share` redirects to `upload`. Both pages ask
-`/api/shares/config` first and take every limit from it. When it says sharing is not available they show a
-box saying so and call nothing else. `Upload` sends one file in parts with a progress bar, tries a part three
-times, and deletes what arrived when it is cancelled, fails or is left halfway. The public switch goes back to
-off after every upload. `Links` lists what has not expired, and drops a link as it runs out.
+`FileShare` lists the links that have not expired, and drops one as it runs out. It asks `/api/shares/config`
+first and takes every limit from it. When that says sharing is not available the page shows a box saying so and
+calls nothing else. `new link` opens `components/UploadDialog/`, which sends one file in parts with a progress
+bar, tries a part three times, and deletes what arrived when it is cancelled, fails or the page is left halfway.
+While a file is going only its cancel button stops it: Escape and a click outside do nothing. The public switch
+goes back to off after every upload.
 
 `PrivateFile` is what a private link opens. It is a page and not the file itself, because a link opened in the
 browser carries no bearer token; `/f/`, the public ones, go straight to the backend. Being signed out sends you
 to login and back, and a file that is gone or somebody else's reads as a 404, like `User`. `/f-private` alone
-redirects to `Links`. The page and the dialog on `Links` share `components/FilePreview/`, which asks for a fresh
+redirects to `FileShare`. The page and the preview dialog on `FileShare` share `components/FilePreview/`, which asks for a fresh
 url every time it mounts and takes the media's source away when it unmounts, because an element removed from the
 page goes on downloading. `components/DownloadButton/` asks for its url on the click, since one only lasts minutes.
 
