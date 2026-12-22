@@ -127,7 +127,7 @@ function FileShare() {
 
 										<Tooltip>
 											<TooltipTrigger asChild>
-												<span className="truncate text-ink">{share.filename}</span>
+												<span className="truncate text-ink-muted">{share.filename}</span>
 											</TooltipTrigger>
 
 											<TooltipContent className="max-w-xs break-all">{share.filename}</TooltipContent>
@@ -139,7 +139,7 @@ function FileShare() {
 									<Tooltip>
 										<TooltipTrigger asChild>
 											<Button
-												className="w-44 justify-start p-0 text-ink-muted"
+												className="w-44 justify-start p-0 text-ink"
 												variant="link"
 												type="button"
 												aria-label={`copy the link to ${share.filename}`}
