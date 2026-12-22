@@ -613,6 +613,11 @@
 			},
 			"SharePreview": {
 				"properties": {
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
 					"expires_at": {
 						"format": "date-time",
 						"title": "Expires At",
@@ -652,6 +657,7 @@
 					"size_bytes",
 					"mime_type",
 					"previewable",
+					"created_at",
 					"expires_at"
 				],
 				"title": "SharePreview",

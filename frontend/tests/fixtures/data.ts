@@ -111,9 +111,9 @@ export function share(overrides: Partial<ShareRead> = {}): ShareRead {
 
 /** What the api answers for a preview of `of`. `url` defaults to a one-pixel png, so nothing is fetched. */
 export function sharePreview(of: ShareRead, overrides: Partial<SharePreview> = {}): SharePreview {
-	const { filename, size_bytes, mime_type, expires_at } = of;
+	const { filename, size_bytes, mime_type, created_at, expires_at } = of;
 
-	return { url: PIXEL, filename, size_bytes, mime_type, previewable: mime_type !== null, expires_at, ...overrides };
+	return { url: PIXEL, filename, size_bytes, mime_type, previewable: mime_type !== null, created_at, expires_at, ...overrides };
 }
 
 /** The limits the backend ships with, part size aside: small, so a test file of a few bytes still goes up in several parts. */

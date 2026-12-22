@@ -61,4 +61,5 @@ class SharePreview(BaseModel):
     size_bytes: int
     mime_type: str | None
     previewable: bool
+    created_at: datetime
     expires_at: datetime

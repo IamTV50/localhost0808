@@ -168,6 +168,7 @@ class TestPreview:
 
         assert (answer["mime_type"], answer["previewable"]) == ("image/png", True)
         assert (answer["filename"], answer["size_bytes"]) == ('my "cät".png', len(PNG))
+        assert datetime.fromisoformat(answer["created_at"]) == row.created_at
         assert (response.status_code, response.content) == (200, PNG)
         assert response.headers["content-disposition"] == "inline; filename*=UTF-8''my%20%22c%C3%A4t%22.png"
         assert response.headers["cache-control"] == "no-store"
