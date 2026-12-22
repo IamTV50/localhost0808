@@ -6,6 +6,7 @@ import FilePreview from '@/components/FilePreview/FilePreview';
 import type { SharePreview } from '@/components/FilePreview/types';
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatLeft } from '@/lib/format';
+import { formatStamp } from '@/lib/utils';
 
 /** What a private link opens. A page and not the raw file, because opening a link sends no bearer token. */
 function PrivateFile() {
@@ -41,7 +42,7 @@ function PrivateFile() {
 					<div className="min-w-0">
 						<h1 className="text-body break-all text-ink">{file.filename}</h1>
 						<p className="text-meta text-ink-muted">
-							{file.mime_type ?? 'unknown type'}, {formatBytes(file.size_bytes)}, expires {formatLeft(file.expires_at, openedAt)}
+							{file.mime_type ?? 'unknown type'}, {formatBytes(file.size_bytes)}, created {formatStamp(file.created_at)}, expires {formatLeft(file.expires_at, openedAt)}
 						</p>
 					</div>
 

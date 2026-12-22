@@ -271,7 +271,8 @@ with a 404 of its own inside the shell, set like `NotFound`.
 
 `FileShare` lists the links that have not expired, and drops one as it runs out. It asks `/api/shares/config`
 first and takes every limit from it. When that says sharing is not available the page shows a box saying so and
-calls nothing else. `new link` opens `components/UploadDialog/`, which sends one file in parts with a progress
+calls nothing else. Clicking a link in the table copies it, and a file's size and creation date are in its preview
+rather than the table. `new link` opens `components/UploadDialog/`, which sends one file in parts with a progress
 bar, tries a part three times, and deletes what arrived when it is cancelled, fails or the page is left halfway.
 While a file is going only its cancel button stops it: Escape and a click outside do nothing. The public switch
 goes back to off after every upload.

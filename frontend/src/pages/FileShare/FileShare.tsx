@@ -17,14 +17,14 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { api, unwrap } from '@/lib/api';
-import { formatBytes, formatLeft } from '@/lib/format';
+import { formatLeft, fullLink } from '@/lib/format';
 import { formatStamp } from '@/lib/utils';
-import CopyButton from './components/CopyButton/CopyButton';
 import PreviewDialog from './components/PreviewDialog/PreviewDialog';
 import TypeIcon from './components/TypeIcon/TypeIcon';
 import Unavailable from './components/Unavailable/Unavailable';
 import UploadDialog from './components/UploadDialog/UploadDialog';
 import { message, useShareConfig } from './config';
+import { copyLink } from './copy';
 import type { Share } from './types';
 
 const TICK_MS = 30_000;
@@ -110,9 +110,7 @@ function FileShare() {
 						<TableRow>
 							<TableHead>name</TableHead>
 							<TableHead>link</TableHead>
-							<TableHead>created</TableHead>
 							<TableHead>expires</TableHead>
-							<TableHead>size</TableHead>
 							<TableHead>visibility</TableHead>
 							<TableHead className="w-[1%]">
 								<span className="sr-only">actions</span>
@@ -129,7 +127,7 @@ function FileShare() {
 
 										<Tooltip>
 											<TooltipTrigger asChild>
-												<span className="truncate text-ink">{share.filename}</span>
+												<span className="truncate text-ink-muted">{share.filename}</span>
 											</TooltipTrigger>
 
 											<TooltipContent className="max-w-xs break-all">{share.filename}</TooltipContent>
@@ -138,20 +136,27 @@ function FileShare() {
 								</TableCell>
 
 								<TableCell>
-									<div className="flex w-44 items-center gap-2">
-										<span className="min-w-0 flex-1 truncate text-ink-muted">{share.url}</span>
-										<CopyButton path={share.url} label={share.filename} />
-									</div>
-								</TableCell>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<Button
+												className="w-44 justify-start p-0 text-ink"
+												variant="link"
+												type="button"
+												aria-label={`copy the link to ${share.filename}`}
+												onClick={() => void copyLink(share.url)}
+											>
+												<span className="truncate">{share.url}</span>
+											</Button>
+										</TooltipTrigger>
 
-								<TableCell className="text-ink-muted">{formatStamp(share.created_at)}</TableCell>
+										<TooltipContent className="max-w-xs break-all">{fullLink(share.url)}</TooltipContent>
+									</Tooltip>
+								</TableCell>
 
 								<TableCell className="text-ink-muted">
 									{formatStamp(share.expires_at)}
 									<span className="block text-meta">{formatLeft(share.expires_at, now)}</span>
 								</TableCell>
-
-								<TableCell className="text-ink-muted tabular-nums">{formatBytes(share.size_bytes)}</TableCell>
 
 								<TableCell>
 									<Badge variant={share.is_public ? 'default' : 'outline'}>{share.is_public ? 'public' : 'private'}</Badge>
@@ -159,15 +164,21 @@ function FileShare() {
 
 								<TableCell className="w-[1%]">
 									<div className="flex gap-2">
-										<Button
-											variant="outline"
-											size="icon"
-											type="button"
-											aria-label={`preview ${share.filename}`}
-											onClick={() => setPreviewing(share)}
-										>
-											<Eye size={16} strokeWidth={1.5} />
-										</Button>
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<Button
+													variant="outline"
+													size="icon"
+													type="button"
+													aria-label={`preview ${share.filename}`}
+													onClick={() => setPreviewing(share)}
+												>
+													<Eye size={16} strokeWidth={1.5} />
+												</Button>
+											</TooltipTrigger>
+
+											<TooltipContent>preview</TooltipContent>
+										</Tooltip>
 
 										<Button
 											variant="destructive-outline"

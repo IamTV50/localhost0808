@@ -797,6 +797,11 @@ export interface components {
         /** SharePreview */
         SharePreview: {
             /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
              * Expires At
              * Format: date-time
              */

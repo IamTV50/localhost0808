@@ -40,16 +40,14 @@ test('says so when the server has no storage, and asks for nothing else', async 
 	expect(api.calls('get', '/api/shares/usage')).toHaveLength(0);
 });
 
-test('lists each link with its size, expiry and visibility', async ({ page, api }) => {
+test('lists each link with its expiry and visibility', async ({ page, api }) => {
 	await visit(page, api, [
-		share({ filename: 'cat.png', url: '/f/cat1.png', is_public: true, size_bytes: 3 * 1024 ** 2 }),
+		share({ filename: 'cat.png', url: '/f/cat1.png', is_public: true }),
 		share({ filename: 'notes.zip', mime_type: null }),
 	]);
 
 	await expect(row(page, 'cat.png')).toContainText('/f/cat1.png');
-	await expect(row(page, 'cat.png')).toContainText('01-01-2026 12:00');
 	await expect(row(page, 'cat.png')).toContainText('in 24 h');
-	await expect(row(page, 'cat.png')).toContainText('3 MiB');
 	await expect(row(page, 'cat.png').getByText('public', { exact: true })).toBeVisible();
 	await expect(row(page, 'notes.zip').getByText('private', { exact: true })).toBeVisible();
 });
@@ -92,11 +90,19 @@ test('a link that runs out leaves the list on its own', async ({ page, api }) =>
 	await expect(row(page, 'lasting.png')).toBeVisible();
 });
 
-test('copies the whole link', async ({ page, api, context }) => {
+test('hovering the link shows all of it', async ({ page, api }) => {
+	await visit(page, api, [share({ filename: 'cat.png', url: '/f/cat1.png' })]);
+
+	await page.getByText('/f/cat1.png').hover();
+
+	await expect(page.getByRole('tooltip')).toHaveText(new URL('/f/cat1.png', page.url()).href);
+});
+
+test('clicking the link copies all of it', async ({ page, api, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await visit(page, api, [share({ filename: 'cat.png', url: '/f/cat1.png' })]);
 
-	await page.getByRole('button', { name: 'copy the link to cat.png' }).click();
+	await page.getByText('/f/cat1.png').click();
 
 	await expect(page.getByText('link copied.')).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/f/cat1.png', page.url()).href);
@@ -141,6 +147,14 @@ test.describe('delete', () => {
 });
 
 test.describe('preview', () => {
+	test('hovering the eye names it', async ({ page, api }) => {
+		await visit(page, api, [share({ filename: 'cat.png' })]);
+
+		await page.getByRole('button', { name: 'preview cat.png' }).hover();
+
+		await expect(page.getByRole('tooltip')).toHaveText('preview');
+	});
+
 	test('spins until the image is in, and asks for a fresh url per opening', async ({ page, api }) => {
 		const cat = share({ filename: 'cat.png', is_public: true, url: '/f/cat1.png' });
 		await visit(page, api, [cat]);
@@ -162,6 +176,18 @@ test.describe('preview', () => {
 		await expect(dialog).toHaveCount(0);
 		await preview(page, 'cat.png');
 		await expect.poll(() => api.calls('post', '/api/shares/{share_id}/preview').length).toBe(2);
+	});
+
+	test('says the size and when it was created, which the table does not', async ({ page, api }) => {
+		const cat = share({ filename: 'cat.png', size_bytes: 3 * 1024 ** 2 });
+		await visit(page, api, [cat]);
+		api.on('post', '/api/shares/{share_id}/preview', 200, sharePreview(cat));
+		await expect(row(page, 'cat.png')).not.toContainText('3 MiB');
+		await expect(row(page, 'cat.png')).not.toContainText('01-01-2026 12:00');
+
+		const dialog = await preview(page, 'cat.png');
+
+		await expect(dialog.getByText('image/png, 3 MiB, created 01-01-2026 12:00, expires in 24 h')).toBeVisible();
 	});
 
 	test('closing takes the source away from what was playing', async ({ page, api }) => {

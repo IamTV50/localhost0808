@@ -4,6 +4,7 @@ import FilePreview from '@/components/FilePreview/FilePreview';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatBytes, formatLeft } from '@/lib/format';
+import { formatStamp } from '@/lib/utils';
 import type { PreviewDialogProps } from '../../types';
 import CopyButton from '../CopyButton/CopyButton';
 
@@ -22,7 +23,7 @@ function PreviewDialog({ share, onClose, onGone }: PreviewDialogProps) {
 				<DialogHeader className="pr-10">
 					<DialogTitle className="leading-[1.45] break-all">{share.filename}</DialogTitle>
 					<DialogDescription>
-						{share.mime_type ?? 'unknown type'}, {formatBytes(share.size_bytes)}, expires {formatLeft(share.expires_at, openedAt)}
+						{share.mime_type ?? 'unknown type'}, {formatBytes(share.size_bytes)}, created {formatStamp(share.created_at)}, expires {formatLeft(share.expires_at, openedAt)}
 					</DialogDescription>
 				</DialogHeader>
 

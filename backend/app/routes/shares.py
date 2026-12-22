@@ -162,6 +162,7 @@ async def preview_share(share_id: uuid.UUID, current_user: CurrentUserDep, sessi
         size_bytes=share.size_bytes,
         mime_type=share.mime_type,
         previewable=reads.is_inline(share),
+        created_at=share.created_at,
         expires_at=share.expires_at,
     )
 
