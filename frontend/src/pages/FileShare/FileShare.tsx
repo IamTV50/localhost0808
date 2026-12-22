@@ -19,12 +19,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { api, unwrap } from '@/lib/api';
 import { formatLeft, fullLink } from '@/lib/format';
 import { formatStamp } from '@/lib/utils';
-import CopyButton from './components/CopyButton/CopyButton';
 import PreviewDialog from './components/PreviewDialog/PreviewDialog';
 import TypeIcon from './components/TypeIcon/TypeIcon';
 import Unavailable from './components/Unavailable/Unavailable';
 import UploadDialog from './components/UploadDialog/UploadDialog';
 import { message, useShareConfig } from './config';
+import { copyLink } from './copy';
 import type { Share } from './types';
 
 const TICK_MS = 30_000;
@@ -136,17 +136,21 @@ function FileShare() {
 								</TableCell>
 
 								<TableCell>
-									<div className="flex w-44 items-center gap-2">
-										<Tooltip>
-											<TooltipTrigger asChild>
-												<span className="min-w-0 flex-1 truncate text-ink-muted">{share.url}</span>
-											</TooltipTrigger>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<Button
+												className="w-44 justify-start p-0 text-ink-muted"
+												variant="link"
+												type="button"
+												aria-label={`copy the link to ${share.filename}`}
+												onClick={() => void copyLink(share.url)}
+											>
+												<span className="truncate">{share.url}</span>
+											</Button>
+										</TooltipTrigger>
 
-											<TooltipContent className="max-w-xs break-all">{fullLink(share.url)}</TooltipContent>
-										</Tooltip>
-
-										<CopyButton path={share.url} label={share.filename} />
-									</div>
+										<TooltipContent className="max-w-xs break-all">{fullLink(share.url)}</TooltipContent>
+									</Tooltip>
 								</TableCell>
 
 								<TableCell className="text-ink-muted">

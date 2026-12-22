@@ -98,11 +98,11 @@ test('hovering the link shows all of it', async ({ page, api }) => {
 	await expect(page.getByRole('tooltip')).toHaveText(new URL('/f/cat1.png', page.url()).href);
 });
 
-test('copies the whole link', async ({ page, api, context }) => {
+test('clicking the link copies all of it', async ({ page, api, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await visit(page, api, [share({ filename: 'cat.png', url: '/f/cat1.png' })]);
 
-	await page.getByRole('button', { name: 'copy the link to cat.png' }).click();
+	await page.getByText('/f/cat1.png').click();
 
 	await expect(page.getByText('link copied.')).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/f/cat1.png', page.url()).href);
