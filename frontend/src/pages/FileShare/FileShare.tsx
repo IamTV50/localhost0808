@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { api, unwrap } from '@/lib/api';
-import { formatBytes, formatLeft, fullLink } from '@/lib/format';
+import { formatLeft, fullLink } from '@/lib/format';
 import { formatStamp } from '@/lib/utils';
 import CopyButton from './components/CopyButton/CopyButton';
 import PreviewDialog from './components/PreviewDialog/PreviewDialog';
@@ -110,9 +110,7 @@ function FileShare() {
 						<TableRow>
 							<TableHead>name</TableHead>
 							<TableHead>link</TableHead>
-							<TableHead>created</TableHead>
 							<TableHead>expires</TableHead>
-							<TableHead>size</TableHead>
 							<TableHead>visibility</TableHead>
 							<TableHead className="w-[1%]">
 								<span className="sr-only">actions</span>
@@ -151,14 +149,10 @@ function FileShare() {
 									</div>
 								</TableCell>
 
-								<TableCell className="text-ink-muted">{formatStamp(share.created_at)}</TableCell>
-
 								<TableCell className="text-ink-muted">
 									{formatStamp(share.expires_at)}
 									<span className="block text-meta">{formatLeft(share.expires_at, now)}</span>
 								</TableCell>
-
-								<TableCell className="text-ink-muted tabular-nums">{formatBytes(share.size_bytes)}</TableCell>
 
 								<TableCell>
 									<Badge variant={share.is_public ? 'default' : 'outline'}>{share.is_public ? 'public' : 'private'}</Badge>

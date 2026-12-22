@@ -2,7 +2,7 @@ import { admin, share, shareConfig, sharePreview } from './fixtures/data';
 import { expect, test } from './fixtures/test';
 import { fakeToken } from './fixtures/session';
 
-test('shows the owner the file, with its name and expiry', async ({ page, api, signIn }) => {
+test('shows the owner the file, with its name, size and dates', async ({ page, api, signIn }) => {
 	await signIn();
 	const cat = share({ filename: 'cat.png' });
 	api.on('post', '/api/shares/{share_id}/preview', 200, sharePreview(cat));
@@ -10,7 +10,7 @@ test('shows the owner the file, with its name and expiry', async ({ page, api, s
 	await page.goto(cat.url);
 
 	await expect(page.getByRole('heading', { name: 'cat.png' })).toBeVisible();
-	await expect(page.getByText('image/png, 2 KiB, expires in 24 h')).toBeVisible();
+	await expect(page.getByText('image/png, 2 KiB, created 01-01-2026 12:00, expires in 24 h')).toBeVisible();
 	await expect(page.getByRole('img', { name: 'cat.png' })).toBeVisible();
 	expect(api.calls('post', '/api/shares/{share_id}/preview').map((call) => call.params.share_id)).toEqual([cat.id]);
 });
