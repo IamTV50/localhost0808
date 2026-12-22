@@ -160,15 +160,21 @@ function FileShare() {
 
 								<TableCell className="w-[1%]">
 									<div className="flex gap-2">
-										<Button
-											variant="outline"
-											size="icon"
-											type="button"
-											aria-label={`preview ${share.filename}`}
-											onClick={() => setPreviewing(share)}
-										>
-											<Eye size={16} strokeWidth={1.5} />
-										</Button>
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<Button
+													variant="outline"
+													size="icon"
+													type="button"
+													aria-label={`preview ${share.filename}`}
+													onClick={() => setPreviewing(share)}
+												>
+													<Eye size={16} strokeWidth={1.5} />
+												</Button>
+											</TooltipTrigger>
+
+											<TooltipContent>preview</TooltipContent>
+										</Tooltip>
 
 										<Button
 											variant="destructive-outline"

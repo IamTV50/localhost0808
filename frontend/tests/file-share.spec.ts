@@ -147,6 +147,14 @@ test.describe('delete', () => {
 });
 
 test.describe('preview', () => {
+	test('hovering the eye names it', async ({ page, api }) => {
+		await visit(page, api, [share({ filename: 'cat.png' })]);
+
+		await page.getByRole('button', { name: 'preview cat.png' }).hover();
+
+		await expect(page.getByRole('tooltip')).toHaveText('preview');
+	});
+
 	test('spins until the image is in, and asks for a fresh url per opening', async ({ page, api }) => {
 		const cat = share({ filename: 'cat.png', is_public: true, url: '/f/cat1.png' });
 		await visit(page, api, [cat]);
