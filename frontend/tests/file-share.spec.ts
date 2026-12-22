@@ -92,6 +92,14 @@ test('a link that runs out leaves the list on its own', async ({ page, api }) =>
 	await expect(row(page, 'lasting.png')).toBeVisible();
 });
 
+test('hovering the link shows all of it', async ({ page, api }) => {
+	await visit(page, api, [share({ filename: 'cat.png', url: '/f/cat1.png' })]);
+
+	await page.getByText('/f/cat1.png').hover();
+
+	await expect(page.getByRole('tooltip')).toHaveText(new URL('/f/cat1.png', page.url()).href);
+});
+
 test('copies the whole link', async ({ page, api, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await visit(page, api, [share({ filename: 'cat.png', url: '/f/cat1.png' })]);

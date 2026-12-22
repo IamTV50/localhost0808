@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { api, unwrap } from '@/lib/api';
-import { formatBytes, formatLeft } from '@/lib/format';
+import { formatBytes, formatLeft, fullLink } from '@/lib/format';
 import { formatStamp } from '@/lib/utils';
 import CopyButton from './components/CopyButton/CopyButton';
 import PreviewDialog from './components/PreviewDialog/PreviewDialog';
@@ -139,7 +139,14 @@ function FileShare() {
 
 								<TableCell>
 									<div className="flex w-44 items-center gap-2">
-										<span className="min-w-0 flex-1 truncate text-ink-muted">{share.url}</span>
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<span className="min-w-0 flex-1 truncate text-ink-muted">{share.url}</span>
+											</TooltipTrigger>
+
+											<TooltipContent className="max-w-xs break-all">{fullLink(share.url)}</TooltipContent>
+										</Tooltip>
+
 										<CopyButton path={share.url} label={share.filename} />
 									</div>
 								</TableCell>
